@@ -108,7 +108,7 @@
     "Swatch": "../groups/energy-figures.md",
     "LegendEntry": "../groups/energy-figures.md",
     "NeutralNotice": "../groups/feedback.md",
-    "PlantSection": "../groups/supplies-and-plants.md",
+    "DetailSection": "../groups/supplies-and-plants.md",
     "SupplySelector": "../groups/forms.md",
     "MemberPicker": "../groups/forms.md",
     "Evolution": "../groups/charts.md",
@@ -275,7 +275,7 @@
     "PeriodTotals": {
       "cardMode": "column"
     },
-    "PlantSection": {
+    "DetailSection": {
       "cardMode": "column"
     },
     "PeriodHeader": {

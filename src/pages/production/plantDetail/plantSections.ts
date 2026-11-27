@@ -1,4 +1,4 @@
-import { sectionHeadingId } from "../../../components/PlantSection/sectionAnchors";
+import { sectionHeadingId } from "../../../components/DetailSection/sectionAnchors";
 
 /** The sections of the plant detail that something on the screen can jump to. */
 export const PLANT_SECTION_IDS = {

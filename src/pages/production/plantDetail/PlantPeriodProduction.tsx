@@ -15,7 +15,7 @@ import type { HistoricalPeriodState } from "../../../components/period/useHistor
 import type { PlantEnergyMetricsResponse } from "../../../api/models";
 import { colors, radii } from "../../../theme/tokens";
 import { formatKilowattHours } from "../../../utils/formatEnergyFigures";
-import { PlantSection } from "../../../components/PlantSection";
+import { DetailSection } from "../../../components/DetailSection";
 import { PLANT_PRESETS, plantPublicationText } from "./plantPeriod";
 import { PLANT_EVOLUTION_COPY, PLANT_LOOK, toPlantSeriesView, type PlantSeries } from "./plantSeries";
 import { usePlantEnergySeries } from "./usePlantEnergySeries";
@@ -51,7 +51,7 @@ export const PlantPeriodProduction: FC<PlantPeriodProductionProps> = ({ plantId,
   const { resolution } = period;
   const resolved = resolution?.status === "ok" ? resolution : null;
   return (
-    <PlantSection title={PERIOD_PRODUCTION_TITLE} description={PERIOD_PRODUCTION_DESCRIPTION} icon={PERIOD_PRODUCTION_ICON}>
+    <DetailSection title={PERIOD_PRODUCTION_TITLE} description={PERIOD_PRODUCTION_DESCRIPTION} icon={PERIOD_PRODUCTION_ICON}>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, mt: 2 }}>
         {/* Mounted before the anchor resolves, so a clamp the page arrives with is announced. */}
         <ActionStatus message={period.clampNotice} />
@@ -74,7 +74,7 @@ export const PlantPeriodProduction: FC<PlantPeriodProductionProps> = ({ plantId,
           </>
         )}
       </Box>
-    </PlantSection>
+    </DetailSection>
   );
 };
 

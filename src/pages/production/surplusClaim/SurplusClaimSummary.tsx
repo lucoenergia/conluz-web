@@ -3,7 +3,7 @@ import { Box, Link, MenuItem, TextField, Typography } from "@mui/material";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import type { PlantSurplusClaimResponse } from "../../../api/models";
-import { PlantSection } from "../../../components/PlantSection";
+import { DetailSection } from "../../../components/DetailSection";
 import { Swatch } from "../../../components/EnergyFigures/Swatch";
 import { ENERGY_COLORS } from "../../../components/EnergyFigures/energyColors";
 import { SURPLUS_CLAIM_CLOSED_MONTHS_MESSAGE } from "../../../errors/surplusClaim";
@@ -168,7 +168,7 @@ export const SurplusClaimSummary: FC<SurplusClaimSummaryProps> = ({ claim, warni
   const income = summary.surplusIncome;
 
   return (
-    <PlantSection
+    <DetailSection
       title={`Resumen de ${monthPhrase(claim.month)}`}
       description="Lo que entra en el fichero de este mes."
       icon={BarChartRoundedIcon}
@@ -262,6 +262,6 @@ export const SurplusClaimSummary: FC<SurplusClaimSummaryProps> = ({ claim, warni
           />
         </Box>
       </Box>
-    </PlantSection>
+    </DetailSection>
   );
 };

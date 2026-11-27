@@ -10,7 +10,7 @@ import { colors } from "../../../theme/tokens";
 import { formatTimeOfDay } from "../../../utils/formatCalendarDate";
 import { formatKilowattHours } from "../../../utils/formatEnergyFigures";
 import { formatKilowatts } from "../../../utils/formatKilowatts";
-import { PlantSection } from "../../../components/PlantSection";
+import { DetailSection } from "../../../components/DetailSection";
 import { TODAY_ICON } from "./sectionIcons";
 import { axisTime, gapsPhrase, inverterCurve, type InverterCurve } from "./inverterCurve";
 import { InverterTodayChart } from "./InverterTodayChart";
@@ -45,17 +45,17 @@ export const PlantInverterToday: FC<{ plantId: string }> = ({ plantId }) => {
   if (!today) {
     if (!query.isError) return null;
     return (
-      <PlantSection title={TODAY_TITLE} description={TODAY_DESCRIPTION} icon={TODAY_ICON}>
+      <DetailSection title={TODAY_TITLE} description={TODAY_DESCRIPTION} icon={TODAY_ICON}>
         <Box sx={{ mt: 2 }}>
           <LoadErrorAlert message={TODAY_LOAD_ERROR} onRetry={() => void query.refetch()} />
         </Box>
-      </PlantSection>
+      </DetailSection>
     );
   }
   if (today.status === PlantInverterProductionTodayResponseStatus.NOT_AVAILABLE) return null;
 
   return (
-    <PlantSection title={TODAY_TITLE} description={TODAY_DESCRIPTION} icon={TODAY_ICON}>
+    <DetailSection title={TODAY_TITLE} description={TODAY_DESCRIPTION} icon={TODAY_ICON}>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 2 }}>
         {today.status === PlantInverterProductionTodayResponseStatus.NO_DATA_TODAY ? (
           <NeutralNotice title={NO_DATA_TODAY_TITLE}>{NO_DATA_TODAY_BODY}</NeutralNotice>
@@ -63,7 +63,7 @@ export const PlantInverterToday: FC<{ plantId: string }> = ({ plantId }) => {
           <AvailableToday today={today} />
         )}
       </Box>
-    </PlantSection>
+    </DetailSection>
   );
 };
 

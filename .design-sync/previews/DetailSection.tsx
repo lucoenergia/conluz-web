@@ -1,11 +1,11 @@
-import { ENERGY_COLORS, Icons, LegendEntry, LoadingStat, Mui, NeutralNotice, PlantSection, Swatch, colors } from "conluz-web";
+import { ENERGY_COLORS, Icons, LegendEntry, LoadingStat, Mui, NeutralNotice, DetailSection, Swatch, colors } from "conluz-web";
 
 const TODAY_TITLE = "Hoy, según el inversor";
 const TODAY_DESCRIPTION = "Datos del inversor. Pueden ser distintos de los de la distribuidora.";
 
 export const InverterToday = () => (
   <Mui.Box sx={{ width: "100%" }}>
-    <PlantSection title={TODAY_TITLE} description={TODAY_DESCRIPTION} icon={Icons.WbSunny}>
+    <DetailSection title={TODAY_TITLE} description={TODAY_DESCRIPTION} icon={Icons.WbSunny}>
       <Mui.Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <Mui.Box role="group" aria-label="Hoy, hasta las 13:42" sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
           <Mui.Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -23,23 +23,23 @@ export const InverterToday = () => (
           <LegendEntry swatch={<Swatch bgcolor={colors.brand.main} line />} label="Ahora" />
         </Mui.Box>
       </Mui.Box>
-    </PlantSection>
+    </DetailSection>
   </Mui.Box>
 );
 
 export const NoDataToday = () => (
   <Mui.Box sx={{ width: "100%" }}>
-    <PlantSection title={TODAY_TITLE} description={TODAY_DESCRIPTION} icon={Icons.WbSunny}>
+    <DetailSection title={TODAY_TITLE} description={TODAY_DESCRIPTION} icon={Icons.WbSunny}>
       <NeutralNotice title="Sin datos del inversor hoy">
         Cuando el inversor vuelva a enviar datos, la producción de hoy aparecerá aquí.
       </NeutralNotice>
-    </PlantSection>
+    </DetailSection>
   </Mui.Box>
 );
 
 export const Loading = () => (
   <Mui.Box sx={{ width: "100%" }}>
-    <PlantSection title="Ahora" description="Lo que te llega de la planta de la comunidad." icon={Icons.BoltRounded}>
+    <DetailSection title="Ahora" description="Lo que te llega de la planta de la comunidad." icon={Icons.BoltRounded}>
       <Mui.Box sx={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "flex-start" }}>
         <Mui.Skeleton variant="rounded" sx={{ width: "100%", maxWidth: 360, aspectRatio: "340 / 316", height: "auto" }} />
         <Mui.Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -47,6 +47,6 @@ export const Loading = () => (
           <LoadingStat variant="big" label="Energía que te tocó hoy" />
         </Mui.Box>
       </Mui.Box>
-    </PlantSection>
+    </DetailSection>
   </Mui.Box>
 );

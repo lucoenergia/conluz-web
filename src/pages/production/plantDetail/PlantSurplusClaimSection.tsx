@@ -3,7 +3,7 @@ import { Box, Button } from "@mui/material";
 import { Link as RouterLink } from "react-router";
 import type { PlantResponse } from "../../../api/models";
 import { surplusClaimPath } from "../surplusClaim/surplusClaimRoutes";
-import { PlantSection } from "../../../components/PlantSection";
+import { DetailSection } from "../../../components/DetailSection";
 import { PLANT_SECTION_IDS } from "./plantSections";
 import { SURPLUS_CLAIM_ICON } from "./sectionIcons";
 
@@ -16,7 +16,7 @@ import { SURPLUS_CLAIM_ICON } from "./sectionIcons";
 export const PlantSurplusClaimSection: FC<{ plant: PlantResponse }> = ({
   plant,
 }) => (
-  <PlantSection
+  <DetailSection
     id={PLANT_SECTION_IDS.surplusClaim}
     title="Reclamación de excedentes"
     description="Revisa el mes y descarga el fichero para la comercializadora."
@@ -31,5 +31,5 @@ export const PlantSurplusClaimSection: FC<{ plant: PlantResponse }> = ({
         Revisar y descargar
       </Button>
     </Box>
-  </PlantSection>
+  </DetailSection>
 );

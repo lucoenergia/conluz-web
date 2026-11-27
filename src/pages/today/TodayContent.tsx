@@ -5,7 +5,7 @@ import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import ShowChartRoundedIcon from "@mui/icons-material/ShowChartRounded";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import type { SupplyResponse } from "../../api/models";
-import { PlantSection } from "../../components/PlantSection";
+import { DetailSection } from "../../components/DetailSection";
 import { LoadErrorAlert } from "../../components/LoadErrorAlert/LoadErrorAlert";
 import { NeutralNotice } from "../../components/EnergyFigures/NeutralNotice";
 import { LegendEntry } from "../../components/EnergyFigures/LegendEntry";
@@ -74,7 +74,7 @@ export const TodayContent: FC<{ supply: SupplyResponse }> = ({ supply }) => {
 
 const TodayLoading: FC = () => (
   <>
-    <PlantSection title={NOW_TITLE} description={NOW_DESCRIPTION} icon={BoltRoundedIcon} sx={CARD_SX}>
+    <DetailSection title={NOW_TITLE} description={NOW_DESCRIPTION} icon={BoltRoundedIcon} sx={CARD_SX}>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "flex-start" }}>
         <Skeleton variant="rounded" sx={{ width: "100%", maxWidth: 360, aspectRatio: "340 / 316", height: "auto" }} />
         <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -82,16 +82,16 @@ const TodayLoading: FC = () => (
           <LoadingStat variant="big" label={ENERGY_FIGURE} />
         </Box>
       </Box>
-    </PlantSection>
-    <PlantSection title={CURVE_TITLE} description={CURVE_DESCRIPTION} icon={ShowChartRoundedIcon} sx={CARD_SX}>
+    </DetailSection>
+    <DetailSection title={CURVE_TITLE} description={CURVE_DESCRIPTION} icon={ShowChartRoundedIcon} sx={CARD_SX}>
       <Skeleton variant="rounded" sx={{ height: { xs: 150, sm: 190 } }} />
-    </PlantSection>
+    </DetailSection>
   </>
 );
 
 /** NO_DATA_TODAY, NOT_AVAILABLE and NO_COEFFICIENT_TODAY: the hero and a title with its explanation. */
 const WithoutData: FC<{ view: WithoutDataView; supplyLabel: string }> = ({ view, supplyLabel }) => (
-  <PlantSection title={NOW_TITLE} description={NOW_DESCRIPTION} icon={BoltRoundedIcon} sx={CARD_SX}>
+  <DetailSection title={NOW_TITLE} description={NOW_DESCRIPTION} icon={BoltRoundedIcon} sx={CARD_SX}>
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
       <EnergyFlowHero mode={view.heroMode} powerKW={null} plantPowerKW={null} supplyLabel={supplyLabel} />
       <Box>
@@ -112,7 +112,7 @@ const WithoutData: FC<{ view: WithoutDataView; supplyLabel: string }> = ({ view,
         )}
       </Box>
     </Box>
-  </PlantSection>
+  </DetailSection>
 );
 
 const AvailableToday: FC<{
@@ -126,7 +126,7 @@ const AvailableToday: FC<{
 
   return (
     <>
-      <PlantSection title={NOW_TITLE} description={NOW_DESCRIPTION} icon={BoltRoundedIcon} sx={CARD_SX}>
+      <DetailSection title={NOW_TITLE} description={NOW_DESCRIPTION} icon={BoltRoundedIcon} sx={CARD_SX}>
         {view.lastUpdated && (
           <Typography variant="caption" sx={{ display: "block", mt: -1.5, mb: 2, color: colors.text.secondary }}>
             {freshnessText(view.lastUpdated)}
@@ -183,7 +183,7 @@ const AvailableToday: FC<{
             </Box>
           </Box>
         </Box>
-      </PlantSection>
+      </DetailSection>
 
       {view.staleNotice && (
         <Box sx={sxStyles.pageContainer}>
@@ -191,7 +191,7 @@ const AvailableToday: FC<{
         </Box>
       )}
 
-      <PlantSection title={CURVE_TITLE} description={CURVE_DESCRIPTION} icon={ShowChartRoundedIcon} sx={CARD_SX}>
+      <DetailSection title={CURVE_TITLE} description={CURVE_DESCRIPTION} icon={ShowChartRoundedIcon} sx={CARD_SX}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <Box component="ul" aria-label="Leyenda" sx={{ display: "flex", flexWrap: "wrap", gap: 2, listStyle: "none", m: 0, p: 0 }}>
             <LegendEntry swatch={<Swatch bgcolor={ENERGY_COLORS.assigned} />} label={`${CURVE_SERIES} (kW)`} />
@@ -216,7 +216,7 @@ const AvailableToday: FC<{
             </Typography>
           </Box>
         </Box>
-      </PlantSection>
+      </DetailSection>
     </>
   );
 };
