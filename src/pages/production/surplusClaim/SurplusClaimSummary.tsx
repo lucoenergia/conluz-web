@@ -1,47 +1,21 @@
 import { useId, type FC, type ReactNode } from "react";
-import { Box, Link, MenuItem, TextField, Typography } from "@mui/material";
+import { Box, Link, Typography } from "@mui/material";
 import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import type { PlantSurplusClaimResponse } from "../../../api/models";
 import { DetailSection } from "../../../components/DetailSection";
 import { Swatch } from "../../../components/EnergyFigures/Swatch";
 import { ENERGY_COLORS } from "../../../components/EnergyFigures/energyColors";
-import { SURPLUS_CLAIM_CLOSED_MONTHS_MESSAGE } from "../../../errors/surplusClaim";
 import { formatEuros, formatKilowattHours } from "../../../utils/formatEnergyFigures";
 import { colors, radii } from "../../../theme/tokens";
-import { monthLabel, monthPhrase, warningCountText } from "./surplusClaimFormat";
+import { monthPhrase } from "../../../utils/calendarMonth";
+import { warningCountText } from "./surplusClaimFormat";
 
 /** What a figure reads when the month has none: never 0, which would be a measured amount. */
 export const NO_FIGURE = "—";
 
 const INCOME_NOTE =
   "Estimación a precio de mercado (OMIE) del excedente de este fichero. Lo que pague la comercializadora puede ser distinto.";
-
-export interface ClaimMonthFieldProps {
-  /** The month asked for, which may still be loading. */
-  selectedMonth: string;
-  monthOptions: readonly string[];
-  onMonthChange: (month: string) => void;
-}
-
-/** "Mes": first in the summary's control row. */
-export const ClaimMonthField: FC<ClaimMonthFieldProps> = ({ selectedMonth, monthOptions, onMonthChange }) => (
-  <TextField
-    select
-    size="small"
-    label="Mes"
-    value={selectedMonth}
-    onChange={(event) => onMonthChange(event.target.value)}
-    helperText={SURPLUS_CLAIM_CLOSED_MONTHS_MESSAGE}
-    sx={(theme) => ({ width: { xs: "100%", sm: theme.spacing(35) } })}
-  >
-    {monthOptions.map((month) => (
-      <MenuItem key={month} value={month}>
-        {monthLabel(month)}
-      </MenuItem>
-    ))}
-  </TextField>
-);
 
 /**
  * The rows the two blocks share from `sm` up, through a subgrid: the heading,

@@ -113,6 +113,7 @@
     "DetailSummary": "../groups/supplies-and-plants.md",
     "SummaryRow": "../groups/supplies-and-plants.md",
     "SupplySelector": "../groups/forms.md",
+    "MonthField": "../groups/forms.md",
     "MemberPicker": "../groups/forms.md",
     "Evolution": "../groups/charts.md",
     "EnergyEvolutionChart": "../groups/charts.md",
