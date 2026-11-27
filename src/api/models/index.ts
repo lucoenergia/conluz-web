@@ -104,6 +104,7 @@ export * from './getSharingAgreementsStatus';
 export * from './getShellyConfigResponse';
 export * from './getSupplyDailyConsumptionParams';
 export * from './getSupplyDailyProductionParams';
+export * from './getSupplyDatadisConsumptionHourlyCsvParams';
 export * from './getSupplyEnergyMetricsParams';
 export * from './getSupplyEnergyMetricsPeriod';
 export * from './getSupplyHourlyConsumptionParams';
