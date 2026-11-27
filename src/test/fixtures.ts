@@ -50,6 +50,7 @@ import {
   type SharingAnomalyResponse,
   type SharingObservationAnalysisResponse,
   type SupplyCapabilitiesResponse,
+  type SupplyDatadisConsumptionMonthResponse,
   type SupplyReferenceResponse,
   type SupplyResponse,
   type UserCapabilitiesResponse,
@@ -455,6 +456,24 @@ export function buildSupply(overrides: Partial<SupplyResponse> = {}): SupplyResp
       community: { id: "TEST-COMMUNITY-ID", name: "TEST-COMMUNITY-NAME" },
       capabilities: buildSupplyCapabilities(),
     } satisfies SupplyResponse),
+    ...overrides,
+  };
+}
+
+/**
+ * One month of a supply's hourly Datadis curve listing (#457). The counts
+ * differ by default, so the month reads as partial unless a spec says it is
+ * complete.
+ */
+export function buildSupplyDatadisConsumptionMonth(
+  overrides: Partial<SupplyDatadisConsumptionMonthResponse> = {},
+): SupplyDatadisConsumptionMonthResponse {
+  return {
+    ...({
+      month: "2000-01",
+      hoursWithData: 1,
+      expectedHours: 744,
+    } satisfies SupplyDatadisConsumptionMonthResponse),
     ...overrides,
   };
 }
