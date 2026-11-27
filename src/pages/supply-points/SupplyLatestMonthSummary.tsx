@@ -1,8 +1,10 @@
-import { useId, type FC } from "react";
+import type { FC } from "react";
 import { Box, Button, Skeleton, Typography } from "@mui/material";
 import { Link as RouterLink } from "react-router";
 import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
 import type { SupplyEnergyMetricsResponse, SupplyResponse } from "../../api/models";
+import { SectionIcon } from "../../components/DetailSection";
+import { sectionHeadingFocusProps, sectionScrollMarginSx } from "../../components/DetailSection/sectionAnchors";
 import { LoadErrorAlert } from "../../components/LoadErrorAlert/LoadErrorAlert";
 import { NeutralNotice } from "../../components/EnergyFigures/NeutralNotice";
 import { PeriodHeader } from "../../components/EnergyFigures/PeriodHeader";
@@ -15,6 +17,8 @@ import { HISTORICAL_ANALYSIS_PATH, SUPPLY_ID_PARAM } from "../../utils/routes";
 import { LATEST, monthAnchor, resolvePeriod, type CalendarMonth } from "../../components/period/historicalPeriod";
 import { MEMBER_PRESETS, memberPublicationText } from "../historical-analysis/memberPeriod";
 import { useSupplyLatestMonth } from "./useSupplyLatestMonth";
+import { LATEST_MONTH_ICON } from "./sectionIcons";
+import { SUPPLY_SECTION_IDS } from "./supplySections";
 
 const TITLE = "Último mes publicado";
 const LOADING_LABEL = "Cargando los datos del punto…";
@@ -30,18 +34,33 @@ const FULL_ANALYSIS = "Ver análisis completo";
  * No period selector and no chart: the full analysis is one link away.
  */
 export const SupplyLatestMonthSummary: FC<{ supply: SupplyResponse }> = ({ supply }) => {
-  const headingId = useId();
+  // The page's summary jumps here: the heading takes focus after the jump.
+  const heading = sectionHeadingFocusProps(SUPPLY_SECTION_IDS.latestMonth);
   const state = useSupplyLatestMonth(supply);
   // The backend opens a supply's figures to its owner and to an admin of its
   // community, and says so in canRead: the analysis page reads the same.
   const canAnalyse = outcomeFromResource(supply.capabilities, "canRead").state === "allowed";
 
   return (
-    <Box component="section" aria-labelledby={headingId} sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+    <Box
+      component="section"
+      id={SUPPLY_SECTION_IDS.latestMonth}
+      aria-labelledby={heading.id}
+      sx={[{ display: "flex", flexDirection: "column", gap: 2 }, sectionScrollMarginSx]}
+    >
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
-        <Typography id={headingId} variant="h5" component="h2" sx={{ fontWeight: 600, color: colors.text.primary }}>
-          {TITLE}
-        </Typography>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <SectionIcon icon={LATEST_MONTH_ICON} />
+          <Typography
+            id={heading.id}
+            tabIndex={heading.tabIndex}
+            variant="h5"
+            component="h2"
+            sx={{ fontWeight: 600, color: colors.text.primary, ...heading.sx }}
+          >
+            {TITLE}
+          </Typography>
+        </Box>
         {canAnalyse && (
           <Button
             component={RouterLink}

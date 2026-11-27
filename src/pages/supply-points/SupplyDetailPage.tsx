@@ -6,6 +6,7 @@ import { useOverlayNavigate } from "../../components/ResponsiveOverlay";
 import { BreadCrumb } from "../../components/Breadcrumb";
 import { SupplyDetailHeader } from "../../components/SupplyDetailHeader";
 import { SupplyCoefficientHistorySection } from "../../components/SupplyCoefficientHistorySection";
+import { DetailSummary, SummaryRow } from "../../components/DetailSummary";
 import { useSupplyInActiveCommunity } from "./useSupplyInActiveCommunity";
 import { useErrorDispatch } from "../../context/error.context";
 import SearchOffIcon from "@mui/icons-material/SearchOff";
@@ -18,12 +19,17 @@ import { SupplyLatestMonthSummary } from "./SupplyLatestMonthSummary";
 import { SupplyTransferDialog } from "./SupplyTransferDialog";
 import { useOverlayOpener } from "../../hooks/useOverlayOpener";
 import { SUPPLY_ID_PARAM, TODAY_PATH } from "../../utils/routes";
+import { SupplyHourlyCurveSection } from "./SupplyHourlyCurveSection";
+import { COEFFICIENT_HISTORY_ICON, HOURLY_CURVE_ICON, LATEST_MONTH_ICON } from "./sectionIcons";
+import { SUPPLY_SECTION_IDS } from "./supplySections";
 
 /**
- * The supply's record (#252): its header, its coefficient history and a
- * summary of its latest published month. The figures come from the server,
- * as on the historical analysis page, which this page links to for the full
- * analysis; there is no period selector and no chart here.
+ * The supply's record (#252): its header, an "En este punto" summary leading
+ * to each section below it (#457), its coefficient history, a summary of its
+ * latest published month and the download of its hourly curve. The figures
+ * come from the server, as on the historical analysis page, which this page
+ * links to for the full analysis; there is no period selector and no chart
+ * here.
  */
 export const SupplyDetailPage: FC = () => {
   const { supplyPointId = "" } = useParams();
@@ -37,7 +43,12 @@ export const SupplyDetailPage: FC = () => {
   // canEdit. Asking it here also keeps the history request from firing for a
   // supply the caller could not read in the first place.
   const canReadSupply = outcomeFromResource(supplyPoint?.capabilities, "canRead");
-  const { remove, transferOwnership } = useSupplyActions().forSupply(supplyPoint).actions;
+  const { remove, transferOwnership, downloadHourlyCurve } = useSupplyActions().forSupply(supplyPoint).actions;
+  // "En este punto" renders only for a caller who may read the supply: each of
+  // its rows needs canRead as well as its section, since without it "Último
+  // mes publicado" shows only its title and a jump there leads to nothing
+  // (UI-SUP-029). The history and the curve need canRead themselves.
+  const showSummary = canReadSupply.state === "allowed";
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   // The ownership transfer, and the header's menu button focus returns to.
   const [isTransferOpen, setIsTransferOpen] = useState(false);
@@ -113,6 +124,27 @@ export const SupplyDetailPage: FC = () => {
         />
       </Box>
 
+      {showSummary && (
+        <Box sx={sxStyles.pageContainer}>
+          <DetailSummary label="En este punto">
+            <SummaryRow
+              label="Histórico de coeficientes"
+              icon={COEFFICIENT_HISTORY_ICON}
+              target={SUPPLY_SECTION_IDS.coefficientHistory}
+            />
+            <SummaryRow label="Último mes publicado" icon={LATEST_MONTH_ICON} target={SUPPLY_SECTION_IDS.latestMonth} />
+            {downloadHourlyCurve && (
+              <SummaryRow
+                label="Curva horaria"
+                description="Descarga en CSV los datos horarios de Datadis de un mes"
+                icon={HOURLY_CURVE_ICON}
+                target={SUPPLY_SECTION_IDS.hourlyCurve}
+              />
+            )}
+          </DetailSummary>
+        </Box>
+      )}
+
       {/* Once the supply is gone -- deleted now, or already (a 404) -- there is
           nothing left to show here, so the screen returns to the list. */}
       <SupplyDeletionDialog
@@ -129,12 +161,19 @@ export const SupplyDetailPage: FC = () => {
 
       {/* Coefficient history: contract information about the supply. */}
       <Can outcome={canReadSupply}>
-        <SupplyCoefficientHistorySection supplyId={supplyPointId} />
+        <SupplyCoefficientHistorySection supplyId={supplyPointId} id={SUPPLY_SECTION_IDS.coefficientHistory} />
       </Can>
 
       {supplyPoint && (
         <Box sx={sxStyles.pageContainer}>
           <SupplyLatestMonthSummary supply={supplyPoint} />
+        </Box>
+      )}
+
+      {/* The raw hourly curve, last: it opens to whoever may read the supply, disabled supplies included (UI-SUP-030). */}
+      {supplyPoint && downloadHourlyCurve && (
+        <Box sx={sxStyles.pageContainer}>
+          <SupplyHourlyCurveSection supply={supplyPoint} download={downloadHourlyCurve} />
         </Box>
       )}
     </Box>

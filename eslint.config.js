@@ -221,6 +221,7 @@ const COMMUNITY_IMPLICIT_HOOKS = [
       "useGetPartitionCoefficientAtTimestamp",
       "useGetSuppliesByUserId",
       "useGetSupplyEnergyToday",
+      "useGetSupplyDatadisConsumptionHourlyMonths",
     ],
     message:
       "Use useSupplyInActiveCommunity (src/pages/supply-points/useSupplyInActiveCommunity.ts) instead: these hooks are keyed by a supply id alone and answer for any community the user belongs to.",
@@ -244,6 +245,9 @@ const COMMUNITY_SCOPE_WRAPPERS = [
   // Asks only for a supply useSupplyInActiveCommunity has admitted, under the
   // same keyed Outlet (#252).
   "src/pages/supply-points/useSupplyLatestMonth.ts",
+  // Asks only for a supply useSupplyInActiveCommunity has admitted, from the
+  // download overlay of its detail page, under the same keyed Outlet (#457).
+  "src/pages/supply-points/useSupplyHourlyCurveMonths.ts",
   // Driven by a plant from the active community's plant listing.
   "src/pages/home/management/usePlantSharingAgreements.ts",
   // Driven by a supply from useOwnSupplies, narrowed to the active community,

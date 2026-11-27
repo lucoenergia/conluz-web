@@ -9,3 +9,7 @@ export const monthLabel = (month: string): string => {
   const phrase = monthPhrase(month);
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 };
+
+/** A calendar month as the API writes it: "2026-11". */
+export const toMonthParam = ({ year, month }: { year: number; month: number }): string =>
+  `${year}-${String(month).padStart(2, "0")}`;
