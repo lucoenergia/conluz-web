@@ -2,7 +2,8 @@ import type { FC } from "react";
 import { Box, Button } from "@mui/material";
 import { NextStepBanner } from "../../../components/NextStepBanner";
 import { colors } from "../../../theme/tokens";
-import { PLANT_SECTION_IDS, scrollToSection } from "./plantSections";
+import { scrollToSection } from "../../../components/DetailSection/sectionAnchors";
+import { PLANT_SECTION_IDS } from "./plantSections";
 import type { PlantIntegrationStatus } from "./usePlantIntegrationStatus";
 
 const STEPS: Partial<Record<PlantIntegrationStatus, { headline: string; action: string }>> = {

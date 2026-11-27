@@ -109,6 +109,9 @@
     "LegendEntry": "../groups/energy-figures.md",
     "NeutralNotice": "../groups/feedback.md",
     "DetailSection": "../groups/supplies-and-plants.md",
+    "SectionIcon": "../groups/supplies-and-plants.md",
+    "DetailSummary": "../groups/supplies-and-plants.md",
+    "SummaryRow": "../groups/supplies-and-plants.md",
     "SupplySelector": "../groups/forms.md",
     "MemberPicker": "../groups/forms.md",
     "Evolution": "../groups/charts.md",
@@ -276,6 +279,12 @@
       "cardMode": "column"
     },
     "DetailSection": {
+      "cardMode": "column"
+    },
+    "DetailSummary": {
+      "cardMode": "column"
+    },
+    "SummaryRow": {
       "cardMode": "column"
     },
     "PeriodHeader": {
