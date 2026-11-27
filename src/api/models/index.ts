@@ -270,6 +270,7 @@ export * from './supplyCapabilitiesResponse';
 export * from './supplyConsumptionBucketResponse';
 export * from './supplyConsumptionBucketResponseTariffSource';
 export * from './supplyContractResponse';
+export * from './supplyDatadisConsumptionMonthResponse';
 export * from './supplyDistributorResponse';
 export * from './supplyEnergyMetricsCoverageResponse';
 export * from './supplyEnergyMetricsEnergyResponse';

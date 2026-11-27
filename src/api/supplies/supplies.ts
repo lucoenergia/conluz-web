@@ -48,6 +48,7 @@ import type {
   ProductionByTime,
   RestError,
   SupplyConsumptionBucketResponse,
+  SupplyDatadisConsumptionMonthResponse,
   SupplyEnergyMetricsResponse,
   SupplyEnergyTodayResponse,
   SupplyHourlyConsumptionBucketResponse,
@@ -991,6 +992,124 @@ export function useGetSupplyDatadisConsumptionHourlyCsv<TData = Awaited<ReturnTy
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetSupplyDatadisConsumptionHourlyCsvQueryOptions(supplyId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Lists the calendar months that `getSupplyDatadisConsumptionHourlyCsv` can download with
+ * content: one entry per month holding at least one of the supply's stored hourly Datadis
+ * records.
+ *
+ * **Months:** a month covers the hours that start from its first day at 00:00 up to, not
+ * including, the first day of the next month at 00:00, in the time zone the application is
+ * configured with, as for the CSV export. A month without any stored record is left out, so
+ * months may be missing between two entries.
+ *
+ * **Order and bounds:** newest month first. There is no lower or upper bound: every month with a
+ * stored record is listed, however old. A supply without records is answered with an empty
+ * array. A disabled supply still has every month listed.
+ *
+ * **Counts:**
+ * - `hoursWithData`: the number of stored records whose hour starts in the month. It is the
+ *   number of lines, after the header, that `getSupplyDatadisConsumptionHourlyCsv` writes for
+ *   the month, whatever fields each record carries.
+ * - `expectedHours`: the number of hours of the whole month, accounting for daylight saving
+ *   transitions: a month in which the clocks go forward has one hour less, one in which they go
+ *   back one hour more. For the current month, it is the whole month, not the part elapsed so
+ *   far.
+ *
+ * **Required: the caller can read the supply** (the supply's `canRead` capability), exactly
+ * as for `getSupplyDatadisConsumptionHourlyCsv`: its owner, or an active community admin of
+ * its community. Every other caller, a platform admin who is not a member included, is answered
+ * 404, and a request without a token 401.
+ * @summary Lists the months holding a supply's hourly Datadis records, with how complete each one is.
+ */
+export const getSupplyDatadisConsumptionHourlyMonths = (
+    supplyId: string,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplyDatadisConsumptionMonthResponse[]>(
+      {url: `/api/v1/supplies/${supplyId}/consumption/datadis/hourly/months`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getGetSupplyDatadisConsumptionHourlyMonthsQueryKey = (supplyId: string,) => {
+    return [
+    `/api/v1/supplies/${supplyId}/consumption/datadis/hourly/months`
+    ] as const;
+    }
+
+
+export const getGetSupplyDatadisConsumptionHourlyMonthsQueryOptions = <TData = Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>, TError = ErrorType<RestError>>(supplyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSupplyDatadisConsumptionHourlyMonthsQueryKey(supplyId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>> = ({ signal }) => getSupplyDatadisConsumptionHourlyMonths(supplyId, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: supplyId !== null && supplyId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSupplyDatadisConsumptionHourlyMonthsQueryResult = NonNullable<Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>>
+export type GetSupplyDatadisConsumptionHourlyMonthsQueryError = ErrorType<RestError>
+
+
+export function useGetSupplyDatadisConsumptionHourlyMonths<TData = Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>, TError = ErrorType<RestError>>(
+ supplyId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>,
+          TError,
+          Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupplyDatadisConsumptionHourlyMonths<TData = Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>, TError = ErrorType<RestError>>(
+ supplyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>,
+          TError,
+          Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupplyDatadisConsumptionHourlyMonths<TData = Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>, TError = ErrorType<RestError>>(
+ supplyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Lists the months holding a supply's hourly Datadis records, with how complete each one is.
+ */
+
+export function useGetSupplyDatadisConsumptionHourlyMonths<TData = Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>, TError = ErrorType<RestError>>(
+ supplyId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyDatadisConsumptionHourlyMonths>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSupplyDatadisConsumptionHourlyMonthsQueryOptions(supplyId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
