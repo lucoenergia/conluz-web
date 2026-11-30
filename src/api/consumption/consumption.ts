@@ -618,23 +618,44 @@ export const useConfigureShelly = <TError = ErrorType<RestError>,
       return useMutation(getConfigureShellyMutationOptions(options), queryClient);
     }
     /**
- * Retrieves hourly consumption data for the supplies of the community identified by the path
- * `communityId` within the specified date range and returns the result as a downloadable CSV file.
+ * Writes the hourly records of every supply of the community identified by the path
+ * `communityId`, as Datadis delivered them and Conluz stored them, for one calendar month, to
+ * analyse outside Conluz. Nothing is computed from them. Every supply of the community is
+ * included, a disabled one too.
  *
  * **Authorization Rules:**
  * - Only a Community Admin of the community can access this endpoint.
  * - Returns 404 if the community does not exist or the caller is not a member of it,
  *   or 403 if the caller is a member of the community but not one of its admins.
  *
- * The CSV includes:
- * - cups: Supply point identifier
- * - date: Date of the consumption record
- * - time: Time of the consumption record
- * - consumptionKWh: Energy taken from the grid
- * - obtainMethod: Real or Estimated
- * - surplusEnergyKWh: Energy sent to the grid in kWh
- * - generationEnergyKWh: Generated energy in kWh
- * - selfConsumptionEnergyKWh: Self-consumed energy in kWh
+ * **Format:** the same CSV as `getSupplyDatadisConsumptionHourlyCsv`, under the same rules
+ * (`text/csv`, UTF-8 with a BOM, `;` separated, CRLF line ends, the header
+ * `cups;date;time;consumptionKWh;obtainMethod;surplusEnergyKWh;generationEnergyKWh;selfConsumptionEnergyKWh`,
+ * then one line per stored record), named `community-consumptions-{YYYY-MM}.csv`. A supply's
+ * lines are exactly the lines of its own export for the same month.
+ *
+ * - `date` and `time`: the local calendar date (`yyyy/MM/dd`) and the local time (`HH:mm`), in
+ *   the time zone the application is configured with, at which the record's hour **starts**,
+ *   `00:00` to `23:00`. Datadis's own labels, which name the hour's **end** (`01:00` for
+ *   00:00-01:00, up to `24:00`), are not stored.
+ * - Every other column is Datadis's value as stored, unrounded, with a decimal comma. A value
+ *   Datadis did not deliver is an empty field. `generationEnergyKWh` is the distributor's own
+ *   figure, not the supply's assigned production.
+ *
+ * **Order:** the lines are grouped by supply, the groups in ascending order of CUPS. Within a
+ * group, lines follow the stored instants, oldest first: on the day the clocks go back, the
+ * repeated local hour is two consecutive lines with the same `date` and `time`, the earlier
+ * instant first; on the day they go forward, the skipped local hour has no line.
+ *
+ * **Absent hours:** an hour without a stored record has no line, and a supply without any
+ * record in the month has none. A month in which no supply has a record is answered with the
+ * header line only.
+ *
+ * **Month:** `month` is required, as `YYYY-MM`, and covers the hours that start from the
+ * first day of the month at 00:00 up to, not including, the first day of the next month at
+ * 00:00, in the time zone the application is configured with. The current month may be
+ * requested and holds the records stored so far; a later month is a bad request with code
+ * `CONSUMPTION_CSV_MONTH_IN_FUTURE`. There is no earliest month.
  * @summary Exports hourly consumption data of a community's supplies as a CSV file
  */
 export const getDatadisConsumptionHourlyCsvReport = (
@@ -644,9 +665,10 @@ export const getDatadisConsumptionHourlyCsvReport = (
 ) => {
 
 
-      return customInstance<string>(
+      return customInstance<Blob>(
       {url: `/api/v1/communities/${communityId}/consumption/datadis/report/hourly/csv`, method: 'GET',
-        params, signal
+        params,
+        responseType: 'blob', signal
     },
       );
     }

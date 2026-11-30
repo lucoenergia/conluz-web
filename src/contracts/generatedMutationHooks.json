@@ -127,6 +127,7 @@
         "useDisableSupply",
         "useEnableSupply",
         "useImportSupplies",
+        "useImportSupplyHourlyCurve",
         "useSyncDatadisSupplies",
         "useTransferSupplyOwnership",
         "useUpdateSupply"
