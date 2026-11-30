@@ -24,6 +24,8 @@ import { buildMembership, buildSupply, buildSupplyCapabilities } from "../../tes
 import { mutation } from "../../test/queryState";
 import { renderHookWithProviders } from "../../test/renderWithProviders";
 import { useSupplyActions } from "./useSupplyActions";
+import { downloadSupplyHourlyCurveFile } from "../../pages/supply-points/downloadSupplyHourlyCurveFile";
+import { triggerBrowserDownload } from "../../utils/triggerBrowserDownload";
 import { UpdatePlantBodyInverterProvider } from "../../api/models";
 
 /** Complete bodies: a partial would hide a field the screen must supply. */
@@ -51,6 +53,8 @@ vi.mock(import("../../api/supplies/supplies"), async (importOriginal) => ({
   useDeleteSupply: vi.fn(),
   useTransferSupplyOwnership: vi.fn(),
 }));
+vi.mock(import("../../pages/supply-points/downloadSupplyHourlyCurveFile"), () => ({ downloadSupplyHourlyCurveFile: vi.fn() }));
+vi.mock(import("../../utils/triggerBrowserDownload"), () => ({ triggerBrowserDownload: vi.fn() }));
 vi.mock(import("../../api/plants/plants"), async (importOriginal) => ({
   ...(await importOriginal()),
   useCreatePlant: vi.fn(),
@@ -354,6 +358,55 @@ describe("useSupplyActions", () => {
 
       await expect(result.current.actions.transferOwnership?.run(REQUEST)).resolves.toEqual({ error: refusal });
       expect(invalidateQueries).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("downloadHourlyCurve", () => {
+    const CUPS = "ES0021000000000000AA";
+    const withCode = (capabilities: Parameters<typeof buildSupplyCapabilities>[0]) =>
+      buildSupply({ id: SUPPLY_ID, code: CUPS, user: { id: OWNER_ID }, capabilities: buildSupplyCapabilities(capabilities) });
+
+    beforeEach(() => {
+      vi.mocked(downloadSupplyHourlyCurveFile).mockReset();
+      vi.mocked(triggerBrowserDownload).mockReset();
+    });
+
+    it("UI-SUP-030 is handed back only for the supply's own canRead", () => {
+      expect(render(withCode({ canRead: true })).result.current.actions.downloadHourlyCurve).toBeDefined();
+      // canEdit or canDelete without canRead does not open the curve.
+      const { result } = render(withCode({ canEdit: true, canDelete: true }));
+      expect(result.current.actions.downloadHourlyCurve).toBeUndefined();
+      expect(result.current.outcomes.downloadHourlyCurve).toEqual({ state: "denied" });
+    });
+
+    it("UI-SUP-030 reports pending, and hands back nothing, while the supply has not arrived", () => {
+      const { result } = render(undefined);
+
+      expect(result.current.actions.downloadHourlyCurve).toBeUndefined();
+      expect(result.current.outcomes.downloadHourlyCurve).toEqual({ state: "pending" });
+    });
+
+    it("UI-SUP-031 asks for the supply's month by id and CUPS, and saves the file it gets back unchanged", async () => {
+      const blob = new Blob(["cups;date;time\r\n"], { type: "text/csv" });
+      vi.mocked(downloadSupplyHourlyCurveFile).mockResolvedValue({ blob, filename: `${CUPS}-2026-10.csv` });
+      const { result } = render(withCode({ canRead: true }));
+
+      await expect(result.current.actions.downloadHourlyCurve!.run("2026-10")).resolves.toEqual({ ok: true });
+      expect(downloadSupplyHourlyCurveFile).toHaveBeenCalledWith(SUPPLY_ID, CUPS, "2026-10");
+      expect(triggerBrowserDownload).toHaveBeenCalledWith(blob, `${CUPS}-2026-10.csv`);
+    });
+
+    it("UI-SUP-032 hands back the refusal with its Blob body parsed, and saves nothing", async () => {
+      const refusal = apiError(403, { code: "USER_PASSWORD_CHANGE_REQUIRED" });
+      const body = refusal.response.data;
+      refusal.response.data = new Blob([JSON.stringify(body)], { type: "application/json" });
+      vi.mocked(downloadSupplyHourlyCurveFile).mockRejectedValue(refusal);
+      const { result } = render(withCode({ canRead: true }));
+
+      const outcome = await result.current.actions.downloadHourlyCurve!.run("2026-10");
+
+      expect(outcome).toEqual({ error: expect.objectContaining({ response: expect.objectContaining({ data: body }) }) });
+      expect(triggerBrowserDownload).not.toHaveBeenCalled();
     });
   });
 });

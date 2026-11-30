@@ -88,7 +88,10 @@ export { NextStepBanner } from "../../src/components/NextStepBanner/NextStepBann
 export { Notice } from "../../src/components/Notice/Notice";
 export { PaginationOutlined } from "../../src/components/Pagination/Pagination";
 export { PlantDetailHeader } from "../../src/components/PlantDetailHeader/PlantDetailHeader";
-export { PlantSection } from "../../src/components/PlantSection/PlantSection";
+export { DetailSection } from "../../src/components/DetailSection/DetailSection";
+export { SectionIcon } from "../../src/components/DetailSection/SectionIcon";
+export { MonthField } from "../../src/components/MonthField/MonthField";
+export { DetailSummary, SummaryRow } from "../../src/components/DetailSummary/DetailSummary";
 export { PlantFormFields } from "../../src/components/PlantForm/PlantFormFields";
 export { PlatformKpiCard } from "../../src/components/PlatformKpiCard/PlatformKpiCard";
 export { ReadOnlyField } from "../../src/components/ReadOnlyField/ReadOnlyField";

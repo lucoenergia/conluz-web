@@ -4,8 +4,9 @@ import { SectionHeading } from "../SectionHeading";
 import { sxStyles } from "../../theme/sx";
 import { colors } from "../../theme/tokens";
 import { sectionHeadingId, sectionScrollMarginSx } from "./sectionAnchors";
+import { SectionIcon } from "./SectionIcon";
 
-export interface PlantSectionProps {
+export interface DetailSectionProps {
   /** Set when something on the screen jumps to this section. */
   id?: string;
   title: string;
@@ -19,15 +20,14 @@ export interface PlantSectionProps {
 }
 
 /**
- * One block of the plant detail, in the member home's language: a white card
- * headed by its icon in a tinted circle. The icon only labels the concept the
- * title already names, so it is hidden from assistive technology.
+ * One block of a detail page, in the member home's language: a white card
+ * headed by its icon in a tinted circle (SectionIcon).
  */
-export const PlantSection: FC<PlantSectionProps> = ({
+export const DetailSection: FC<DetailSectionProps> = ({
   id,
   title,
   description,
-  icon: Icon,
+  icon,
   accent = { main: colors.brand.main, surface: colors.brand.surface },
   sx,
   children,
@@ -42,22 +42,7 @@ export const PlantSection: FC<PlantSectionProps> = ({
       sx={[{ ...sxStyles.softPanel, display: "flex", flexDirection: "column" }, sectionScrollMarginSx, ...(Array.isArray(sx) ? sx : [sx])]}
     >
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
-        <Box
-          aria-hidden
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 40,
-            height: 40,
-            flexShrink: 0,
-            borderRadius: "50%",
-            bgcolor: accent.surface,
-            color: accent.main,
-          }}
-        >
-          <Icon fontSize="small" />
-        </Box>
+        <SectionIcon icon={icon} accent={accent} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <SectionHeading title={title} description={description} headingId={headingId} />
         </Box>

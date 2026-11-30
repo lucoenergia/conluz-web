@@ -18,7 +18,7 @@ import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import type { PlantSurplusClaimDayResponse, PlantSurplusClaimResponse } from "../../../api/models";
 import { PlantSurplusClaimDayResponseState } from "../../../api/models";
-import { PlantSection } from "../../../components/PlantSection";
+import { DetailSection } from "../../../components/DetailSection";
 import { formatKilowattHourAmount, formatKilowattHours } from "../../../utils/formatEnergyFigures";
 import { formatKilowatts } from "../../../utils/formatKilowatts";
 import { colors, radii } from "../../../theme/tokens";
@@ -319,7 +319,7 @@ export const SurplusClaimDays: FC<{ claim: PlantSurplusClaimResponse; nominalPow
   };
 
   return (
-    <PlantSection
+    <DetailSection
       title="Excedentes día a día"
       description={isWide ? "Abre un día para ver sus horas." : "Toca un día para ver sus horas."}
       icon={CalendarMonthRoundedIcon}
@@ -328,6 +328,6 @@ export const SurplusClaimDays: FC<{ claim: PlantSurplusClaimResponse; nominalPow
       <Typography variant="body2" sx={{ mt: 1.5, color: colors.text.secondary }}>
         {LEGEND}
       </Typography>
-    </PlantSection>
+    </DetailSection>
   );
 };

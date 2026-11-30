@@ -9,7 +9,7 @@ import { SharingAgreementStatusChip } from "../../../components/SharingAgreement
 import { colors, radii } from "../../../theme/tokens";
 import { formatCalendarDate } from "../../../utils/formatCalendarDate";
 import { usePlantSharingAgreements } from "../../home/management/usePlantSharingAgreements";
-import { PlantSection } from "../../../components/PlantSection";
+import { DetailSection } from "../../../components/DetailSection";
 import { PLANT_SECTION_IDS } from "./plantSections";
 import { AGREEMENTS_ICON } from "./sectionIcons";
 
@@ -56,7 +56,7 @@ export const PlantAgreementsSection: FC<{ plant: PlantResponse }> = ({ plant }) 
   const listed = LISTED_STATUSES.flatMap((status) => (agreements ?? []).filter((a) => a.status === status));
 
   return (
-    <PlantSection
+    <DetailSection
       id={PLANT_SECTION_IDS.agreements}
       title="Acuerdos de reparto"
       description="Cómo se reparte la energía de esta planta entre los puntos de suministro."
@@ -84,6 +84,6 @@ export const PlantAgreementsSection: FC<{ plant: PlantResponse }> = ({ plant }) 
       >
         Ver todos los acuerdos
       </Link>
-    </PlantSection>
+    </DetailSection>
   );
 };

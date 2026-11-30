@@ -1,7 +1,7 @@
 import type { FC, Ref } from "react";
 import { Box, Typography } from "@mui/material";
 import { Notice } from "../../../components/Notice";
-import { sectionScrollMarginSx } from "../../../components/PlantSection/sectionAnchors";
+import { sectionScrollMarginSx } from "../../../components/DetailSection/sectionAnchors";
 import { colors } from "../../../theme/tokens";
 import type { RaisedWarning } from "./surplusClaimFormat";
 

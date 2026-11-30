@@ -63,7 +63,7 @@ community context the dialogs read. There is no signed-in user, so community-sco
 - An ordinary state of the data (an incomplete month, nothing published yet, a plant's own supply)
   is a `NeutralNotice`: grey, never an alert colour, because nothing went wrong.
 - Energy screens: `PeriodHeader` names the period, `PeriodUsageCard` and `PeriodTotals` show its
-  figures, `PlantSection` is the white card each block sits in, and `SupplySelector` picks the supply.
+  figures, `DetailSection` is the white card each block sits in, and `SupplySelector` picks the supply.
   `PeriodSelector` picks the period from a page's presets (`LATEST`, `YEAR`, `LAST_12` for monthly
   data; `LAST_7`, `LAST_30`, `DAY_YEAR` for a plant's daily data); `resolvePeriod` turns an anchor and
   a selection into the period `PeriodHeader` shows. `Evolution` is the evolution card's body: build its

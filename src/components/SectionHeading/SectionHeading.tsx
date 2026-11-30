@@ -1,6 +1,7 @@
 import type { FC } from "react";
 import { Box, Typography } from "@mui/material";
 import { colors, fontSizes } from "../../theme/tokens";
+import { headingFocusSx } from "../DetailSection/sectionAnchors";
 
 export interface SectionHeadingProps {
   title: string;
@@ -26,8 +27,7 @@ export const SectionHeading: FC<SectionHeadingProps> = ({ title, description, he
       component="h2"
       id={headingId}
       tabIndex={headingId ? -1 : undefined}
-      // No focus ring when a pointer started the jump; a keyboard user still gets one.
-      sx={{ fontWeight: 700, color: colors.text.primary, "&:focus:not(:focus-visible)": { outline: "none" } }}
+      sx={{ fontWeight: 700, color: colors.text.primary, ...headingFocusSx }}
     >
       {title}
     </Typography>

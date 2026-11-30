@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { expectDeviceTimeZone } from "../../../test/deviceTimeZone";
 import { buildPlantSurplusClaimDay } from "../../../test/fixtures";
-import { clockChangeLabel, dayLabel, hourLabels, monthLabel, shortDayLabel } from "./surplusClaimFormat";
+import { monthLabel } from "../../../utils/calendarMonth";
+import { clockChangeLabel, dayLabel, hourLabels, shortDayLabel } from "./surplusClaimFormat";
 
 // Runs in the `app-time-zone` Vitest project: the device is in New York, whose
 // clocks change on other days than Madrid's (8 March and 1 November 2026), so

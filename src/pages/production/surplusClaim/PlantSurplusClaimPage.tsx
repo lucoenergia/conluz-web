@@ -14,9 +14,12 @@ import { SURPLUS_CLAIM_ICON } from "../plantDetail/sectionIcons";
 import { PlantFormDialog } from "../PlantFormDialog";
 import { SurplusClaimDownload } from "./SurplusClaimDownload";
 import { SurplusClaimDays } from "./SurplusClaimDays";
-import { ClaimMonthField, SurplusClaimSummary } from "./SurplusClaimSummary";
+import { MonthField } from "../../../components/MonthField";
+import { SURPLUS_CLAIM_CLOSED_MONTHS_MESSAGE } from "../../../errors/surplusClaim";
+import { SurplusClaimSummary } from "./SurplusClaimSummary";
 import { SurplusClaimWarnings } from "./SurplusClaimWarnings";
-import { claimMonthOptions, monthPhrase, raisedWarnings } from "./surplusClaimFormat";
+import { monthPhrase } from "../../../utils/calendarMonth";
+import { claimMonthOptions, raisedWarnings } from "./surplusClaimFormat";
 import { useClaimMonthParam } from "./useClaimMonthParam";
 import { usePlantSurplusClaimData } from "./usePlantSurplusClaimData";
 
@@ -80,10 +83,11 @@ const ClaimView: FC<ClaimViewProps> = ({ plant, claim, isSwitchingMonth, selecte
                 setIsEditOpen(true);
               }}
               monthField={
-                <ClaimMonthField
+                <MonthField
                   selectedMonth={selectedMonth}
                   monthOptions={claimMonthOptions(claim.month, claim.availableMonths)}
                   onMonthChange={onMonthChange}
+                  helperText={SURPLUS_CLAIM_CLOSED_MONTHS_MESSAGE}
                 />
               }
             />

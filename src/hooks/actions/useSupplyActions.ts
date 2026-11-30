@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getGetAllSuppliesQueryKey,
   getGetSupplyQueryKey,
@@ -30,6 +30,9 @@ import { useActiveCommunity } from "../../context/community.context";
 import { outcomeFromResource, type CapabilityOutcome } from "../permissions";
 import { grant, type MaybeAction } from "./action";
 import { supplyDeletionRefusal } from "../../errors/supplyErrors";
+import { withParsedBlobErrorBody } from "../../errors/blobErrorBody";
+import { downloadSupplyHourlyCurveFile } from "../../pages/supply-points/downloadSupplyHourlyCurveFile";
+import { triggerBrowserDownload } from "../../utils/triggerBrowserDownload";
 
 /**
  * What the caller may do with one supply.
@@ -52,6 +55,11 @@ import { supplyDeletionRefusal } from "../../errors/supplyErrors";
  * `transferOwnership` gates on the supply's own `canTransferOwnership`
  * (lucoenergia/conluz#585), which only a community admin of the supply's
  * community holds -- never its owner.
+ *
+ * `downloadHourlyCurve` gates on the supply's own `canRead`
+ * (lucoenergia/conluz#636): the raw hourly curve opens to whoever may read the
+ * supply's figures, its owner or an admin of its community, disabled supplies
+ * included (#457).
  */
 export type SupplyDeleteResult = { ok: true } | { error: unknown };
 
@@ -78,6 +86,12 @@ export interface SupplyTransferRequest {
  */
 export type SupplyTransferResult = { ok: true; supply: SupplyResponse } | { error: unknown };
 
+/**
+ * Downloading one month of the supply's hourly Datadis curve: saved, or the
+ * refusal itself, its Blob body already parsed, for the screen to word.
+ */
+export type SupplyHourlyCurveDownloadResult = { ok: true } | { error: unknown };
+
 export interface SupplyRowActions {
   actions: {
     edit: MaybeAction<[UpdateSupplyBody], SupplyEditResult>;
@@ -86,6 +100,8 @@ export interface SupplyRowActions {
     createPlant: MaybeAction<[CreatePlantBody], PlantResponse | undefined>;
     remove: MaybeAction<[], SupplyDeleteResult>;
     transferOwnership: MaybeAction<[SupplyTransferRequest], SupplyTransferResult>;
+    /** The month as YYYY-MM. */
+    downloadHourlyCurve: MaybeAction<[month: string], SupplyHourlyCurveDownloadResult>;
   };
   outcomes: {
     edit: CapabilityOutcome;
@@ -94,6 +110,7 @@ export interface SupplyRowActions {
     createPlant: CapabilityOutcome;
     remove: CapabilityOutcome;
     transferOwnership: CapabilityOutcome;
+    downloadHourlyCurve: CapabilityOutcome;
   };
 }
 
@@ -112,6 +129,14 @@ export function useSupplyActions(): SupplyActions {
   const createPlantMutation = useCreatePlant();
   const deleteMutation = useDeleteSupply();
   const transferMutation = useTransferSupplyOwnership();
+  // Not a generated hook: the generated getSupplyDatadisConsumptionHourlyCsv
+  // discards Content-Disposition, so the file goes through AXIOS_INSTANCE
+  // directly. It is an action anyway, as the surplus claim file is: canRead
+  // decides it.
+  const downloadHourlyCurveMutation = useMutation({
+    mutationFn: (variables: { supplyId: string; cups: string; month: string }) =>
+      downloadSupplyHourlyCurveFile(variables.supplyId, variables.cups, variables.month),
+  });
 
   // The pages these replace call their own query's refetch() instead, which
   // only refreshes the list the caller happens to be looking at. Invalidating
@@ -186,6 +211,7 @@ export function useSupplyActions(): SupplyActions {
       const createPlant = outcomeFromResource(capabilities, "canCreatePlant");
       const remove = outcomeFromResource(capabilities, "canDelete");
       const transferOwnership = outcomeFromResource(capabilities, "canTransferOwnership");
+      const read = outcomeFromResource(capabilities, "canRead");
 
       return {
         actions: {
@@ -265,8 +291,26 @@ export function useSupplyActions(): SupplyActions {
             },
             transferMutation.isPending,
           ),
+          downloadHourlyCurve: grant(
+            read,
+            async (month: string): Promise<SupplyHourlyCurveDownloadResult> => {
+              try {
+                const { blob, filename } = await downloadHourlyCurveMutation.mutateAsync({
+                  supplyId,
+                  cups: supply?.code ?? "",
+                  month,
+                });
+                triggerBrowserDownload(blob, filename);
+                return { ok: true };
+              } catch (error) {
+                // The request asks for a Blob, so a refusal's typed body is a Blob too.
+                return { error: await withParsedBlobErrorBody(error) };
+              }
+            },
+            downloadHourlyCurveMutation.isPending,
+          ),
         },
-        outcomes: { edit, enable: edit, disable: edit, createPlant, remove, transferOwnership },
+        outcomes: { edit, enable: edit, disable: edit, createPlant, remove, transferOwnership, downloadHourlyCurve: read },
       };
     },
   };

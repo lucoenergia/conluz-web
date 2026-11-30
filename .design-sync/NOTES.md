@@ -95,7 +95,7 @@
 - The per-story review sheets render narrower than a column card, so a column-mode component can look
   squeezed there (SharingAgreementCoefficientTableRow, SupplyStatsCard): judge it on the grid card.
 - PeriodHeader is `cardMode: "column"`: in the 3-column grid its long titles wrapped under the
-  calendar icon, which then stood alone on a line. PeriodUsageCard, PeriodTotals and PlantSection are
+  calendar icon, which then stood alone on a line. PeriodUsageCard, PeriodTotals and DetailSection are
   column cards too (PeriodTotals shows its four tiles in one row only from `md`, which the 900px
   capture reaches).
 - Energy previews take their colours from the exported `ENERGY_COLORS` / `SAVINGS_COLOR`, and their

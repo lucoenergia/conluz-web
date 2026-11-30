@@ -15,7 +15,8 @@ import { getFirstApiErrorCode } from "../../../errors/apiErrorCatalogue";
 import { SURPLUS_CLAIM_CIL_REQUIRED_MESSAGE } from "../../../errors/surplusClaim";
 import { usePlantActions } from "../../../hooks/actions";
 import { colors } from "../../../theme/tokens";
-import { monthPhrase, type RaisedWarning } from "./surplusClaimFormat";
+import { monthPhrase } from "../../../utils/calendarMonth";
+import type { RaisedWarning } from "./surplusClaimFormat";
 
 const FORMAT_LABELS: Record<GetPlantSurplusClaimFileFormat, string> = {
   ENDESA: "Endesa (Excel en ZIP)",

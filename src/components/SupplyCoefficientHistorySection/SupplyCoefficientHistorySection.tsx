@@ -1,7 +1,8 @@
 import type { FC } from "react";
-import { Box, Paper } from "@mui/material";
+import { Box } from "@mui/material";
 import { sxStyles } from "../../theme/sx";
-import { SectionHeading } from "../SectionHeading";
+import { DetailSection } from "../DetailSection";
+import { COEFFICIENT_HISTORY_ICON } from "./sectionIcon";
 import { CoefficientHistory } from "../CoefficientHistory";
 import { useActiveCommunity } from "../../context/community.context";
 // eslint no-restricted-imports allowlist (see eslint.config.js): the response is
@@ -11,6 +12,8 @@ import { selectPeriodsInCommunity } from "../../pages/production/coefficientHist
 
 export interface SupplyCoefficientHistorySectionProps {
   supplyId: string;
+  /** Set when something on the screen jumps to this section. */
+  id?: string;
 }
 
 /**
@@ -23,7 +26,7 @@ export interface SupplyCoefficientHistorySectionProps {
  * community guard and the endpoint authorises the owner, withholding pending
  * periods from anyone who is not an admin of the supply's community.
  */
-export const SupplyCoefficientHistorySection: FC<SupplyCoefficientHistorySectionProps> = ({ supplyId }) => {
+export const SupplyCoefficientHistorySection: FC<SupplyCoefficientHistorySectionProps> = ({ supplyId, id }) => {
   const activeCommunityId = useActiveCommunity();
 
   const { data, isLoading, error } = useGetPartitionCoefficientHistory(
@@ -41,21 +44,24 @@ export const SupplyCoefficientHistorySection: FC<SupplyCoefficientHistorySection
 
   return (
     <Box sx={sxStyles.pageContainer}>
-      <Paper elevation={0} sx={sxStyles.softPanel} data-testid="supply-coefficient-history">
-        <SectionHeading
+      <Box data-testid="supply-coefficient-history">
+        <DetailSection
+          id={id}
           title="Histórico de coeficientes"
           description="Qué parte de la producción se ha asignado a este punto de suministro y desde cuándo, en cada planta en la que participa."
-        />
-        <CoefficientHistory
-          periods={periods}
-          // No community selected yet is still loading, not empty: the filter
-          // returns undefined there, and rendering "sin periodos" would state
-          // an absence that has not been established.
-          isLoading={isLoading || (!!supplyId && periods === undefined && !error)}
-          error={error}
-          emptySubtitle="Este punto de suministro todavía no tiene ningún coeficiente aplicado."
-        />
-      </Paper>
+          icon={COEFFICIENT_HISTORY_ICON}
+        >
+          <CoefficientHistory
+            periods={periods}
+            // No community selected yet is still loading, not empty: the filter
+            // returns undefined there, and rendering "sin periodos" would state
+            // an absence that has not been established.
+            isLoading={isLoading || (!!supplyId && periods === undefined && !error)}
+            error={error}
+            emptySubtitle="Este punto de suministro todavía no tiene ningún coeficiente aplicado."
+          />
+        </DetailSection>
+      </Box>
     </Box>
   );
 };

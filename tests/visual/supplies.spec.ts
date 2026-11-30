@@ -19,6 +19,7 @@ import {
   mainRegion,
   mockAllApiRoutes,
   mockCommunityManagementRoutes,
+  mockSupplyHourlyCurveMonths,
   mockSupplyPartitionCoefficientRoutes,
   seedActiveCommunity,
   stabilizePage,
@@ -66,6 +67,32 @@ test.describe("Visual baselines", () => {
 
     // Layout subject: the supply's record with its latest-month summary (#252), with the app bar hidden (see mainRegion).
     await expect(page).toHaveScreenshot("supply-detail.png", await mainRegion(page));
+  });
+
+  test("supply detail hourly curve download overlay", async ({ page }) => {
+    await freezeClock(page);
+    await injectAuthToken(page);
+    await seedActiveCommunity(page, FIXED_MEMBER_USER.id);
+    await mockAllApiRoutes(page, FIXED_MEMBER_USER);
+    // Three listed months, one partial, so both kinds of label are pictured (#457).
+    await mockSupplyHourlyCurveMonths(page, [
+      { month: "2026-09", hoursWithData: 312, expectedHours: 720 },
+      { month: "2026-08", hoursWithData: 744, expectedHours: 744 },
+      { month: "2026-07", hoursWithData: 744, expectedHours: 744 },
+    ]);
+
+    await page.goto(`/supply-points/${FIXED_SUPPLY_ID}`);
+    // The preselection is the latest published month: asserted loaded before opening.
+    await expectLatestMonthSummary(page);
+    await page.getByRole("region", { name: "Curva horaria" }).getByRole("button", { name: "Descargar curva horaria" }).click();
+    const overlay = page.getByRole("dialog", { name: "Descargar curva horaria" });
+    await expect(overlay.getByRole("heading", { name: "Descargar curva horaria" })).toBeVisible();
+    await expect(overlay.getByRole("combobox", { name: "Mes" })).toHaveText("Agosto de 2026 · completo");
+    await expect(overlay.getByRole("button", { name: "Descargar", exact: true })).toBeEnabled();
+    await stabilizePage(page);
+
+    // Component subject: the dialog from md up, the bottom sheet below, not the page behind it.
+    await expect(overlay).toHaveScreenshot("supply-detail-hourly-curve-dialog.png", await hideAppBar(page));
   });
 
   // The coefficient history section is reachable by the owner as well as by an

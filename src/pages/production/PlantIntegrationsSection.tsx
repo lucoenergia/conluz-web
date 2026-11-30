@@ -4,7 +4,7 @@ import type { PlantResponse } from "../../api/models";
 import { sxStyles } from "../../theme/sx";
 import { usePlantActions } from "../../hooks/actions";
 import { HuaweiIntegrationCard } from "./HuaweiIntegrationCard";
-import { PlantSection } from "../../components/PlantSection";
+import { DetailSection } from "../../components/DetailSection";
 import { PLANT_SECTION_IDS } from "./plantDetail/plantSections";
 import { INTEGRATIONS_ICON } from "./plantDetail/sectionIcons";
 
@@ -26,7 +26,7 @@ export const PlantIntegrationsSection: FC<{ plant: PlantResponse | undefined }> 
 
   return (
     <Box sx={sxStyles.pageContainer}>
-      <PlantSection
+      <DetailSection
         id={PLANT_SECTION_IDS.integrations}
         title="Integraciones"
         description="De dónde llegan los datos de producción de esta planta."
@@ -38,7 +38,7 @@ export const PlantIntegrationsSection: FC<{ plant: PlantResponse | undefined }> 
           enable={enableHuawei}
           disable={disableHuawei}
         />
-      </PlantSection>
+      </DetailSection>
     </Box>
   );
 };

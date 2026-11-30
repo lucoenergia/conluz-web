@@ -19,6 +19,7 @@ import type {
   SharingAgreementObservationResponse,
   SharingAgreementResponse,
   SupplyConsumptionBucketResponse,
+  SupplyDatadisConsumptionMonthResponse,
   SupplyEnergyMetricsResponse,
   SupplyProductionTodayResponse,
   SupplyResponse,
@@ -818,6 +819,23 @@ export async function mockSupplyEnergyToday(page: Page, production: SupplyProduc
     (route: Route) => {
       if (refusal(FIXED_SUPPLY.capabilities, "canRead")) return refuse(route, "canRead");
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ production }) });
+    },
+  );
+}
+
+/**
+ * The months of FIXED_SUPPLY's hourly Datadis curve that hold records (#457),
+ * read by its download overlay. Registered AFTER mockAllApiRoutes(), whose
+ * supplies handler would otherwise answer this URL as a consumption series.
+ * Derived like the supply's own read: refused when the supply served does not
+ * report canRead.
+ */
+export async function mockSupplyHourlyCurveMonths(page: Page, months: SupplyDatadisConsumptionMonthResponse[]) {
+  await page.route(
+    (url) => url.pathname === `/api/v1/supplies/${FIXED_SUPPLY_ID}/consumption/datadis/hourly/months`,
+    (route: Route) => {
+      if (refusal(FIXED_SUPPLY.capabilities, "canRead")) return refuse(route, "canRead");
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(months) });
     },
   );
 }

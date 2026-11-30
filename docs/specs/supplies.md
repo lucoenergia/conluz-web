@@ -5,10 +5,10 @@
 | **Prefix** | `UI-SUP` |
 | **Status** | Active |
 | **Routes** | `/supply-points`, `/supply-points?personId=…` (a member's supplies), `/supply-points/:supplyPointId`; creating and editing a supply open in the shared overlay over the list, and changing its holder over the list or the detail page |
-| **Roles** | Any member of the active community reads them. Deleting: a caller to whom the supply reports `canDelete`. Creating and importing, and seeing each supply's owner in the list: a caller to whom the active community reports `canManage`. Editing: a caller to whom the supply reports `canEdit`. Changing its holder: a caller to whom the supply reports `canTransferOwnership`. The supply's figures and "Ver análisis completo": a caller to whom the supply reports `canRead` |
-| **Domain rules** | `lucoenergia/conluz`: SUP-001, SUP-002, SUP-004, SUP-005, SUP-006, SUP-007, SUP-008, SUP-009, SUP-010, MEM-026, EPR-003, SEM-001 (lucoenergia/conluz#408) |
-| **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `FilterChipsBar` (the list; its shared rules are `record-lists.md`); the detail page's latest published month reuses `src/components/EnergyFigures/` (`PeriodHeader`, `PeriodUsageCard`, `PeriodTotals`), as the historical analysis page does |
-| **Last reviewed against code** | #423 |
+| **Roles** | Any member of the active community reads them. Deleting: a caller to whom the supply reports `canDelete`. Creating and importing, and seeing each supply's owner in the list: a caller to whom the active community reports `canManage`. Editing: a caller to whom the supply reports `canEdit`. Changing its holder: a caller to whom the supply reports `canTransferOwnership`. The supply's figures, "Ver análisis completo", the "En este punto" summary and downloading its hourly Datadis curve: a caller to whom the supply reports `canRead`, disabled supplies included |
+| **Domain rules** | `lucoenergia/conluz`: SUP-001, SUP-002, SUP-004, SUP-005, SUP-006, SUP-007, SUP-008, SUP-009, SUP-010, MEM-026, EPR-003, SEM-001 (lucoenergia/conluz#408); DCX-003, DCX-005 (lucoenergia/conluz#636), DCX-006, DCX-007, DCX-008 (lucoenergia/conluz#640) |
+| **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `FilterChipsBar` (the list; its shared rules are `record-lists.md`); the detail page's latest published month reuses `src/components/EnergyFigures/` (`PeriodHeader`, `PeriodUsageCard`, `PeriodTotals`), as the historical analysis page does; the "En este punto" summary reuses `DetailSummary` and `SummaryRow` (`src/components/DetailSummary/`), as the plant's "En esta planta" does, and the "Curva horaria" section `DetailSection`; its download opens in the shared `ResponsiveOverlay` with `MonthField` |
+| **Last reviewed against code** | #457 |
 
 ## Purpose
 
@@ -33,10 +33,12 @@ removed (UI-MBR-015), so this is the other step that makes removing them possibl
 
 Make the supply detail page the supply's record: what it is, its coefficients, and what it used and
 saved in its latest published month, with the same figures the historical analysis page shows for
-it, and a way into that page for whoever may read them.
+it, and a way into that page for whoever may read them. Lead to each of its sections from the top
+of the page, since on a phone the sections below the first are otherwise not seen, and let whoever
+may read the supply's figures take its raw hourly Datadis curve, a month at a time, to a spreadsheet.
 
-This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #372, #411, #416 and
-#423 introduced.
+This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #372, #411, #416,
+#423 and #457 introduced.
 
 ## Rules
 
@@ -507,6 +509,81 @@ This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #3
 - **Implements:** n/a
 - **Source:** #423
 
+### UI-SUP-029 — "En este punto" leads to each section of the supply detail page
+
+- **Status:** Active
+- **Rule:**
+  - Directly under its header, the supply detail page MUST show an "En este punto" summary built
+    from the same rows as the plant's "En esta planta" summary (UI-PLT-003), with no visible title
+    and the region named "En este punto".
+  - It MUST have one row per section, in page order: "Histórico de coeficientes", "Último mes
+    publicado", "Curva horaria" (with "Descarga en CSV los datos horarios de Datadis de un mes"
+    under it).
+  - Each row MUST render only when the supply reports `canRead` and its section renders.
+  - Each row MUST show its section's icon, which the section shows too, MUST carry no status, and
+    MUST scroll to its section, clear of the app bar, and move focus to the section's heading.
+  - The summary MUST NOT render when it has no rows.
+- **Rationale:** About 90% of use is on a phone, where the sections below the first are otherwise
+  not seen. One navigation pattern across detail pages. Without `canRead`, "Último mes publicado"
+  shows only its title (UI-SUP-014), so a row leading there would lead to nothing. A summary with no
+  rows would be an empty card.
+- **Implements:** n/a
+- **Source:** #457
+
+### UI-SUP-030 — "Curva horaria" is offered to whoever may read the supply, and reads nothing
+
+- **Status:** Active
+- **Rule:**
+  - The supply detail page MUST show a "Curva horaria" section, last on the page, with a
+    "Descargar curva horaria" button that opens the download overlay, to every caller to whom the
+    supply reports `canRead`, disabled supplies included, and MUST NOT render it otherwise.
+  - The section MUST NOT read the months listing (`getSupplyDatadisConsumptionHourlyMonths`).
+- **Rationale:** The raw curve belongs to whoever can read the supply's figures: its owner and an
+  admin of its community. The backend answers the listing and the download with the same
+  capability, and still lists and writes every stored record of a disabled supply. The listing's
+  cost grows with the supply's history, so it is paid only when the user asks to download.
+- **Implements:** DCX-005, DCX-008
+- **Source:** #457, lucoenergia/conluz#636, lucoenergia/conluz#640
+
+### UI-SUP-031 — The download offers exactly the months with data, with how complete each is
+
+- **Status:** Active
+- **Rule:**
+  - The download overlay MUST read the months listing when it opens, once per opening: choosing a
+    month, a failed download and its retry, and coming back to the window MUST NOT read it again.
+  - It MUST state how many months have data and their range, as plain text: "Hay datos de N
+    meses, de {oldest} a {newest}.", or "Hay datos de 1 mes: {month}." N counts the listed months,
+    not the span between the oldest and the newest.
+  - It MUST offer exactly the listed months, newest first, each labelled "{Mes de AAAA} ·
+    completo" when `hoursWithData` equals `expectedHours`, and "{Mes de AAAA} · X de Y horas"
+    otherwise.
+  - It MUST preselect the supply's latest published month when it is listed, and the newest listed
+    month otherwise, including when nothing is published or its read failed.
+  - When no month is listed, it MUST say "Todavía no hay datos de Datadis para este punto." and
+    offer no download.
+  - It MUST download exactly the month selected, and save the file unchanged under the name the
+    server gives it, `{CUPS}-{YYYY-MM}.csv` when the response names none.
+- **Rationale:** No empty files and no action that can only fail: every listed month has content,
+  and the backend lists every month that does, however old. Per-month completeness replaces a
+  generic warning that recent months may be incomplete. The latest published month is the one the
+  server resolves, as on the rest of the page (UI-SUP-014).
+- **Implements:** DCX-003, DCX-006, DCX-007
+- **Source:** #457, lucoenergia/conluz#636, lucoenergia/conluz#640
+
+### UI-SUP-032 — A failed download stays in the overlay; a successful one closes it
+
+- **Status:** Active
+- **Rule:**
+  - A failed download MUST be shown as visible text inside the overlay, the catalogue's message
+    for the refusal or one naming the month that failed, and the overlay MUST stay open with the
+    month still selected. Changing the month MUST clear it.
+  - A successful download MUST close the overlay and return focus to "Descargar curva horaria".
+  - While the request is in flight, the button MUST show progress and send nothing again, and
+    nothing MUST close the overlay (UI-OVL-002).
+- **Rationale:** A blocking reason is visible text, and the user keeps the selection to retry.
+- **Implements:** n/a
+- **Source:** #457, lucoenergia/conluz#636, lucoenergia/conluz#640
+
 ## States
 
 The supply list follows the states of `record-lists.md`. What is particular to it:
@@ -527,6 +604,17 @@ The supply detail page's latest published month (UI-SUP-014):
 | Nothing published | "Todavía no hay datos publicados de este punto." | As in Loading |
 | Error | "No se pudieron cargar los datos de energía de este punto." | "Reintentar", and as in Loading |
 | Not readable | The section's title only; nothing is asked | None |
+
+The hourly curve download overlay (UI-SUP-031, UI-SUP-032):
+
+| State | Rendered | Actions available |
+| --- | --- | --- |
+| Loading (the listing, or the latest published month once the listing has months) | The month field disabled, with no month; the file line | Cancelar; "Descargar" is disabled |
+| Listing error | "No se pudieron cargar los meses con datos de este punto." | "Reintentar", which reads the listing again; Cerrar |
+| No months | "Todavía no hay datos de Datadis para este punto." | Cerrar |
+| Ready | The range sentence; the month field on the preselected month; the file line | Descargar, Cancelar |
+| In flight | "Descargando…", the month field disabled | None; the overlay cannot be closed |
+| Failed | The failure's message, above the range sentence; the month still selected | As in Ready |
 
 The create form's owner input (UI-SUP-016, UI-SUP-017):
 
