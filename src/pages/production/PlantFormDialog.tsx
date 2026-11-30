@@ -65,7 +65,9 @@ const bodyOf = (values: PlantFieldValues, supplyCode: string): CreatePlantBody &
   description: values.description || undefined,
   peakPowerKWp: Number(values.peakPowerKWp),
   nominalPowerKW: Number(values.nominalPowerKW),
-  connectionDate: values.connectionDate ? values.connectionDate.toISOString() : undefined,
+  // A local date (format: date): the day picked, never toISOString(), which
+  // turns the device's midnight into UTC and names the day before east of it.
+  connectionDate: values.connectionDate ? values.connectionDate.format("YYYY-MM-DD") : undefined,
   supplyCode,
   inverterProvider: "HUAWEI",
 });
