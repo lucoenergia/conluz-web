@@ -137,7 +137,7 @@ function coefficient(id: string, applicationState: "PENDING" | "APPLIED"): Shari
     supply: { id: `s${id}`, name: `Punto ${id}`, code: `ES00313000000000${id}AB` },
     coefficient: 0.2,
     applicationState,
-    validFrom: applicationState === "APPLIED" ? "2026-01-01" : null,
+    validFrom: applicationState === "APPLIED" ? "2025-12-31T23:00:00Z" : null,
     endState: OPEN,
   });
 }
@@ -249,8 +249,8 @@ describe("SharingAgreementDetailPage", () => {
     "shows a single application progress bar on a %s agreement with pending points",
     (status) => {
       const coefficients = [
-        buildCoefficient({ coefficientId: "c1", applicationState: APPLIED, endState: OPEN, validFrom: "2026-01-01" }),
-        buildCoefficient({ coefficientId: "c2", applicationState: APPLIED, endState: CLOSED, validFrom: "2025-01-01" }),
+        buildCoefficient({ coefficientId: "c1", applicationState: APPLIED, endState: OPEN, validFrom: "2025-12-31T23:00:00Z" }),
+        buildCoefficient({ coefficientId: "c2", applicationState: APPLIED, endState: CLOSED, validFrom: "2024-12-31T23:00:00Z" }),
         buildCoefficient({ coefficientId: "c3", applicationState: PENDING }),
       ];
       mockData({
@@ -278,9 +278,9 @@ describe("SharingAgreementDetailPage", () => {
     "hides the application section on a %s agreement whose points all have a date",
     (status) => {
       const coefficients = [
-        buildCoefficient({ coefficientId: "c1", applicationState: APPLIED, endState: OPEN, validFrom: "2026-01-01" }),
-        buildCoefficient({ coefficientId: "c2", applicationState: APPLIED, endState: CLOSED, validFrom: "2025-01-01" }),
-        buildCoefficient({ coefficientId: "c3", applicationState: APPLIED, endState: DERIVED, validFrom: "2025-06-01" }),
+        buildCoefficient({ coefficientId: "c1", applicationState: APPLIED, endState: OPEN, validFrom: "2025-12-31T23:00:00Z" }),
+        buildCoefficient({ coefficientId: "c2", applicationState: APPLIED, endState: CLOSED, validFrom: "2024-12-31T23:00:00Z" }),
+        buildCoefficient({ coefficientId: "c3", applicationState: APPLIED, endState: DERIVED, validFrom: "2025-05-31T22:00:00Z" }),
       ];
       mockData({
         agreement: buildSharingAgreement({ id: "agreement-1", status }),

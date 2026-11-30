@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatCalendarDate, formatLocalDate, formatTimeOfDay } from "./formatCalendarDate";
 
 describe("formatCalendarDate", () => {
@@ -26,7 +26,7 @@ describe("formatCalendarDate", () => {
   });
 
   it("accepts formatting overrides", () => {
-    expect(formatCalendarDate("2024-05-23", { month: "short" })).toBe("23 may 2024");
+    expect(formatCalendarDate("2024-05-22T22:00:00Z", { month: "short" })).toBe("23 may 2024");
   });
 });
 
@@ -55,7 +55,45 @@ describe("formatLocalDate", () => {
     expect(formatLocalDate(null)).toBe("-");
     expect(formatLocalDate(undefined)).toBe("-");
     expect(formatLocalDate("2026/03/01")).toBe("-");
-    expect(formatLocalDate("2026-03-01T00:00:00Z")).toBe("-");
     expect(formatLocalDate("2026-02-30")).toBe("-");
+  });
+});
+
+describe("each formatter rejects the other kind of date (#461)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("UI-FMT-005 formatCalendarDate throws on a local date in development and tests", () => {
+    expect(() => formatCalendarDate("2026-03-01")).toThrow(/formatCalendarDate got a local date, "2026-03-01"/);
+  });
+
+  it("UI-FMT-005 formatLocalDate throws on an instant in development and tests", () => {
+    expect(() => formatLocalDate("2026-02-28T23:00:00Z")).toThrow(/formatLocalDate got an instant, "2026-02-28T23:00:00Z"/);
+  });
+
+  it("UI-FMT-005 in production, formatCalendarDate logs a local date and formats it as before", () => {
+    vi.stubEnv("PROD", true);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(formatCalendarDate("2026-03-01")).toBe("1 de marzo de 2026");
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('formatCalendarDate got a local date, "2026-03-01"'));
+  });
+
+  it("UI-FMT-005 in production, formatLocalDate logs an instant and renders a dash, as before", () => {
+    vi.stubEnv("PROD", true);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(formatLocalDate("2026-02-28T23:00:00Z")).toBe("-");
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('formatLocalDate got an instant, "2026-02-28T23:00:00Z"'));
+  });
+
+  it("UI-FMT-005 each accepts its own kind without a word", () => {
+    const error = vi.spyOn(console, "error");
+
+    expect(formatCalendarDate("2026-02-28T23:00:00Z")).toBe("1 de marzo de 2026");
+    expect(formatLocalDate("2026-03-01")).toBe("1 de marzo de 2026");
+    expect(error).not.toHaveBeenCalled();
   });
 });
