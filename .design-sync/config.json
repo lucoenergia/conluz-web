@@ -126,6 +126,7 @@
     "StateMark": "../groups/energy-figures.md",
     "PeriodSelector": "../groups/forms.md",
     "CustomRangePicker": "../groups/forms.md",
+    "AppDatePicker": "../groups/forms.md",
     "PlantFormFields": "../groups/forms.md",
     "SupplyFormFields": "../groups/forms.md",
     "SharingAgreementFormDialog": "../groups/dialogs.md"

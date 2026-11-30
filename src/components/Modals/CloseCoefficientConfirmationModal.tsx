@@ -1,10 +1,5 @@
 import { useEffect, useState, type FC, type SyntheticEvent } from "react";
 import { Typography } from "@mui/material";
-import { DesktopDatePicker } from "@mui/x-date-pickers/DesktopDatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import dayjs, { type Dayjs } from "dayjs";
-import "dayjs/locale/es";
 import EventBusyOutlinedIcon from "@mui/icons-material/EventBusyOutlined";
 import { AppModal } from "./AppModal";
 import { ConfirmationActions } from "./ConfirmationActions";
@@ -15,7 +10,7 @@ import { dateChanged, getCoefficientDateDisabledReason } from "../../pages/produ
 import { CoefficientDialogErrorPanel, CoefficientTargetSummary } from "./coefficientLifecycleDialogHelpers";
 import { CommunityScopeHeader } from "../CommunityScopeHeader";
 import { communityLabel, useActiveCommunityName } from "../../hooks/useActiveCommunityName";
-import { todayInAppTimeZone } from "../../utils/zonedTime";
+import { AppDatePicker } from "../AppDatePicker";
 
 interface CloseCoefficientConfirmationModalProps {
   isOpen: boolean;
@@ -25,7 +20,8 @@ interface CloseCoefficientConfirmationModalProps {
   isPending: boolean;
   errorMessages: string[] | null;
   onCancel: (event?: SyntheticEvent) => void;
-  onConfirm: (date: Dayjs) => void;
+  /** The day picked, as "YYYY-MM-DD". */
+  onConfirm: (date: string) => void;
 }
 
 export const CloseCoefficientConfirmationModal: FC<CloseCoefficientConfirmationModalProps> = ({
@@ -39,7 +35,7 @@ export const CloseCoefficientConfirmationModal: FC<CloseCoefficientConfirmationM
 }) => {
   const communityName = useActiveCommunityName();
   const isBatch = (coefficients?.length ?? 0) > 1;
-  const [selectedDate, setSelectedDate] = useState<Dayjs | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [dateValidationError, setDateValidationError] = useState<string | null>(null);
   // The field always opens empty.
   const initialDate = null;
@@ -63,7 +59,7 @@ export const CloseCoefficientConfirmationModal: FC<CloseCoefficientConfirmationM
       isOpen={isOpen}
       onClose={onCancel}
       size="compact"
-      dirty={dateChanged(selectedDate, initialDate)}
+      dirty={dateChanged(selectedDate, initialDate, dateValidationError)}
       dismissible={!isPending}
       title={`Cerrar coeficiente en ${communityLabel(communityName)}`}
       scopeHeader={<CommunityScopeHeader name={communityName} />}
@@ -101,23 +97,16 @@ export const CloseCoefficientConfirmationModal: FC<CloseCoefficientConfirmationM
           ? "A partir de la fecha indicada, estos suministros dejarán de recibir atribución de producción en este acuerdo. El último día en que reciben su coeficiente es el día anterior."
           : "A partir de la fecha indicada, este suministro dejará de recibir atribución de producción en este acuerdo. El último día en que recibe su coeficiente es el día anterior."}
       </Typography>
-      <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es">
-        <DesktopDatePicker
-          label="Fecha de cierre"
-          value={selectedDate}
-          onChange={setSelectedDate}
-          maxDate={dayjs(todayInAppTimeZone())}
-          onError={(reason) => setDateValidationError(reason)}
-          readOnly={isPending}
-          slotProps={{
-            textField: {
-              size: "small",
-              fullWidth: true,
-              helperText: "No se permiten fechas futuras",
-            },
-          }}
-        />
-      </LocalizationProvider>
+      <AppDatePicker
+        label="Fecha de cierre"
+        value={selectedDate}
+        onChange={setSelectedDate}
+        onError={setDateValidationError}
+        disableFuture
+        readOnly={isPending}
+        size="small"
+        helperText="No se permiten fechas futuras"
+      />
       <Typography variant="caption" sx={{ color: colors.text.subtle, display: "block", minHeight: "1.2em", mt: 0.5 }}>
         {confirmDisabledReason ?? ""}
       </Typography>

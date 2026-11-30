@@ -93,6 +93,7 @@ export { SectionIcon } from "../../src/components/DetailSection/SectionIcon";
 export { MonthField } from "../../src/components/MonthField/MonthField";
 export { DetailSummary, SummaryRow } from "../../src/components/DetailSummary/DetailSummary";
 export { PlantFormFields } from "../../src/components/PlantForm/PlantFormFields";
+export { AppDatePicker } from "../../src/components/AppDatePicker/AppDatePicker";
 export { PlatformKpiCard } from "../../src/components/PlatformKpiCard/PlatformKpiCard";
 export { ReadOnlyField } from "../../src/components/ReadOnlyField/ReadOnlyField";
 export { RecordList } from "../../src/components/RecordList/RecordList";

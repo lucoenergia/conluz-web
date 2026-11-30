@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Dayjs } from "dayjs";
 import {
   getGetPlantActivePartitionCoefficientsQueryKey,
   getGetSharingAgreementPartitionCoefficientsQueryKey,
@@ -33,10 +32,10 @@ export interface ReplaceCoefficientsResult {
 
 export type CoefficientActivationResult = { success: true } | { success: false; errorMessages: string[] };
 
-/** The dates of a set-dates or preview-dates request, as the admin chose them. */
+/** The dates of a set-dates or preview-dates request, as the admin chose them: local dates, "YYYY-MM-DD". */
 export interface CoefficientDatesRequest {
-  coefficients: { coefficientId: string; validFrom: Dayjs }[];
-  leavingClosures: { supplyId: string; closedOn: Dayjs }[];
+  coefficients: { coefficientId: string; validFrom: string }[];
+  leavingClosures: { supplyId: string; closedOn: string }[];
 }
 
 /**
@@ -68,9 +67,9 @@ export type CoefficientDatesResult =
 export interface SharingAgreementCoefficientRowActions {
   actions: {
     replace: MaybeAction<[EditableCoefficientRow[]], ReplaceCoefficientsResult>;
-    activate: MaybeAction<[string[], Dayjs], CoefficientActivationResult>;
+    activate: MaybeAction<[string[], string], CoefficientActivationResult>;
     deactivate: MaybeAction<[string[]], CoefficientActivationResult>;
-    close: MaybeAction<[string[], Dayjs], CoefficientActivationResult>;
+    close: MaybeAction<[string[], string], CoefficientActivationResult>;
     reopen: MaybeAction<[string[]], CoefficientActivationResult>;
     /** Dry run of `setDates`: writes nothing, invalidates nothing. */
     previewDates: MaybeAction<[CoefficientDatesRequest], CoefficientDatesResult>;
@@ -113,19 +112,12 @@ function httpStatusOf(error: unknown): number | undefined {
 
 /**
  * The body of a set-dates or preview-dates request. Dates go out as the local
- * calendar day, never through toISOString(): that converts to UTC first and
- * moves a Madrid midnight to the previous day.
+ * calendar day the admin picked, never an instant.
  */
 function coefficientDatesBody(request: CoefficientDatesRequest) {
   return {
-    coefficients: request.coefficients.map(({ coefficientId, validFrom }) => ({
-      coefficientId,
-      validFrom: validFrom.format("YYYY-MM-DD"),
-    })),
-    leavingClosures: request.leavingClosures.map(({ supplyId, closedOn }) => ({
-      supplyId,
-      closedOn: closedOn.format("YYYY-MM-DD"),
-    })),
+    coefficients: request.coefficients.map(({ coefficientId, validFrom }) => ({ coefficientId, validFrom })),
+    leavingClosures: request.leavingClosures.map(({ supplyId, closedOn }) => ({ supplyId, closedOn })),
   };
 }
 
@@ -326,7 +318,7 @@ export function useSharingAgreementCoefficientActions(plantId: string): SharingA
         });
       };
 
-      const activate = async (coefficientIds: string[], appliedOn: Dayjs): Promise<CoefficientActivationResult> => {
+      const activate = async (coefficientIds: string[], appliedOn: string): Promise<CoefficientActivationResult> => {
         setIsActivatingAfterInvalidate(true);
         try {
           const activated = await activateMutation.mutateAsync({
@@ -334,13 +326,10 @@ export function useSharingAgreementCoefficientActions(plantId: string): SharingA
             sharingAgreementId,
             data: {
               coefficientIds,
-              // Never .toISOString()/.toJSON(): those convert to UTC first, and
-              // local midnight in Madrid becomes 22:00/23:00 the *previous* day,
-              // silently shifting appliedOn back one calendar day. This is the
-              // date production gets attributed from, on data that reaches
-              // billing — mirrors the hazard formatCalendarDate documents on the
-              // read path (src/utils/formatCalendarDate.ts).
-              appliedOn: appliedOn.format("YYYY-MM-DD"),
+              // The local date the admin picked, "YYYY-MM-DD", never an
+              // instant: the date production gets attributed from, on data
+              // that reaches billing (UI-FMT-006).
+              appliedOn,
             },
           });
           // Every coefficient the call touched, the leaving closures among them.
@@ -385,7 +374,7 @@ export function useSharingAgreementCoefficientActions(plantId: string): SharingA
         }
       };
 
-      const close = async (coefficientIds: string[], closedOn: Dayjs): Promise<CoefficientActivationResult> => {
+      const close = async (coefficientIds: string[], closedOn: string): Promise<CoefficientActivationResult> => {
         setIsClosingAfterInvalidate(true);
         try {
           await closeMutation.mutateAsync({
@@ -393,10 +382,9 @@ export function useSharingAgreementCoefficientActions(plantId: string): SharingA
             sharingAgreementId,
             data: {
               coefficientIds,
-              // Never .toISOString()/.toJSON(): same UTC-conversion hazard as
-              // appliedOn above — this is the date production stops being
-              // attributed from, on data that reaches billing.
-              closedOn: closedOn.format("YYYY-MM-DD"),
+              // A local date, as appliedOn above: the date production stops
+              // being attributed from.
+              closedOn,
             },
           });
           await invalidateCoefficientScopedQueries();

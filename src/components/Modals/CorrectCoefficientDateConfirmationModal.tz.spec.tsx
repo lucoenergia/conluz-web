@@ -55,6 +55,6 @@ describe("the correction dialog prefills the stored day in Madrid (#461)", () =>
     await userEvent.setup({ delay: null }).click(screen.getByRole("button", { name: "Confirmar y recalcular" }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    expect(onConfirm.mock.calls[0][0].format("YYYY-MM-DD")).toBe("2026-03-01");
+    expect(onConfirm).toHaveBeenCalledWith("2026-03-01");
   });
 });

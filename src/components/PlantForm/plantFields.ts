@@ -1,4 +1,3 @@
-import dayjs, { type Dayjs } from "dayjs";
 import type { PlantResponse, SupplyResponse } from "../../api/models";
 import { CIL_FORMAT_MESSAGE, normaliseCil } from "../../errors/plantCil";
 
@@ -15,7 +14,8 @@ export interface PlantFieldValues {
   peakPowerKWp: string;
   /** As typed, like the peak power. */
   nominalPowerKW: string;
-  connectionDate: Dayjs | null;
+  /** A local date, "YYYY-MM-DD"; null when empty or half-typed. */
+  connectionDate: string | null;
   supplyCode: string | null;
 }
 
@@ -57,7 +57,7 @@ export function plantFieldValuesOf(plant: PlantResponse): PlantFieldValues {
     description: plant.description ?? "",
     peakPowerKWp: String(plant.peakPowerKWp),
     nominalPowerKW: String(plant.nominalPowerKW),
-    connectionDate: plant.connectionDate ? dayjs(plant.connectionDate) : null,
+    connectionDate: plant.connectionDate ?? null,
     supplyCode: plant.supply.code,
   };
 }

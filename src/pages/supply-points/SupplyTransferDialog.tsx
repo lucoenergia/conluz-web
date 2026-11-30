@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState, type FC, type FormEvent } from "react";
 import { Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
-import { DesktopDatePicker } from "@mui/x-date-pickers/DesktopDatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import dayjs, { type Dayjs } from "dayjs";
-import "dayjs/locale/es";
 import SearchOffIcon from "@mui/icons-material/SearchOff";
 import { AppModal } from "../../components/Modals/AppModal";
+import { AppDatePicker } from "../../components/AppDatePicker";
 import { ModalCancelButton } from "../../components/Modals/ModalCancelButton";
 import { EmptyState } from "../../components/EmptyState";
 import { LoadErrorAlert } from "../../components/LoadErrorAlert";
@@ -31,9 +27,9 @@ const GENERIC =
   "Ha habido un problema al cambiar el titular del punto de suministro. Por favor, inténtalo más tarde";
 
 /** Why the date cannot be sent, or null when it can (UI-SUP-027). */
-function dateProblemOf(date: Dayjs | null, today: Dayjs): string | null {
-  if (!date || !date.isValid()) return "Indica una fecha válida.";
-  if (date.isAfter(today, "day")) return "La fecha del cambio no puede ser posterior a hoy.";
+function dateProblemOf(date: string | null, today: string): string | null {
+  if (date === null) return "Indica una fecha válida.";
+  if (date > today) return "La fecha del cambio no puede ser posterior a hoy.";
   return null;
 }
 
@@ -57,9 +53,9 @@ export const SupplyTransferDialog: FC<SupplyTransferDialogProps> = ({ supplyId, 
 
   // Today in the app's time zone, fixed when the overlay opens: the backend
   // refuses a later date by that calendar, not the device's.
-  const [today] = useState(() => dayjs(todayInAppTimeZone()));
+  const [today] = useState(todayInAppTimeZone);
   const [newOwnerId, setNewOwnerId] = useState<string | null>(null);
-  const [date, setDate] = useState<Dayjs | null>(today);
+  const [date, setDate] = useState<string | null>(today);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<SupplyTransferField, string>>>({});
   // The ref answers a second submit before the first has re-rendered; the
   // state locks the overlay and the inputs (UI-OVL-002).
@@ -75,7 +71,7 @@ export const SupplyTransferDialog: FC<SupplyTransferDialogProps> = ({ supplyId, 
   const offered = memberPickerOptions(roster.options, exclude);
   const newOwner = offered.find((membership) => membership.id === newOwnerId);
   const dateProblem = dateProblemOf(date, today);
-  const dirty = newOwnerId !== null || date === null || !date.isSame(today, "day");
+  const dirty = newOwnerId !== null || date !== today;
 
   // Once the inputs are editable again, the refused one takes focus.
   useEffect(() => {
@@ -93,7 +89,7 @@ export const SupplyTransferDialog: FC<SupplyTransferDialogProps> = ({ supplyId, 
     sendingRef.current = true;
     setSending(true);
     setFieldErrors({});
-    const outcome = await transferOwnership.run({ newOwner, effectiveDate: date.format("YYYY-MM-DD") });
+    const outcome = await transferOwnership.run({ newOwner, effectiveDate: date });
     sendingRef.current = false;
     setSending(false);
     if ("ok" in outcome) {
@@ -182,27 +178,19 @@ export const SupplyTransferDialog: FC<SupplyTransferDialogProps> = ({ supplyId, 
             inputRef={ownerRef}
           />
           <Box ref={dateRef}>
-            <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es">
-              {/* Opens in place, never in a modal of its own (UI-OVL-011). */}
-              <DesktopDatePicker
-                label="Fecha del cambio en la distribuidora"
-                value={date}
-                onChange={(value) => {
-                  setDate(value);
-                  setFieldErrors((errors) => ({ ...errors, date: undefined }));
-                }}
-                maxDate={today}
-                readOnly={sending}
-                slotProps={{
-                  textField: {
-                    fullWidth: true,
-                    required: true,
-                    error: !!fieldErrors.date || !!dateProblem,
-                    helperText: fieldErrors.date ?? dateProblem ?? undefined,
-                  },
-                }}
-              />
-            </LocalizationProvider>
+            <AppDatePicker
+              label="Fecha del cambio en la distribuidora"
+              value={date}
+              onChange={(value) => {
+                setDate(value);
+                setFieldErrors((errors) => ({ ...errors, date: undefined }));
+              }}
+              disableFuture
+              readOnly={sending}
+              required
+              error={!!fieldErrors.date || !!dateProblem}
+              helperText={fieldErrors.date ?? dateProblem ?? undefined}
+            />
           </Box>
           {/* Neutral text, not a notice or an alert: nothing has gone wrong. */}
           <Stack component="ul" spacing={1} sx={{ m: 0, pl: 2.5, color: "text.primary" }}>

@@ -2,9 +2,6 @@ import { useLayoutEffect, type FC, type ReactNode } from "react";
 import { Box, Link } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Link as RouterLink, useParams, useSearchParams } from "react-router";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import "dayjs/locale/es";
 import SearchOffIcon from "@mui/icons-material/SearchOff";
 import EditCalendarOutlinedIcon from "@mui/icons-material/EditCalendarOutlined";
 import { SharingAgreementResponseStatus } from "../../../api/models";
@@ -104,18 +101,16 @@ export const ApplicationDatesPage: FC = () => {
     // observe, gives no date to start from: the fields start empty.
     const observation = fromObserved && observationRead.observation?.analysis.computable ? observationRead.observation : undefined;
     body = (
-      <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es">
-        <ApplicationDatesFlow
-          key={`${sharingAgreementId}:${fromObserved ? APPLICATION_DATES_FROM_OBSERVED : ""}`}
-          agreement={agreement}
-          coefficients={coefficientsData}
-          observation={observation}
-          previewDates={previewDates}
-          setDates={setDates}
-          agreementPath={agreementPath}
-          observationPath={observationPath}
-        />
-      </LocalizationProvider>
+      <ApplicationDatesFlow
+        key={`${sharingAgreementId}:${fromObserved ? APPLICATION_DATES_FROM_OBSERVED : ""}`}
+        agreement={agreement}
+        coefficients={coefficientsData}
+        observation={observation}
+        previewDates={previewDates}
+        setDates={setDates}
+        agreementPath={agreementPath}
+        observationPath={observationPath}
+      />
     );
   }
 

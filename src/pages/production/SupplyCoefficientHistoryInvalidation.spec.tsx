@@ -5,7 +5,6 @@ import "@testing-library/jest-dom";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { routeRequests } from "../../test/requestRouter";
 import { buildCoefficient, buildSharingAgreement, buildSharingAgreementCapabilities } from "../../test/fixtures";
-import dayjs from "dayjs";
 import { useGetPartitionCoefficientHistory } from "../../api/supplies/supplies";
 import { useSharingAgreementCoefficientActions } from "../../hooks/actions";
 
@@ -56,9 +55,9 @@ function Harness({ action }: { action: "reopen" | "activate" | "deactivate" | "c
 
   const run = () => {
     if (action === "reopen") return actions.reopen!.run(["c1"]);
-    if (action === "activate") return actions.activate!.run(["c1"], dayjs("2025-06-01"));
+    if (action === "activate") return actions.activate!.run(["c1"], "2025-06-01");
     if (action === "deactivate") return actions.deactivate!.run(["c1"]);
-    if (action === "close") return actions.close!.run(["c1"], dayjs("2025-06-01"));
+    if (action === "close") return actions.close!.run(["c1"], "2025-06-01");
     return actions.replace!.run([
       { supplyId: SUPPLY_ID, value: 1, coefficient: buildCoefficient(), inputText: "100" },
     ]);

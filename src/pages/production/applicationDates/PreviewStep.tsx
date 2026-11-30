@@ -1,8 +1,6 @@
 import { useState, type FC, type ReactNode, type Ref } from "react";
 import { Alert, AlertTitle, Box, Button, Typography } from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import type { Dayjs } from "dayjs";
-import dayjs from "dayjs";
 import {
   LeavingClosureChangeResponseSource,
   type CoefficientDatesEffectsResponse,
@@ -29,7 +27,7 @@ import {
 } from "./applicationDatesCopy";
 import { supplyDisplayLabel } from "../../../utils/supplyDisplayLabel";
 import { localDateAt } from "../../../utils/zonedTime";
-import { isCoefficientDateValid } from "../coefficientDateValidation";
+import { isCoefficientDateValid, isDateMissing } from "../coefficientDateValidation";
 import { ObservationChip } from "../observedSharing/ObservationChip";
 import { formatBeta, formatDay } from "../observedSharing/observedSharingFormat";
 import { DayField, FlowActionBar } from "./ApplicationDatesParts";
@@ -252,9 +250,9 @@ const CoefficientEffects: FC<{
 };
 
 /** The day a leaving supply's field holds: the admin's, or the one the dry run closes it on. */
-function leavingFieldDay(row: LeavingRow, edit: LeavingDate | undefined): Dayjs | null {
+function leavingFieldDay(row: LeavingRow, edit: LeavingDate | undefined): string | null {
   if (edit) return edit.date;
-  return row.closure ? dayjs(localDateAt(row.closure.validToAfter)) : null;
+  return row.closure ? localDateAt(row.closure.validToAfter) : null;
 }
 
 const LeavingClosures: FC<{
@@ -278,7 +276,7 @@ const LeavingClosures: FC<{
         const isDefault = row.closure?.source === LeavingClosureChangeResponseSource.DEFAULT && edit === undefined;
         const observedDay = row.observed?.observed;
         const editedFromObserved = observedDay !== undefined && isEdited(day, observedDay);
-        const invalid = day !== null && edit !== undefined && !isCoefficientDateValid(edit.date, edit.dateError);
+        const invalid = edit !== undefined && !isDateMissing(edit.date, edit.dateError) && !isCoefficientDateValid(edit.date, edit.dateError);
         const errors = errorsBySupply.get(row.supply.id) ?? [];
         return (
           <Box

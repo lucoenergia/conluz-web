@@ -1,13 +1,12 @@
 import { useState, type FC, type ReactNode, type Ref } from "react";
 import { Box, Button, Checkbox, Link, Typography } from "@mui/material";
 import { Link as RouterLink } from "react-router";
-import type { Dayjs } from "dayjs";
 import { Notice } from "../../../components/Notice";
 import { sxStyles } from "../../../theme/sx";
 import { colors, fontFamilies, fontSizes } from "../../../theme/tokens";
 import { datesToChoose, moreRows, selectedOfTotal } from "./applicationDatesCopy";
 import { supplyDisplayLabel } from "../../../utils/supplyDisplayLabel";
-import { isCoefficientDateValid } from "../coefficientDateValidation";
+import { isCoefficientDateValid, isDateMissing } from "../coefficientDateValidation";
 import { ObservationChip } from "../observedSharing/ObservationChip";
 import { formatBeta, formatDay, joinNames } from "../observedSharing/observedSharingFormat";
 import { DayField, FlowActionBar } from "./ApplicationDatesParts";
@@ -85,7 +84,7 @@ const DateNotes: FC<{ row: CoefficientDateRow; errors: string[]; observationPath
  * that is when a date would be set over it (UI-AGR-032).
  */
 function helperTextOf(row: CoefficientDateRow): ReactNode {
-  if (row.selected && row.date !== null && !isCoefficientDateValid(row.date, row.dateError)) {
+  if (row.selected && !isDateMissing(row.date, row.dateError) && !isCoefficientDateValid(row.date, row.dateError)) {
     return row.dateError === "maxDate" || row.dateError === "disableFuture" ? "No puede ser una fecha futura" : "Fecha no válida";
   }
   if (row.notObserved) {
@@ -110,7 +109,7 @@ const DateRow: FC<{
   onChange: (patch: Partial<CoefficientDateRow>) => void;
 }> = ({ row, errors, readOnly, observationPath, onChange }) => {
   const name = supplyDisplayLabel(row.supply);
-  const invalid = row.selected && row.date !== null && !isCoefficientDateValid(row.date, row.dateError);
+  const invalid = row.selected && !isDateMissing(row.date, row.dateError) && !isCoefficientDateValid(row.date, row.dateError);
   return (
     <Box sx={{ ...ROW_GRID, px: { xs: 0, md: 2 }, py: 1.25, borderTop: `1px solid ${colors.divider}` }}>
       <Box sx={{ gridArea: "check", alignSelf: { xs: "start", md: "center" } }}>
@@ -145,7 +144,7 @@ const DateRow: FC<{
         <DayField
           label={`Nueva fecha de inicio de ${name}`}
           value={row.date}
-          onChange={(date: Dayjs | null) => onChange({ date })}
+          onChange={(date) => onChange({ date })}
           onError={(dateError) => onChange({ dateError })}
           disabled={!row.selected}
           readOnly={readOnly}
@@ -188,7 +187,7 @@ export const DatesStep: FC<DatesStepProps> = ({
   onCancel,
 }) => {
   const [showAll, setShowAll] = useState(rows.length <= INITIAL_ROWS);
-  const [sameDate, setSameDate] = useState<Dayjs | null>(null);
+  const [sameDate, setSameDate] = useState<string | null>(null);
   const [sameDateError, setSameDateError] = useState<string | null>(null);
 
   const shown = showAll ? rows : rows.slice(0, INITIAL_ROWS);

@@ -25,7 +25,6 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import type { Dayjs } from "dayjs";
 import "dayjs/locale/es";
 import HandshakeOutlinedIcon from "@mui/icons-material/HandshakeOutlined";
 import SearchOffIcon from "@mui/icons-material/SearchOff";
@@ -622,7 +621,7 @@ export const SharingAgreementCoefficientSet: FC<SharingAgreementCoefficientSetPr
   // (rewriting an APPLIED row's date) are the same activate call — the
   // backend distinguishes them by the coefficient's current state, not by a
   // different endpoint.
-  const handleConfirmActivate = async (date: Dayjs) => {
+  const handleConfirmActivate = async (date: string) => {
     if (!activeDialog) return;
     const dialog = activeDialog;
     if (!activate) return;
@@ -637,7 +636,7 @@ export const SharingAgreementCoefficientSet: FC<SharingAgreementCoefficientSetPr
    * same coefficients at the same date and no listed closure reports exactly
    * those closures as DEFAULT; on a later activation it reports none.
    */
-  const previewLeavingSupplies = (date: Dayjs | null, isValid: boolean, delay = DRY_RUN_DELAY_MS) => {
+  const previewLeavingSupplies = (date: string | null, isValid: boolean, delay = DRY_RUN_DELAY_MS) => {
     // Asked once the date has rested for DRY_RUN_DELAY_MS: typing a year
     // passes through valid years ("0202") on its way. An answer that arrives
     // after a newer date is dropped.
@@ -685,7 +684,7 @@ export const SharingAgreementCoefficientSet: FC<SharingAgreementCoefficientSetPr
     handleDialogOutcome(result, dialog);
   };
 
-  const handleConfirmClose = async (date: Dayjs) => {
+  const handleConfirmClose = async (date: string) => {
     if (!activeDialog) return;
     const dialog = activeDialog;
     if (!close) return;

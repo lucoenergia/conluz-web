@@ -65,9 +65,8 @@ const bodyOf = (values: PlantFieldValues, supplyCode: string): CreatePlantBody &
   description: values.description || undefined,
   peakPowerKWp: Number(values.peakPowerKWp),
   nominalPowerKW: Number(values.nominalPowerKW),
-  // A local date (format: date): the day picked, never toISOString(), which
-  // turns the device's midnight into UTC and names the day before east of it.
-  connectionDate: values.connectionDate ? values.connectionDate.format("YYYY-MM-DD") : undefined,
+  // A local date (format: date), the day picked: never an instant (UI-FMT-006).
+  connectionDate: values.connectionDate ?? undefined,
   supplyCode,
   inverterProvider: "HUAWEI",
 });
@@ -184,11 +183,7 @@ interface PlantFormOverlayProps {
   onClose: () => void;
 }
 
-const sameValue = <K extends keyof PlantFieldValues>(field: K, a: PlantFieldValues[K], b: PlantFieldValues[K]) =>
-  field === "connectionDate"
-    ? (a as PlantFieldValues["connectionDate"])?.isSame(b as PlantFieldValues["connectionDate"], "day") ??
-      b === null
-    : a === b;
+const sameValue = <K extends keyof PlantFieldValues>(a: PlantFieldValues[K], b: PlantFieldValues[K]) => a === b;
 
 const PlantFormOverlay: FC<PlantFormOverlayProps> = ({
   title,
@@ -236,7 +231,7 @@ const PlantFormOverlay: FC<PlantFormOverlayProps> = ({
   const dirty =
     !!values &&
     !!seeded &&
-    (Object.keys(seeded) as (keyof PlantFieldValues)[]).some((field) => !sameValue(field, values[field], seeded[field]));
+    (Object.keys(seeded) as (keyof PlantFieldValues)[]).some((field) => !sameValue(values[field], seeded[field]));
 
   const onChange = <K extends keyof PlantFieldValues>(field: K, value: PlantFieldValues[K]) => {
     // Editing an input clears what was said about it; each power is checked as it is typed.

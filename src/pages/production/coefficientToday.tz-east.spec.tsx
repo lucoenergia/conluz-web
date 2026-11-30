@@ -1,7 +1,6 @@
 import "@testing-library/jest-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup } from "@testing-library/react";
-import dayjs from "dayjs";
 import { expectEastDeviceTimeZone } from "../../test/deviceTimeZone";
 import { mutation } from "../../test/queryState";
 import { overlayHistorySettled } from "../../components/ResponsiveOverlay/overlayHistory";
@@ -83,8 +82,8 @@ describe("a coefficient date is limited to Madrid's today, as a device ahead of 
     it("UI-FMT-004 accepts Madrid's today and refuses Madrid's tomorrow", () => {
       expectEastDeviceTimeZone();
       atNow();
-      expect(isCoefficientDateValid(dayjs("2026-11-16"), null)).toBe(true);
-      expect(isCoefficientDateValid(dayjs("2026-11-17"), null)).toBe(false);
+      expect(isCoefficientDateValid("2026-11-16", null)).toBe(true);
+      expect(isCoefficientDateValid("2026-11-17", null)).toBe(false);
     });
   });
 });

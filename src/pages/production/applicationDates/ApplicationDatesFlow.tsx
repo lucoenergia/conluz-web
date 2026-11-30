@@ -13,7 +13,7 @@ import type { CoefficientDatesRowErrorDetail } from "../../../errors/apiErrorCat
 import type { Action } from "../../../hooks/actions/action";
 import type { CoefficientDatesRequest, CoefficientDatesResult } from "../../../hooks/actions/useSharingAgreementCoefficientActions";
 import { supplyDisplayLabel } from "../../../utils/supplyDisplayLabel";
-import { isCoefficientDateValid } from "../coefficientDateValidation";
+import { isCoefficientDateValid, isDateMissing } from "../coefficientDateValidation";
 import { StepIndicator, type FlowStep } from "./ApplicationDatesParts";
 import { DRY_RUN_DELAY_MS } from "./dryRunDelay";
 import {
@@ -161,7 +161,7 @@ export const ApplicationDatesFlow: FC<ApplicationDatesFlowProps> = ({
   }, [refusal]);
 
   const hasUnusableClosingDate = Object.values(leavingDates).some(
-    (leaving) => leaving.date !== null && !isCoefficientDateValid(leaving.date, leaving.dateError),
+    (leaving) => !isDateMissing(leaving.date, leaving.dateError) && !isCoefficientDateValid(leaving.date, leaving.dateError),
   );
 
   /** Why "Confirmar y aplicar" is disabled: anything but an error-free dry run of what is entered now (UI-AGR-034). */

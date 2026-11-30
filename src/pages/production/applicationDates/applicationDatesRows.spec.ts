@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import dayjs from "dayjs";
 import { CoefficientObservationResponseStatus } from "../../../api/models";
 import { buildCoefficient, buildCoefficientObservation, buildSharingAgreementObservation } from "../../../test/fixtures";
+import { todayInAppTimeZone } from "../../../utils/zonedTime";
 import { initialDateRows, previewBlocker, withSelection, type CoefficientDateRow } from "./applicationDatesRows";
 
-const row = (name: string, date: dayjs.Dayjs | null, selected = true): CoefficientDateRow => ({
+const row = (name: string, date: string | null, selected = true): CoefficientDateRow => ({
   coefficientId: `c-${name}`,
   supply: { id: `s-${name}`, code: `ES-${name}`, name },
   coefficient: 0.1,
@@ -19,8 +20,8 @@ const row = (name: string, date: dayjs.Dayjs | null, selected = true): Coefficie
   notObserved: false,
 });
 
-const past = dayjs("2025-03-01");
-const future = dayjs().add(1, "day");
+const past = "2025-03-01";
+const future = dayjs(todayInAppTimeZone()).add(1, "day").format("YYYY-MM-DD");
 
 describe("previewBlocker", () => {
   it("UI-AGR-033: names one missing date in the singular", () => {
@@ -93,7 +94,7 @@ describe("a dated row with a proposed date", () => {
 
     expect(row.unselectedReason).toBe("Registrada 15/03/2025 · Propuesta 01/03/2025. Márcalo para usarla.");
     expect(row.date).toBeNull();
-    expect(withSelection(row, true).date?.format("YYYY-MM-DD")).toBe("2025-03-01");
+    expect(withSelection(row, true).date).toBe("2025-03-01");
     expect(withSelection(withSelection(row, true), false).date).toBeNull();
   });
 
