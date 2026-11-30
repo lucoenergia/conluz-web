@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { localDateAt, todayInAppTimeZone } from "./zonedTime";
+import { currentYearInAppTimeZone, localDateAt, todayInAppTimeZone } from "./zonedTime";
 
 describe("todayInAppTimeZone", () => {
   afterEach(() => {
@@ -32,5 +32,25 @@ describe("localDateAt", () => {
 
   it("is the same day for an instant late in Madrid's day", () => {
     expect(localDateAt("2026-03-01T22:59:59Z")).toBe("2026-03-01");
+  });
+});
+
+describe("currentYearInAppTimeZone", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is already the next year in Madrid at 23:30 UTC on New Year's Eve", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-31T23:30:00Z"));
+
+    expect(currentYearInAppTimeZone()).toBe(2027);
+  });
+
+  it("is still the same year at 22:30 UTC on New Year's Eve", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-31T22:30:00Z"));
+
+    expect(currentYearInAppTimeZone()).toBe(2026);
   });
 });

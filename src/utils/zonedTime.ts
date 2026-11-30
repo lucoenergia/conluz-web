@@ -78,6 +78,11 @@ export function todayInAppTimeZone(): string {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
+/** The current year in the app's time zone: already the next one in Madrid while the device can still be on New Year's Eve. */
+export function currentYearInAppTimeZone(): number {
+  return wallTimeAt(Date.now()).year;
+}
+
 /**
  * The calendar day an instant falls on in the app's time zone, as a local
  * date ("2024-02-01"). The backend writes a coefficient's validFrom as Madrid

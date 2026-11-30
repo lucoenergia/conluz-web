@@ -4,6 +4,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { SharingAgreementGenerateDialog } from "./SharingAgreementGenerateDialog";
+import { currentYearInAppTimeZone } from "../../utils/zonedTime";
 
 const mockRun = vi.fn();
 
@@ -20,7 +21,7 @@ function renderDialog(onGenerateSuccess?: () => void, isPending = false) {
 }
 
 describe("SharingAgreementGenerateDialog", () => {
-  const currentYear = new Date().getFullYear();
+  const currentYear = currentYearInAppTimeZone();
 
   beforeEach(() => {
     mockRun.mockClear();
