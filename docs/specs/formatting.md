@@ -1,21 +1,23 @@
-# UI spec document — Formatting of figures, dates and chart labels
+# UI spec document — Formatting of figures, dates and chart labels, and the days the app reads and sends
 
 | | |
 | --- | --- |
 | **Prefix** | `UI-FMT` |
 | **Status** | Active |
-| **Routes** | Every route that shows a figure with a unit, a date or a time chart: `/`, `/plants`, `/plants/:plantId`, `/supply-points`, `/supply-points/:supplyPointId`, `/historical-analysis`, and the sharing agreement screens |
+| **Routes** | Every route that shows a figure with a unit, a date or a time chart: `/`, `/plants`, `/plants/:plantId`, `/supply-points`, `/supply-points/:supplyPointId`, `/historical-analysis`, the sharing agreement screens, and every screen with a date picker |
 | **Roles** | Every signed-in caller |
 | **Domain rules** | n/a |
 | **Design reference** | n/a |
-| **Last reviewed against code** | #425 |
+| **Last reviewed against code** | #461 |
 
 ## Purpose
 
 Show every figure, date and chart label the same way, wherever it appears and whatever device reads
 it: Spanish number formatting with a decimal comma, one spacing between a value and its unit, and the
 community's local time rather than the device's. The subject is how values are written, not which
-values a screen shows.
+values a screen shows. The same holds for the days the app reads and sends: "today" is the
+community's, a local date is never read as an instant nor an instant as a local date, and a day the
+admin picks goes out as the day picked.
 
 ## Rules
 
@@ -63,6 +65,45 @@ values a screen shows.
 - **Rationale:** A day view where every bar shows the same hour cannot be read.
 - **Implements:** n/a
 - **Source:** #255
+
+### UI-FMT-004 — "Today" and "now" are read in the app time zone
+
+- **Status:** Active
+- **Rule:** "Today" and "now" MUST be read in the application time zone through
+  `src/utils/zonedTime.ts` (`todayInAppTimeZone`, `currentYearInAppTimeZone`, `nowInstant`). Any
+  other module MUST NOT read the device clock: `dayjs()`, `new Date()` with no argument and
+  `Date.now()` appear only there. Test files are exempt.
+- **Rationale:** The backend validates dates in Madrid; the device's zone must never decide a day. A
+  device behind Madrid refused Madrid's today after midnight there, and a device ahead of it accepted
+  a day the backend then refused. The `conluz/no-device-clock` lint rule enforces the single reader.
+- **Implements:** n/a
+- **Source:** #461
+
+### UI-FMT-005 — Local dates and instants each have their own formatter
+
+- **Status:** Active
+- **Rule:** A `format: date` value MUST be displayed with `formatLocalDate`, and an instant
+  (`format: date-time`) with `formatCalendarDate`. Each rejects the other kind: in development and
+  tests it throws; in production it logs the misuse and renders what it rendered before.
+- **Rationale:** Local dates and instants are different types; mixing them shifts days. A local date
+  read as an instant came out right only because UTC midnight falls on the same day in Madrid.
+- **Implements:** n/a
+- **Source:** #461
+
+### UI-FMT-006 — A day the backend validates is picked with the shared picker
+
+- **Status:** Active
+- **Rule:** A date the backend validates MUST be picked with the shared picker (`AppDatePicker`,
+  `src/components/AppDatePicker`), which works in "YYYY-MM-DD" and limits the future to Madrid's
+  today. Any other day the app sends goes through it too, without the limit. A day MUST be sent as
+  the "YYYY-MM-DD" picked, never converted through an instant; a stored instant MUST open in the
+  picker as the day it falls on in Madrid. Only `AppDatePicker`, `CustomRangePicker` (a period to
+  read) and the theme may import `@mui/x-date-pickers`.
+- **Rationale:** One place encodes the time zone rules for every picker. Each dialog that built its
+  own computed "today" from the device; the plant form sent its date as an instant, which the backend
+  stored as the day before.
+- **Implements:** n/a
+- **Source:** #461
 
 ## States
 

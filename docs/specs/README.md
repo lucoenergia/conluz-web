@@ -39,7 +39,7 @@ An unqualified "update the spec" is ambiguous. Ask which one is meant.
 | `UI-MBR` | Members: registration, the CSV import, invitations, member status, the member record edit and suspension, the last active admin's role change and removal, and a member's investment on the members page | [`members.md`](members.md) |
 | `UI-PRF` | Profile: the email field | [`profile.md`](profile.md) |
 | `UI-ROUTE` | Routing: what an unknown path renders | [`routing.md`](routing.md) |
-| `UI-FMT` | Formatting of figures with units, dates and chart time labels | [`formatting.md`](formatting.md) |
+| `UI-FMT` | Formatting of figures with units, dates and chart time labels; "today" in the app time zone, local dates against instants, and the shared date picker | [`formatting.md`](formatting.md) |
 | `UI-AGR` | Sharing agreements: the list, the detail page, the coefficient editor and their dialogs | [`sharing-agreements.md`](sharing-agreements.md) |
 | `UI-INV` | Invitation acceptance: joining a community, or the platform admins, from the emailed link | [`invitation-acceptance.md`](invitation-acceptance.md) |
 | `UI-HOM` | Home: the member and management home views, and the payback card's empty state | [`home.md`](home.md) |
