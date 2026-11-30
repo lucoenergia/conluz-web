@@ -1,4 +1,3 @@
-import dayjs, { type Dayjs } from "dayjs";
 import {
   CoefficientObservationResponseStatus,
   type CoefficientObservationResponse,
@@ -12,7 +11,7 @@ import type { CoefficientDatesRequest } from "../../../hooks/actions/useSharingA
 import { pluralize } from "../../../utils/pluralize";
 import { supplyDisplayLabel } from "../../../utils/supplyDisplayLabel";
 import { localDateAt } from "../../../utils/zonedTime";
-import { isCoefficientDateValid } from "../coefficientDateValidation";
+import { isCoefficientDateValid, isDateMissing } from "../coefficientDateValidation";
 import { formatBeta, formatDay, formatObservedDate, joinNames } from "../observedSharing/observedSharingFormat";
 
 /**
@@ -37,7 +36,8 @@ export interface CoefficientDateRow {
   /** The stored validFrom, as a local date; null while the coefficient is pending. */
   storedDate: string | null;
   selected: boolean;
-  date: Dayjs | null;
+  /** The day in the field, "YYYY-MM-DD"; null while it is empty or half-typed. */
+  date: string | null;
   /** The picker's own validation error, for a typed date it refuses. */
   dateError: string | null;
   /** The exact observed or proposed date the field was prefilled with. */
@@ -71,9 +71,6 @@ const isExact = (date: ObservedDateResponse | null): date is ObservedDateRespons
 
 const isUncertain = (date: ObservedDateResponse | null): date is ObservedDateResponse =>
   date !== null && !isExact(date);
-
-/** The date a row carries, or null: never a day the backend did not give (#419 out of scope). */
-const toDay = (localDate: string) => dayjs(localDate);
 
 const NO_CHANGE = "Sin cambios";
 
@@ -171,14 +168,14 @@ export function initialDateRows(
     if (isExact(candidate)) {
       const reference: DateReference = { kind, date: candidate.to };
       if (storedDate !== null) return { ...base, reference, unselectedReason: datedReason(storedDate, reference) };
-      return { ...base, selected: true, date: toDay(candidate.to), reference };
+      return { ...base, selected: true, date: candidate.to, reference };
     }
     if (isUncertain(candidate)) {
       return { ...base, hint: formatObservedDate(candidate), unselectedReason: uncertainReason(kind, candidate) };
     }
     return {
       ...base,
-      date: storedDate ? toDay(storedDate) : null,
+      date: storedDate,
       noData: observed?.status === CoefficientObservationResponseStatus.NO_DATA,
       unselectedReason: undatedReason(observed),
       notObserved: observed?.status === CoefficientObservationResponseStatus.NOT_OBSERVED,
@@ -193,7 +190,7 @@ export function initialDateRows(
  */
 export function withSelection(row: CoefficientDateRow, selected: boolean): CoefficientDateRow {
   if (row.storedDate === null || row.reference === undefined) return { ...row, selected };
-  return { ...row, selected, date: selected ? toDay(row.reference.date) : null, dateError: null };
+  return { ...row, selected, date: selected ? row.reference.date : null, dateError: null };
 }
 
 /** The supplies observed sharing saw leave the distribution with this agreement. */
@@ -208,7 +205,8 @@ export function observedLeavings(observation: SharingAgreementObservationRespons
 
 /** A closing date the admin entered for a leaving supply, by supply id. */
 export interface LeavingDate {
-  date: Dayjs | null;
+  /** "YYYY-MM-DD"; null while the field is empty or half-typed. */
+  date: string | null;
   dateError: string | null;
 }
 
@@ -217,11 +215,11 @@ export function initialLeavingDates(leavings: ObservedLeaving[]): Record<string,
   return Object.fromEntries(
     leavings
       .filter((leaving) => leaving.observed !== undefined)
-      .map((leaving) => [leaving.supply.id, { date: toDay(leaving.observed!), dateError: null }]),
+      .map((leaving) => [leaving.supply.id, { date: leaving.observed!, dateError: null }]),
   );
 }
 
-const isUsable = ({ date, dateError }: { date: Dayjs | null; dateError: string | null }) =>
+const isUsable = ({ date, dateError }: { date: string | null; dateError: string | null }) =>
   isCoefficientDateValid(date, dateError);
 
 /**
@@ -231,8 +229,8 @@ const isUsable = ({ date, dateError }: { date: Dayjs | null; dateError: string |
  */
 export function previewBlocker(rows: CoefficientDateRow[], leavingDates: Record<string, LeavingDate>): string | null {
   const selected = rows.filter((row) => row.selected);
-  const missing = selected.filter((row) => row.date === null);
-  const invalid = selected.filter((row) => row.date !== null && !isUsable(row));
+  const missing = selected.filter((row) => isDateMissing(row.date, row.dateError));
+  const invalid = selected.filter((row) => !isDateMissing(row.date, row.dateError) && !isUsable(row));
   const listedLeavings = Object.values(leavingDates).filter(isUsable);
 
   if (missing.length === 0 && invalid.length === 0) {
@@ -275,12 +273,12 @@ export function buildDatesRequest(rows: CoefficientDateRow[], leavingDates: Reco
 /** A request as text, to tell whether the preview on screen is the preview of what is entered now. */
 export function requestKey(request: CoefficientDatesRequest): string {
   return JSON.stringify({
-    coefficients: request.coefficients.map(({ coefficientId, validFrom }) => [coefficientId, validFrom.format("YYYY-MM-DD")]),
-    leavingClosures: request.leavingClosures.map(({ supplyId, closedOn }) => [supplyId, closedOn.format("YYYY-MM-DD")]),
+    coefficients: request.coefficients.map(({ coefficientId, validFrom }) => [coefficientId, validFrom]),
+    leavingClosures: request.leavingClosures.map(({ supplyId, closedOn }) => [supplyId, closedOn]),
   });
 }
 
 /** Whether a field holds a day other than the one it was prefilled with. */
-export function isEdited(date: Dayjs | null, reference: string | undefined): boolean {
-  return reference !== undefined && (date === null || date.format("YYYY-MM-DD") !== reference);
+export function isEdited(date: string | null, reference: string | undefined): boolean {
+  return reference !== undefined && date !== reference;
 }

@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState, type FC, type SyntheticEvent } from "react";
 import { Box, Typography } from "@mui/material";
-import { DesktopDatePicker } from "@mui/x-date-pickers/DesktopDatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import dayjs, { type Dayjs } from "dayjs";
-import "dayjs/locale/es";
 import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
 import { AppModal } from "./AppModal";
 import { ConfirmationActions } from "./ConfirmationActions";
@@ -15,6 +10,7 @@ import { dateChanged, getCoefficientDateDisabledReason } from "../../pages/produ
 import { CoefficientDialogErrorPanel, CoefficientTargetSummary } from "./coefficientLifecycleDialogHelpers";
 import { CommunityScopeHeader } from "../CommunityScopeHeader";
 import { communityLabel, useActiveCommunityName } from "../../hooks/useActiveCommunityName";
+import { AppDatePicker } from "../AppDatePicker";
 import { LoadErrorAlert } from "../LoadErrorAlert";
 import { isCoefficientDateValid } from "../../pages/production/coefficientDateValidation";
 
@@ -48,7 +44,8 @@ interface ApplyCoefficientDateConfirmationModalProps {
   isPending: boolean;
   errorMessages: string[] | null;
   onCancel: (event?: SyntheticEvent) => void;
-  onConfirm: (date: Dayjs) => void;
+  /** The day picked, as "YYYY-MM-DD". */
+  onConfirm: (date: string) => void;
   /**
    * The supplies an activation at the chosen date closes (UI-AGR-037). When
    * given, "Registrar fecha" waits for it: confirming is offered only once
@@ -56,7 +53,7 @@ interface ApplyCoefficientDateConfirmationModalProps {
    */
   leavingSupplies?: LeavingSuppliesPreview;
   /** Reports each change of the date field, and whether the day it holds is usable. */
-  onDateChange?: (date: Dayjs | null, isValid: boolean) => void;
+  onDateChange?: (date: string | null, isValid: boolean) => void;
 }
 
 /** Why "Registrar fecha" waits on the leaving supplies, or null once they are known. */
@@ -124,7 +121,7 @@ export const ApplyCoefficientDateConfirmationModal: FC<ApplyCoefficientDateConfi
   onDateChange,
 }) => {
   const communityName = useActiveCommunityName();
-  const [selectedDate, setSelectedDate] = useState<Dayjs | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [dateValidationError, setDateValidationError] = useState<string | null>(null);
   // The field always opens empty.
   const initialDate = null;
@@ -145,13 +142,12 @@ export const ApplyCoefficientDateConfirmationModal: FC<ApplyCoefficientDateConfi
   // Reported once per day the field settles on, after the picker's own
   // validation for it: a change and the error it raises arrive as two events.
   const isSelectedDateValid = isCoefficientDateValid(selectedDate, dateValidationError);
-  const selectedDay = selectedDate?.isValid() ? selectedDate.format("YYYY-MM-DD") : null;
   const reportDateChange = useRef(onDateChange);
   reportDateChange.current = onDateChange;
   useEffect(() => {
     if (!isOpen) return;
-    reportDateChange.current?.(selectedDay === null ? null : dayjs(selectedDay), isSelectedDateValid);
-  }, [isOpen, selectedDay, isSelectedDateValid]);
+    reportDateChange.current?.(selectedDate, isSelectedDateValid);
+  }, [isOpen, selectedDate, isSelectedDateValid]);
 
   const handleConfirm = () => {
     if (!selectedDate || confirmDisabledReason) return;
@@ -163,7 +159,7 @@ export const ApplyCoefficientDateConfirmationModal: FC<ApplyCoefficientDateConfi
       isOpen={isOpen}
       onClose={onCancel}
       size="compact"
-      dirty={dateChanged(selectedDate, initialDate)}
+      dirty={dateChanged(selectedDate, initialDate, dateValidationError)}
       dismissible={!isPending}
       title={`Registrar fecha de aplicación en ${communityLabel(communityName)}`}
       scopeHeader={<CommunityScopeHeader name={communityName} />}
@@ -197,23 +193,16 @@ export const ApplyCoefficientDateConfirmationModal: FC<ApplyCoefficientDateConfi
           {getCoefficientCupsLabel(coefficients?.[0])}
         </Typography>
       )}
-      <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es">
-        <DesktopDatePicker
-          label="Fecha de aplicación"
-          value={selectedDate}
-          onChange={setSelectedDate}
-          maxDate={dayjs()}
-          onError={(reason) => setDateValidationError(reason)}
-          readOnly={isPending}
-          slotProps={{
-            textField: {
-              size: "small",
-              fullWidth: true,
-              helperText: "No se permiten fechas futuras",
-            },
-          }}
-        />
-      </LocalizationProvider>
+      <AppDatePicker
+        label="Fecha de aplicación"
+        value={selectedDate}
+        onChange={setSelectedDate}
+        onError={setDateValidationError}
+        disableFuture
+        readOnly={isPending}
+        size="small"
+        helperText="No se permiten fechas futuras"
+      />
       <Typography variant="caption" sx={{ color: colors.text.subtle, display: "block", minHeight: "1.2em", mt: 0.5 }}>
         {confirmDisabledReason ?? ""}
       </Typography>

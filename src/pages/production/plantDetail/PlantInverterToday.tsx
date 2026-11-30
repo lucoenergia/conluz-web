@@ -30,6 +30,7 @@ import {
   updatedText,
 } from "./inverterTodayTexts";
 import { useInverterToday } from "./useInverterToday";
+import { nowInstant } from "../../../utils/zonedTime";
 
 /**
  * "Hoy, según el inversor" (UI-PLT-012): what the plant's inverter produced
@@ -69,7 +70,7 @@ export const PlantInverterToday: FC<{ plantId: string }> = ({ plantId }) => {
 
 const AvailableToday: FC<{ today: PlantInverterProductionTodayResponse }> = ({ today }) => {
   // Read at every render: each refetch moves the "Ahora" mark along.
-  const now = Date.now();
+  const now = nowInstant();
   const curve = useMemo(() => inverterCurve(today.powerCurve ?? [], now), [today, now]);
   const lastUpdated = today.lastUpdatedAt ? formatTimeOfDay(today.lastUpdatedAt) : null;
   const energy = today.todayEnergyKWh ?? 0;

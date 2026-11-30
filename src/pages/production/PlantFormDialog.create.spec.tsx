@@ -164,6 +164,19 @@ describe("PlantFormDialog: creating", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
+  it("UI-FMT-006 sends a picked connection date as the day picked, 2026-03-01, never an instant", async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await fillValid(user);
+    await user.click(within(screen.getByRole("group", { name: "Fecha de conexión" })).getByRole("spinbutton", { name: "Dia" }));
+    await user.keyboard("01032026");
+    await user.click(submit());
+
+    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledTimes(1));
+    expect(mockMutateAsync.mock.calls[0][0].data.connectionDate).toBe("2026-03-01");
+  });
+
   it("offers no way to submit when the community does not permit creating plants", async () => {
     const user = userEvent.setup();
     setup(false);

@@ -69,13 +69,27 @@ export function localIsoAt(instantMs: number): string {
 }
 
 /**
+ * The current instant, in milliseconds since the epoch. An instant names no
+ * day, so it is safe to read anywhere; this module is still the only one that
+ * reads the device clock, so a day is never taken from it by accident.
+ */
+export function nowInstant(): number {
+  return Date.now();
+}
+
+/**
  * Today in the app's time zone, as a local date ("2026-11-17"): the day the
  * backend's "today" names when it rejects a date in the future. The device's
  * own day can be another one.
  */
 export function todayInAppTimeZone(): string {
-  const { year, month, day } = wallTimeAt(Date.now());
+  const { year, month, day } = wallTimeAt(nowInstant());
   return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+/** The current year in the app's time zone: already the next one in Madrid while the device can still be on New Year's Eve. */
+export function currentYearInAppTimeZone(): number {
+  return wallTimeAt(nowInstant()).year;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectDeviceTimeZone } from "../test/deviceTimeZone";
-import { todayInAppTimeZone } from "./zonedTime";
+import { localDateAt, todayInAppTimeZone } from "./zonedTime";
 
 // Runs in the `app-time-zone` Vitest project, as a device in New York, behind Madrid.
 
@@ -26,5 +26,13 @@ describe("todayInAppTimeZone is Madrid's calendar date, wherever the device is (
     vi.setSystemTime(new Date("2026-12-31T23:30:00Z"));
 
     expect(todayInAppTimeZone()).toBe("2027-01-01");
+  });
+});
+
+describe("localDateAt is the Madrid day of an instant, wherever the device is (#461)", () => {
+  it("UI-FMT-006 reads 2026-02-28T23:00:00Z as 1 March, though New York is still on 28 February", () => {
+    expectDeviceTimeZone();
+
+    expect(localDateAt("2026-02-28T23:00:00Z")).toBe("2026-03-01");
   });
 });

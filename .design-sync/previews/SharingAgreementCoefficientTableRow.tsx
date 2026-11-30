@@ -27,8 +27,8 @@ const coefficient = (overrides: Record<string, unknown>) =>
 // A PUBLISHED agreement mid-application: some points dated, some still on the 2025 coefficient,
 // one new to the plant.
 const publishedRows = [
-  coefficient({ coefficientId: "c1", supply: supplies.ferrer, coefficient: 0.25, validFrom: "2026-04-01", applicationState: "APPLIED" }),
-  coefficient({ coefficientId: "c2", supply: supplies.bar, coefficient: 0.208333, validFrom: "2026-04-01", applicationState: "APPLIED" }),
+  coefficient({ coefficientId: "c1", supply: supplies.ferrer, coefficient: 0.25, validFrom: "2026-03-31T22:00:00Z", applicationState: "APPLIED" }),
+  coefficient({ coefficientId: "c2", supply: supplies.bar, coefficient: 0.208333, validFrom: "2026-03-31T22:00:00Z", applicationState: "APPLIED" }),
   coefficient({
     coefficientId: "c3",
     supply: supplies.unnamed,
@@ -41,16 +41,16 @@ const publishedRows = [
 // A SUPERSEDED agreement: every row is closed, by hand or by the succeeding agreement.
 const supersededRows = [
   coefficient({
-    coefficientId: "c11", supply: supplies.ferrer, coefficient: 0.3, validFrom: "2025-02-01", validTo: "2026-04-01",
-    applicationState: "APPLIED", endState: "DERIVED", endDate: "2026-04-01",
+    coefficientId: "c11", supply: supplies.ferrer, coefficient: 0.3, validFrom: "2025-01-31T23:00:00Z", validTo: "2026-03-31T22:00:00Z",
+    applicationState: "APPLIED", endState: "DERIVED", endDate: "2026-03-31T22:00:00Z",
   }),
   coefficient({
-    coefficientId: "c12", supply: supplies.bar, coefficient: 0.35, validFrom: "2025-02-01", validTo: "2026-04-01",
-    applicationState: "APPLIED", endState: "DERIVED", endDate: "2026-04-01",
+    coefficientId: "c12", supply: supplies.bar, coefficient: 0.35, validFrom: "2025-01-31T23:00:00Z", validTo: "2026-03-31T22:00:00Z",
+    applicationState: "APPLIED", endState: "DERIVED", endDate: "2026-03-31T22:00:00Z",
   }),
   coefficient({
-    coefficientId: "c13", supply: supplies.escola, coefficient: 0.35, validFrom: "2025-02-01", validTo: "2025-11-30",
-    applicationState: "APPLIED", endState: "CLOSED", endDate: "2025-11-30",
+    coefficientId: "c13", supply: supplies.escola, coefficient: 0.35, validFrom: "2025-01-31T23:00:00Z", validTo: "2025-11-29T23:00:00Z",
+    applicationState: "APPLIED", endState: "CLOSED", endDate: "2025-11-29T23:00:00Z",
   }),
 ];
 

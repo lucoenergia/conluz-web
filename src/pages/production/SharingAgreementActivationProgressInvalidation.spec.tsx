@@ -65,7 +65,7 @@ const appliedOpen = buildCoefficient({
   coefficient: 0.5,
   applicationState: APPLIED,
   endState: OPEN,
-  validFrom: "2026-01-01",
+  validFrom: "2025-12-31T23:00:00Z",
 });
 const appliedClosed = buildCoefficient({
   coefficientId: "c2",
@@ -73,9 +73,9 @@ const appliedClosed = buildCoefficient({
   coefficient: 0.2,
   applicationState: APPLIED,
   endState: CLOSED,
-  validFrom: "2025-01-01",
-  validTo: "2025-12-31",
-  endDate: "2025-12-31",
+  validFrom: "2024-12-31T23:00:00Z",
+  validTo: "2025-12-30T23:00:00Z",
+  endDate: "2025-12-30T23:00:00Z",
 });
 const lastPending = buildCoefficient({
   coefficientId: "c3",
@@ -112,7 +112,7 @@ describe("Activating the last pending coefficient — the refetch hides the appl
           return [
             appliedOpen,
             appliedClosed,
-            activated ? { ...lastPending, applicationState: APPLIED, validFrom: "2026-01-10", currentCoefficient: null } : lastPending,
+            activated ? { ...lastPending, applicationState: APPLIED, validFrom: "2026-01-09T23:00:00Z", currentCoefficient: null } : lastPending,
           ];
         },
       },

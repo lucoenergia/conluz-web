@@ -138,6 +138,16 @@ describe("PlantFormDialog: editing", () => {
     expect(screen.getByLabelText(/Potencia nominal/)).toHaveValue(50);
   });
 
+  it("UI-FMT-006 sends the stored connection date back as the same day, 2026-03-01", async () => {
+    const user = userEvent.setup();
+    setup({ read: loaded(thePlant(true, { connectionDate: "2026-03-01" })) });
+
+    await user.click(saveButton());
+
+    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledTimes(1));
+    expect(mockMutateAsync.mock.calls[0][0].data.connectionDate).toBe("2026-03-01");
+  });
+
   it("saves through the action when the plant permits managing it, and closes", async () => {
     const user = userEvent.setup();
     setup();

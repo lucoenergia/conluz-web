@@ -23,3 +23,15 @@ export declare const CHART_MODULE_ALLOWLIST: string[];
 
 /** The options of the bar-chart import restriction (`@typescript-eslint/no-restricted-imports`). */
 export declare const CHART_IMPORT_RESTRICTION: Record<string, unknown>;
+
+/** Modules allowed to import @mui/x-date-pickers, each with why (UI-FMT-006), read by src/contracts/dateRules.spec.ts. */
+export declare const DATE_PICKER_ALLOWLIST: string[];
+
+/** The options of the date picker import restriction (`@typescript-eslint/no-restricted-imports`). */
+export declare const DATE_PICKER_IMPORT_RESTRICTION: Record<string, unknown>;
+
+/** The id of the rule that forbids reading the device clock outside src/utils/zonedTime.ts (UI-FMT-004). */
+export declare const CLOCK_RULE: string;
+
+/** The files the device clock rule exempts: zonedTime.ts and the test files. */
+export declare const CLOCK_EXEMPT_FILES: string[];

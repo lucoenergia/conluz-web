@@ -6,7 +6,7 @@ import type { ListTableColumn, ListTableTitle } from "../../components/ListTable
 import { fontFamilies } from "../../theme/tokens";
 import { formatKilowatts, formatKilowattsPeak } from "../../utils/formatKilowatts";
 import { inverterProviderLabel } from "../../utils/inverterProviderLabel";
-import { formatCalendarDate, SHORT_CALENDAR_DATE } from "../../utils/formatCalendarDate";
+import { formatLocalDate, SHORT_CALENDAR_DATE } from "../../utils/formatCalendarDate";
 
 /**
  * The plant list's two layouts, built from the same plant (#349). Only what
@@ -35,7 +35,7 @@ const cauCode = (code: string) => (
 );
 
 const connectionDateText = (plant: PlantResponse) =>
-  plant.connectionDate ? formatCalendarDate(plant.connectionDate, SHORT_CALENDAR_DATE) : undefined;
+  plant.connectionDate ? formatLocalDate(plant.connectionDate, SHORT_CALENDAR_DATE) : undefined;
 
 /** Both powers, told apart by their units: "120,5 kWp · 100 kW". */
 const powerText = (plant: PlantResponse) =>

@@ -10,7 +10,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { waitFor, act } from "@testing-library/react";
 import { renderHookWithProviders } from "../../test/renderWithProviders";
 import { routeRequests } from "../../test/requestRouter";
-import dayjs from "dayjs";
 import { customInstance } from "../../http/custom-instance";
 import { useSharingAgreementCoefficientActions } from "./useSharingAgreementCoefficientActions";
 import { buildSharingAgreement, buildSharingAgreementCapabilities } from "../../test/fixtures";
@@ -120,7 +119,7 @@ describe("coefficient mutations stay pending until the post-success refetch reso
 
     let activatePromise!: Promise<unknown>;
     act(() => {
-      activatePromise = result.current.actions.activate!.run(["c1"], dayjs("2026-02-01"));
+      activatePromise = result.current.actions.activate!.run(["c1"], "2026-02-01");
     });
 
     // The POST has already resolved by now (it's an immediately-resolving

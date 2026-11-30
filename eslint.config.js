@@ -410,11 +410,86 @@ const CHART_MODULE_ALLOWLIST = [
   "src/pages/production/plantDetail/InverterTodayChart.tsx", // not a bar chart: an area chart
 ];
 
-/** Both guard rails at once, for every file on neither allowlist. */
-const OVERLAY_AND_CHART_IMPORT_RESTRICTION = {
-  paths: [...OVERLAY_IMPORT_RESTRICTION.paths, ...CHART_IMPORT_RESTRICTION.paths],
-  patterns: OVERLAY_IMPORT_RESTRICTION.patterns,
+// ─── Date picker guard rail ───────────────────────────────────────────────────
+// A day the app sends to the backend is picked with AppDatePicker
+// (src/components/AppDatePicker), which works in "YYYY-MM-DD" and caps the
+// future at today in Madrid (UI-FMT-006). A picker imported directly is how
+// each dialog came to compute "today" from the device (#461). The third guard
+// rail on the shared typescript-eslint rule: a type-only import stays legal.
+const DATE_PICKER_MESSAGE =
+  "Pick a day with AppDatePicker (src/components/AppDatePicker): it works in \"YYYY-MM-DD\" and limits the future to today in Madrid. Import @mui/x-date-pickers only from a module on DATE_PICKER_ALLOWLIST, with its reason. See docs/specs/formatting.md (UI-FMT-006).";
+
+const DATE_PICKER_IMPORT_RESTRICTION = {
+  patterns: [{ regex: "^@mui/x-date-pickers(/.*)?$", message: DATE_PICKER_MESSAGE, allowTypeImports: true }],
 };
+
+// Modules allowed to import @mui/x-date-pickers, each with why.
+// src/contracts/dateRules.spec.ts fails on an entry that no longer imports it.
+const DATE_PICKER_ALLOWLIST = [
+  "src/components/AppDatePicker/AppDatePicker.tsx", // permanent: the shared picker itself
+  "src/components/period/CustomRangePicker.tsx", // permanent: a calendar for a period to read, not a day the app sends
+  "src/theme/index.ts", // permanent: the pickers' theme overrides and Spanish locale bundle
+];
+
+/**
+ * The options of the shared import rule for a file, from the guard rails that
+ * apply to it. A block that sets the rule replaces an earlier block's options
+ * for the files they share, so every block states all the restrictions its
+ * files keep.
+ */
+function importRestriction({ overlay, chart, datePicker }) {
+  const parts = [overlay && OVERLAY_IMPORT_RESTRICTION, chart && CHART_IMPORT_RESTRICTION, datePicker && DATE_PICKER_IMPORT_RESTRICTION].filter(Boolean);
+  return {
+    paths: parts.flatMap((part) => part.paths ?? []),
+    patterns: parts.flatMap((part) => part.patterns ?? []),
+  };
+}
+
+const onOverlayAllowlist = (file) => OVERLAY_PRIMITIVE_ALLOWLIST.includes(file);
+const onDatePickerAllowlist = (file) => DATE_PICKER_ALLOWLIST.includes(file);
+
+// ─── Device clock guard rail ──────────────────────────────────────────────────
+// The backend decides "today" in Europe/Madrid, so a day read from the device
+// clock can be another one (#461). Only src/utils/zonedTime.ts reads it, and
+// the rest of src/ asks it for today, the current year or the current instant
+// (UI-FMT-004). Tests are exempt: they set the clock they read.
+//
+// A rule of its own rather than no-restricted-syntax: that rule's options are
+// restated across the styling, notice, role and layout blocks above, and the
+// files this one exempts cut across all of them.
+const CLOCK_MESSAGE =
+  "Read the clock through src/utils/zonedTime.ts (todayInAppTimeZone, currentYearInAppTimeZone, nowInstant): the backend decides a day in Europe/Madrid, never the device. See docs/specs/formatting.md (UI-FMT-004).";
+
+const CLOCK_RULE = "conluz/no-device-clock";
+
+const noDeviceClock = {
+  meta: {
+    type: "problem",
+    docs: { description: "Forbid reading the device clock outside src/utils/zonedTime.ts (UI-FMT-004)." },
+    messages: { deviceClock: CLOCK_MESSAGE },
+    schema: [],
+  },
+  create(context) {
+    const report = (node) => context.report({ node, messageId: "deviceClock" });
+    return {
+      "CallExpression[callee.name='dayjs'][arguments.length=0]": report,
+      "NewExpression[callee.name='Date'][arguments.length=0]": report,
+      "MemberExpression[object.name='Date'][property.name='now']": report,
+    };
+  },
+};
+
+// The one module that reads the clock, and the test files, which set it.
+const CLOCK_EXEMPT_FILES = [
+  "src/utils/zonedTime.ts",
+  "src/**/*.spec.{ts,tsx}",
+  "src/test/**",
+  "src/**/*.testData.{ts,tsx}",
+  "src/**/*.testUtils.{ts,tsx}",
+  "src/**/*.mocks.{ts,tsx}",
+  "src/**/*.typecheck.ts",
+  "src/**/__fixtures__/**",
+];
 
 export default tseslint.config([
   // .design-sync/ holds the claude.ai/design sync inputs (previews import from a
@@ -536,29 +611,50 @@ export default tseslint.config([
     },
   },
   {
-    // Overlay and bar-chart guard rails, specs included: a spec has no reason
-    // to build an overlay of its own, nor to draw a chart.
+    // Overlay, bar-chart and date picker guard rails, specs included: a spec
+    // has no reason to build an overlay of its own, nor to draw a chart.
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/api/**"],
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", OVERLAY_AND_CHART_IMPORT_RESTRICTION] },
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, chart: true, datePicker: true })] },
+  },
+  {
+    // A spec may drive a date picker directly: it tests a picker's styling or
+    // behaviour. It keeps the other two.
+    files: ["src/**/*.spec.{ts,tsx}"],
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, chart: true })] },
   },
   {
     // ResponsiveOverlay is the one place that wraps the overlay primitives.
-    // The chart restriction is re-stated, since this block replaces the above.
     files: ["src/components/ResponsiveOverlay/**/*.{ts,tsx}"],
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", CHART_IMPORT_RESTRICTION] },
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ chart: true, datePicker: true })] },
   },
   {
-    // The overlay allowlist: the one override block for it. It keeps the
-    // chart restriction.
-    files: OVERLAY_PRIMITIVE_ALLOWLIST,
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", CHART_IMPORT_RESTRICTION] },
+    // The overlay allowlist: the one override block for it.
+    files: OVERLAY_PRIMITIVE_ALLOWLIST.filter((file) => !onDatePickerAllowlist(file)),
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ chart: true, datePicker: true })] },
   },
   {
-    // The chart allowlist: the one override block for it. It keeps the
-    // overlay restriction.
+    // The chart allowlist: the one override block for it.
     files: CHART_MODULE_ALLOWLIST,
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", OVERLAY_IMPORT_RESTRICTION] },
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, datePicker: true })] },
+  },
+  {
+    // The date picker allowlist: the one override block for it.
+    files: DATE_PICKER_ALLOWLIST.filter((file) => !onOverlayAllowlist(file)),
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, chart: true })] },
+  },
+  {
+    // On both the overlay and the date picker allowlists (a picker, not a
+    // flow): only the chart restriction is left.
+    files: DATE_PICKER_ALLOWLIST.filter(onOverlayAllowlist),
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ chart: true })] },
+  },
+  {
+    // Device clock guard rail (UI-FMT-004).
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/api/**", ...CLOCK_EXEMPT_FILES],
+    plugins: { conluz: { rules: { "no-device-clock": noDeviceClock } } },
+    rules: { [CLOCK_RULE]: "error" },
   },
 ]);
 
@@ -578,6 +674,10 @@ export { OVERLAY_PRIMITIVE_ALLOWLIST, OVERLAY_IMPORT_RESTRICTION };
 // Read by src/contracts/chartImports.spec.ts, which fails on a stale entry and
 // lints probes against the restriction.
 export { CHART_MODULE_ALLOWLIST, CHART_IMPORT_RESTRICTION };
+
+// Read by src/contracts/dateRules.spec.ts, which fails on a stale entry and
+// lints probes against both date guard rails.
+export { DATE_PICKER_ALLOWLIST, DATE_PICKER_IMPORT_RESTRICTION, CLOCK_RULE, CLOCK_EXEMPT_FILES };
 
 // Read by src/contracts/pageLayout.spec.ts, which lints probes against the page
 // layout rules and holds the exemption list to the one the spec document names.

@@ -12,7 +12,7 @@ const active = (id: string, supply: { id: string; code: string; name: string | n
     plant: { id: "plant-1", name: "Planta Polideportivo" },
     sharingAgreement: agreement,
     coefficient,
-    validFrom: "2025-02-01",
+    validFrom: "2025-01-31T23:00:00Z",
     validTo: null,
     createdAt: "2025-01-20T10:00:00Z",
     capabilities: {},

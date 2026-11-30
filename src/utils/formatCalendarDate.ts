@@ -9,12 +9,30 @@
 // Europe/Madrid recovers the calendar day the backend actually meant.
 export const APP_TIME_ZONE = "Europe/Madrid";
 
+const LOCAL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * A formatter given the other kind of date (UI-FMT-005): a local date where
+ * an instant belongs, or the reverse. In development and tests it throws, so
+ * the test of the screen that misuses it fails; in production it is logged
+ * and the formatter goes on as it always did, so the screen never breaks.
+ */
+function misusedFormatter(message: string): void {
+  if (!import.meta.env.PROD) throw new Error(message);
+  console.error(message);
+}
+
 /**
  * Formats an ISO date-time string as a calendar date in the app's timezone
  * (Europe/Madrid), matching the zone the backend derived the instant from.
+ * An instant only (`format: date-time`): a local date goes through
+ * `formatLocalDate` (UI-FMT-005).
  */
 export function formatCalendarDate(isoDateTime: string | undefined, options?: Intl.DateTimeFormatOptions): string {
   if (!isoDateTime) return "-";
+  if (LOCAL_DATE.test(isoDateTime)) {
+    misusedFormatter(`formatCalendarDate got a local date, "${isoDateTime}": format it with formatLocalDate (UI-FMT-005).`);
+  }
 
   const date = new Date(isoDateTime);
   if (Number.isNaN(date.getTime())) return "-";
@@ -28,16 +46,18 @@ export function formatCalendarDate(isoDateTime: string | undefined, options?: In
   });
 }
 
-const LOCAL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
 /**
  * Formats a local calendar date as the API writes it (`format: date`,
  * "2026-03-01") in the same long form as `formatCalendarDate`. A local date
  * names a day, not an instant, so no time zone may move it: the day is read
  * from the text and formatted in UTC, where it was built. Any other shape
- * renders "-".
+ * renders "-"; an instant (`format: date-time`) is a misuse, and goes
+ * through `formatCalendarDate` (UI-FMT-005).
  */
 export function formatLocalDate(localDate: string | null | undefined, options?: Intl.DateTimeFormatOptions): string {
+  if (localDate?.includes("T")) {
+    misusedFormatter(`formatLocalDate got an instant, "${localDate}": format it with formatCalendarDate (UI-FMT-005).`);
+  }
   const match = localDate ? LOCAL_DATE.exec(localDate) : null;
   if (!match) return "-";
 

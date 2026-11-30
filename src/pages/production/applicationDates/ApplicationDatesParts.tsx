@@ -1,9 +1,8 @@
 import type { FC, ReactNode } from "react";
 import { Box, Typography } from "@mui/material";
-import { DesktopDatePicker } from "@mui/x-date-pickers/DesktopDatePicker";
-import dayjs, { type Dayjs } from "dayjs";
 import { sxStyles } from "../../../theme/sx";
 import { colors, fontSizes } from "../../../theme/tokens";
+import { AppDatePicker } from "../../../components/AppDatePicker";
 
 export type FlowStep = "dates" | "preview" | "result";
 
@@ -124,15 +123,17 @@ export const FlowActionBar: FC<{ reason?: ReactNode; reasonId?: string; children
 );
 
 /**
- * A day field: typed or picked, never a day after today. The picker opens in
- * place (UI-OVL-011 does not apply off an overlay, but a page needs no second
- * layer either). A typed day the picker refuses is reported through
- * `onError`, so it is validated even when it bypasses `maxDate`.
+ * A day field: typed or picked, never a day after today in Madrid
+ * (UI-FMT-006). The picker opens in place (UI-OVL-011 does not apply off an
+ * overlay, but a page needs no second layer either). A typed day the picker
+ * refuses is reported through `onError`, so it is validated even when it
+ * bypasses the upper bound.
  */
 export const DayField: FC<{
   label: string;
-  value: Dayjs | null;
-  onChange: (value: Dayjs | null) => void;
+  /** "YYYY-MM-DD", or null when empty. */
+  value: string | null;
+  onChange: (value: string | null) => void;
   onError: (error: string | null) => void;
   disabled?: boolean;
   readOnly?: boolean;
@@ -141,23 +142,17 @@ export const DayField: FC<{
   /** Shows the label inside the field; otherwise it names the field for assistive technology only. */
   visibleLabel?: boolean;
 }> = ({ label, value, onChange, onError, disabled, readOnly, helperText, error, visibleLabel = false }) => (
-  <DesktopDatePicker
-    label={visibleLabel ? label : undefined}
+  <AppDatePicker
+    label={label}
+    hideLabel={!visibleLabel}
     value={value}
     onChange={onChange}
-    onError={(reason) => onError(reason)}
-    maxDate={dayjs()}
+    onError={onError}
+    disableFuture
     disabled={disabled}
     readOnly={readOnly}
-    slotProps={{
-      textField: {
-        size: "small",
-        fullWidth: true,
-        helperText,
-        error,
-        // Names the field's group, the element the date sections sit in.
-        InputProps: visibleLabel ? undefined : { "aria-label": label },
-      },
-    }}
+    size="small"
+    helperText={helperText}
+    error={error}
   />
 );

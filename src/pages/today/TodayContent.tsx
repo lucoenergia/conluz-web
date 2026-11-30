@@ -35,6 +35,7 @@ import {
   freshnessText,
 } from "./todayTexts";
 import { useSupplyEnergyToday } from "./useSupplyEnergyToday";
+import { nowInstant } from "../../utils/zonedTime";
 
 /** Full-bleed on a phone, a raised card from sm (the design's layout at 380 and 1024 px). */
 const CARD_SX = {
@@ -121,7 +122,7 @@ const AvailableToday: FC<{
   curvePoints: NonNullable<Parameters<typeof inverterCurve>[0]>;
 }> = ({ view, supplyLabel, curvePoints }) => {
   // Read at every render: each refetch moves the "Ahora" mark along.
-  const now = Date.now();
+  const now = nowInstant();
   const curve = useMemo(() => inverterCurve(curvePoints, now), [curvePoints, now]);
 
   return (

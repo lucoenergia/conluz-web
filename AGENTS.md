@@ -180,6 +180,26 @@ sheet below, one close path, back and the leave-page prompt handled once. Rules:
   `EmptyState`'s action. It returns focus once the overlay has unmounted. No page reads
   `document.activeElement` itself; a screen that picks its own focus target uses `useOpenerRecord`.
 
+### Dates and time zones
+
+The backend decides every day in Europe/Madrid (`APP_TIME_ZONE`). The device's time zone never
+decides one (UI-FMT-004 to UI-FMT-006, [`docs/specs/formatting.md`](docs/specs/formatting.md)).
+
+- **One module reads the clock.** Ask `src/utils/zonedTime.ts` for `todayInAppTimeZone()` (a local
+  date), `currentYearInAppTimeZone()` or `nowInstant()`, and use `localDateAt(instant)` for the Madrid
+  day of an instant. `dayjs()`, `new Date()` with no argument and `Date.now()` fail lint
+  (`conluz/no-device-clock`) everywhere else in `src/`, test files excepted.
+- **Two kinds of date, two formatters.** A `format: date` value ("2026-03-01") goes through
+  `formatLocalDate`, and an instant (`format: date-time`) through `formatCalendarDate`. Each throws on
+  the other kind in development and tests, so a misuse fails the screen's test; never catch it.
+- **One date picker.** Pick a day with `AppDatePicker` (`src/components/AppDatePicker`). It takes
+  and returns "YYYY-MM-DD", and `disableFuture` stops at Madrid's today. Send that string as is,
+  never through `toISOString()`. `@mui/x-date-pickers` is importable only from `DATE_PICKER_ALLOWLIST`
+  (`eslint.config.js`, enforced by `src/contracts/dateRules.spec.ts`); a new entry needs a reason.
+- **Test a date in another device zone** with a `*.tz.spec.tsx` / `*.tz-east.spec.tsx` file (see
+  Testing above), pinning the instant with `vi.useFakeTimers({ toFake: ["Date"] })` and
+  `vi.setSystemTime`.
+
 ### Styling Contract
 
 **Never** write raw hex colors, rgba strings, hand-written shadow strings, rem/em font-size literals, or Tailwind `className` in component code. ESLint enforces this with `no-restricted-syntax` rules, which match a colour **anywhere inside a string** — composite values like `1px solid #e5e7eb`, gradient stops, and template literals all count.

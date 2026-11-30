@@ -1,10 +1,5 @@
 import { useEffect, useMemo, useState, type FC, type SyntheticEvent } from "react";
 import { Typography } from "@mui/material";
-import { DesktopDatePicker } from "@mui/x-date-pickers/DesktopDatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import dayjs, { type Dayjs } from "dayjs";
-import "dayjs/locale/es";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { AppModal } from "./AppModal";
 import { ConfirmationActions } from "./ConfirmationActions";
@@ -16,6 +11,8 @@ import { formatCalendarDate } from "../../utils/formatCalendarDate";
 import { CoefficientDialogErrorPanel, CoefficientTargetSummary } from "./coefficientLifecycleDialogHelpers";
 import { CommunityScopeHeader } from "../CommunityScopeHeader";
 import { communityLabel, useActiveCommunityName } from "../../hooks/useActiveCommunityName";
+import { localDateAt } from "../../utils/zonedTime";
+import { AppDatePicker } from "../AppDatePicker";
 
 interface CorrectCoefficientDateConfirmationModalProps {
   isOpen: boolean;
@@ -25,7 +22,8 @@ interface CorrectCoefficientDateConfirmationModalProps {
   isPending: boolean;
   errorMessages: string[] | null;
   onCancel: (event?: SyntheticEvent) => void;
-  onConfirm: (date: Dayjs) => void;
+  /** The day picked, as "YYYY-MM-DD". */
+  onConfirm: (date: string) => void;
 }
 
 export const CorrectCoefficientDateConfirmationModal: FC<CorrectCoefficientDateConfirmationModalProps> = ({
@@ -38,10 +36,10 @@ export const CorrectCoefficientDateConfirmationModal: FC<CorrectCoefficientDateC
   onConfirm,
 }) => {
   const communityName = useActiveCommunityName();
-  const [selectedDate, setSelectedDate] = useState<Dayjs | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [dateValidationError, setDateValidationError] = useState<string | null>(null);
   // The date the field opened with, prefilled or empty: changes are measured against it.
-  const [initialDate, setInitialDate] = useState<Dayjs | null>(null);
+  const [initialDate, setInitialDate] = useState<string | null>(null);
 
   const isBatch = (coefficients?.length ?? 0) > 1;
 
@@ -58,10 +56,13 @@ export const CorrectCoefficientDateConfirmationModal: FC<CorrectCoefficientDateC
   // previous selection. A batch sharing one current date prefills it (a
   // starting point the admin is likely nudging by a small amount); a batch
   // split across several distinct dates, or a single row, always opens
-  // empty — a single row is never prefilled with its own current date.
+  // empty — a single row is never prefilled with its own current date. The
+  // stored validFrom is an instant (00:00 in Madrid), so the field gets the day
+  // it falls on in Madrid, never the device's.
   useEffect(() => {
     if (isOpen) {
-      const prefilled = isBatch && distinctDates.length === 1 ? dayjs(coefficients![0].validFrom) : null;
+      const validFrom = coefficients?.[0].validFrom;
+      const prefilled = isBatch && distinctDates.length === 1 && validFrom ? localDateAt(validFrom) : null;
       setSelectedDate(prefilled);
       setInitialDate(prefilled);
       setDateValidationError(null);
@@ -81,7 +82,7 @@ export const CorrectCoefficientDateConfirmationModal: FC<CorrectCoefficientDateC
       isOpen={isOpen}
       onClose={onCancel}
       size="compact"
-      dirty={dateChanged(selectedDate, initialDate)}
+      dirty={dateChanged(selectedDate, initialDate, dateValidationError)}
       dismissible={!isPending}
       title={`Corregir fecha de aplicación en ${communityLabel(communityName)}`}
       scopeHeader={<CommunityScopeHeader name={communityName} />}
@@ -123,23 +124,16 @@ export const CorrectCoefficientDateConfirmationModal: FC<CorrectCoefficientDateC
           Tienen {distinctDates.length} fechas de aplicación distintas; todas pasarán a la fecha que indiques.
         </Typography>
       )}
-      <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es">
-        <DesktopDatePicker
-          label="Nueva fecha de aplicación"
-          value={selectedDate}
-          onChange={setSelectedDate}
-          maxDate={dayjs()}
-          onError={(reason) => setDateValidationError(reason)}
-          readOnly={isPending}
-          slotProps={{
-            textField: {
-              size: "small",
-              fullWidth: true,
-              helperText: "No se permiten fechas futuras",
-            },
-          }}
-        />
-      </LocalizationProvider>
+      <AppDatePicker
+        label="Nueva fecha de aplicación"
+        value={selectedDate}
+        onChange={setSelectedDate}
+        onError={setDateValidationError}
+        disableFuture
+        readOnly={isPending}
+        size="small"
+        helperText="No se permiten fechas futuras"
+      />
       <Typography variant="caption" sx={{ color: colors.text.subtle, display: "block", minHeight: "1.2em", mt: 0.5 }}>
         {confirmDisabledReason ?? ""}
       </Typography>

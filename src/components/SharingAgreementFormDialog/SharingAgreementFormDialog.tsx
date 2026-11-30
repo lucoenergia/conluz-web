@@ -1,16 +1,11 @@
 import { useState, type FC } from "react";
 import { Box, Button, TextField, Typography } from "@mui/material";
-import { DesktopDatePicker } from "@mui/x-date-pickers/DesktopDatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { esES } from "@mui/x-date-pickers/locales";
-import dayjs, { type Dayjs } from "dayjs";
-import "dayjs/locale/es";
 import { alpha, useTheme } from "@mui/material/styles";
 import HandshakeOutlinedIcon from "@mui/icons-material/HandshakeOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import { AppModal } from "../Modals/AppModal";
 import { ModalCancelButton } from "../Modals/ModalCancelButton";
+import { AppDatePicker } from "../AppDatePicker";
 import { sxStyles } from "../../theme/sx";
 import { fontSizes, shadows } from "../../theme/tokens";
 import { formatDecimalForInput, parseDecimalInput } from "../../utils/parseDecimalInput";
@@ -64,7 +59,6 @@ export interface SharingAgreementFormDialogProps {
 
 const NAME_REQUIRED_MESSAGE = "El nombre es obligatorio";
 const SENT_ON_INVALID_MESSAGE = "Introduce una fecha válida";
-const LOCAL_DATE_FORMAT = "YYYY-MM-DD";
 const CAPACITY_INVALID_MESSAGE = "Introduce una potencia en kW mayor que 0";
 // Compare capacity values at 0.001 kW granularity so retyping the same figure in a
 // different textual form (e.g. "150" vs "150,00") never registers as a change.
@@ -80,22 +74,12 @@ function toComparableCapacity(value: number): number {
 }
 
 /**
- * The picker's value as the API writes it, or `null` when empty. dayjs reads
- * and writes "YYYY-MM-DD" as the device's own calendar day, so a local date
- * makes the round trip unchanged whatever the device's time zone.
- */
-function toLocalDate(value: Dayjs | null): string | null {
-  return value && value.isValid() ? value.format(LOCAL_DATE_FORMAT) : null;
-}
-
-/**
  * Why the sent date cannot be saved, or `undefined` when it can. "Today" is
  * the app's time zone's, as the backend's is, not the device's.
  */
-function sentOnErrorOf(value: Dayjs | null): string | undefined {
-  if (value === null) return undefined;
-  if (!value.isValid()) return SENT_ON_INVALID_MESSAGE;
-  if (value.format(LOCAL_DATE_FORMAT) > todayInAppTimeZone()) return DISTRIBUTOR_FILE_SENT_ON_IN_FUTURE_MESSAGE;
+function sentOnErrorOf(value: string | null, pickerError: string | null): string | undefined {
+  if (value === null) return pickerError === null ? undefined : SENT_ON_INVALID_MESSAGE;
+  if (value > todayInAppTimeZone()) return DISTRIBUTOR_FILE_SENT_ON_IN_FUTURE_MESSAGE;
   return undefined;
 }
 
@@ -119,9 +103,9 @@ export const SharingAgreementFormDialog: FC<SharingAgreementFormDialogProps> = (
   const [capacityInput, setCapacityInput] = useState(
     initialValues?.nominalPowerKW !== undefined ? formatDecimalForInput(initialValues.nominalPowerKW) : "",
   );
-  const [sentOn, setSentOn] = useState<Dayjs | null>(() =>
-    initialValues?.distributorFileSentOn ? dayjs(initialValues.distributorFileSentOn) : null,
-  );
+  const [sentOn, setSentOn] = useState<string | null>(initialValues?.distributorFileSentOn ?? null);
+  // The picker's own error: a half-typed date leaves `sentOn` null and says so here.
+  const [sentOnPickerError, setSentOnPickerError] = useState<string | null>(null);
   const [initial] = useState(() => ({
     name: initialValues?.name ?? "",
     notes: initialValues?.notes ?? "",
@@ -129,15 +113,12 @@ export const SharingAgreementFormDialog: FC<SharingAgreementFormDialogProps> = (
     sentOn: initialValues?.distributorFileSentOn ?? null,
   }));
   // A half-typed date is not valid yet, and not equal to the stored one either.
-  const sentOnChanged = sentOn !== null && !sentOn.isValid() ? true : toLocalDate(sentOn) !== initial.sentOn;
+  const sentOnChanged = sentOn === null && sentOnPickerError !== null ? true : sentOn !== initial.sentOn;
   const dirty =
     name !== initial.name || notes !== initial.notes || capacityInput !== initial.capacity || (mode === "edit" && sentOnChanged);
   const [nameError, setNameError] = useState<string | undefined>();
   const [capacityError, setCapacityError] = useState<string | undefined>();
   const [sentOnError, setSentOnError] = useState<string | undefined>();
-  // Today in the app's time zone, read once per render so the picker's upper
-  // bound and the submit check agree.
-  const today = todayInAppTimeZone();
   const theme = useTheme();
 
   const parsedCapacity = parseDecimalInput(capacityInput);
@@ -159,7 +140,7 @@ export const SharingAgreementFormDialog: FC<SharingAgreementFormDialogProps> = (
     if (capacityError && isCapacityValid(value)) setCapacityError(undefined);
   };
 
-  const handleSentOnChange = (value: Dayjs | null) => {
+  const handleSentOnChange = (value: string | null) => {
     setSentOn(value);
     // A refusal said about the previous date no longer applies to this one.
     setSentOnError(undefined);
@@ -168,7 +149,7 @@ export const SharingAgreementFormDialog: FC<SharingAgreementFormDialogProps> = (
   const handleSubmit = async () => {
     const trimmedName = name.trim();
     const capacityValid = isCapacityValid(capacityInput);
-    const sentOnInvalid = mode === "edit" ? sentOnErrorOf(sentOn) : undefined;
+    const sentOnInvalid = mode === "edit" ? sentOnErrorOf(sentOn, sentOnPickerError) : undefined;
 
     let valid = true;
     if (!trimmedName) {
@@ -189,7 +170,7 @@ export const SharingAgreementFormDialog: FC<SharingAgreementFormDialogProps> = (
       name: trimmedName,
       notes: notes.trim() || null,
       nominalPowerKW: parseDecimalInput(capacityInput),
-      distributorFileSentOn: mode === "edit" ? toLocalDate(sentOn) : null,
+      distributorFileSentOn: mode === "edit" ? sentOn : null,
     });
     if (refused?.distributorFileSentOn) setSentOnError(refused.distributorFileSentOn);
   };
@@ -292,27 +273,17 @@ export const SharingAgreementFormDialog: FC<SharingAgreementFormDialogProps> = (
 
           {/* Recorded once the file is sent, so not offered on create (#417). */}
           {mode === "edit" && (
-            <LocalizationProvider
-              dateAdapter={AdapterDayjs}
-              adapterLocale="es"
-              localeText={esES.components.MuiLocalizationProvider.defaultProps.localeText}
-            >
-              <DesktopDatePicker
-                label="Fecha de envío del fichero a la distribuidora"
-                value={sentOn}
-                onChange={handleSentOnChange}
-                maxDate={dayjs(today)}
-                readOnly={isSubmitting}
-                slotProps={{
-                  field: { clearable: !isSubmitting },
-                  textField: {
-                    fullWidth: true,
-                    error: sentOnError !== undefined,
-                    helperText: sentOnError,
-                  },
-                }}
-              />
-            </LocalizationProvider>
+            <AppDatePicker
+              label="Fecha de envío del fichero a la distribuidora"
+              value={sentOn}
+              onChange={handleSentOnChange}
+              onError={setSentOnPickerError}
+              disableFuture
+              readOnly={isSubmitting}
+              clearable={!isSubmitting}
+              error={sentOnError !== undefined}
+              helperText={sentOnError}
+            />
           )}
         </Box>
       </Box>

@@ -7,6 +7,7 @@ import { ModalCancelButton } from "../Modals/ModalCancelButton";
 import { fontSizes, shadows } from "../../theme/tokens";
 import type { Action } from "../../hooks/actions";
 import { triggerBrowserDownload } from "../../utils/triggerBrowserDownload";
+import { currentYearInAppTimeZone } from "../../utils/zonedTime";
 
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
@@ -37,13 +38,13 @@ export const SharingAgreementGenerateDialog: FC<SharingAgreementGenerateDialogPr
 }) => {
   const theme = useTheme();
 
-  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [year, setYear] = useState(currentYearInAppTimeZone);
 
   const yearIsValid = isYearInRange(year);
   const filename = `${regulatoryCode}_${year}.txt`;
 
   const reset = () => {
-    setYear(new Date().getFullYear());
+    setYear(currentYearInAppTimeZone());
   };
 
   const handleClose = () => {
@@ -73,8 +74,8 @@ export const SharingAgreementGenerateDialog: FC<SharingAgreementGenerateDialogPr
       onClose={handleClose}
       dismissible={!generateFile.isPending}
       size="compact"
-      // The year is pre-filled with the current one.
-      dirty={year !== new Date().getFullYear()}
+      // The year is pre-filled with the current one, in Madrid.
+      dirty={year !== currentYearInAppTimeZone()}
       title="Generar fichero"
       icon={<DescriptionOutlinedIcon sx={{ fontSize: 28, color: "primary.main" }} />}
       iconBg={alpha(theme.palette.primary.main, 0.12)}

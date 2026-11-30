@@ -1,6 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { QueryKey } from "@tanstack/react-query";
-import dayjs from "dayjs";
 import { createTestQueryClient, renderHookWithProviders } from "../../test/renderWithProviders";
 import { mutation } from "../../test/queryState";
 import { apiError } from "../../test/apiError";
@@ -45,10 +44,10 @@ const EFFECTS: CoefficientDatesEffectsResponse = {
 
 const REQUEST: CoefficientDatesRequest = {
   coefficients: [
-    { coefficientId: "c1", validFrom: dayjs("2025-03-01") },
-    { coefficientId: "c2", validFrom: dayjs("2025-02-14") },
+    { coefficientId: "c1", validFrom: "2025-03-01" },
+    { coefficientId: "c2", validFrom: "2025-02-14" },
   ],
-  leavingClosures: [{ supplyId: "s-bar", closedOn: dayjs("2025-04-01") }],
+  leavingClosures: [{ supplyId: "s-bar", closedOn: "2025-04-01" }],
 };
 
 const previewAsync = vi.fn();
@@ -218,7 +217,7 @@ describe("useSharingAgreementCoefficientActions — dates", () => {
   it("UI-AGR-035: an activation invalidates the same reads, the community start date's included", async () => {
     const { result, invalidates } = renderActions();
 
-    await result.current.actions.activate!.run(["c1"], dayjs("2025-03-01"));
+    await result.current.actions.activate!.run(["c1"], "2025-03-01");
 
     for (const key of DATED_READS) expect(invalidates(key), key).toBe(true);
   });
@@ -231,7 +230,7 @@ describe("useSharingAgreementCoefficientActions — dates", () => {
     });
     const { result, invalidates } = renderActions();
 
-    await result.current.actions.activate!.run(["c1"], dayjs("2025-03-01"));
+    await result.current.actions.activate!.run(["c1"], "2025-03-01");
 
     expect(invalidates(supplyMetrics("s-norte"))).toBe(true);
     expect(invalidates(supplyMetrics("s-bar"))).toBe(true);

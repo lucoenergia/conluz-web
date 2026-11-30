@@ -1,12 +1,8 @@
 import type { FC, Ref } from "react";
 import { TextField, Autocomplete, CircularProgress } from "@mui/material";
-import { DesktopDatePicker } from "@mui/x-date-pickers/DesktopDatePicker";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { alpha } from "@mui/material/styles";
-import "dayjs/locale/es";
 import type { SupplyResponse } from "../../api/models";
 import { AddressField } from "../AddressField";
+import { AppDatePicker } from "../AppDatePicker";
 import { supplyDisplayLabel } from "../../utils/supplyDisplayLabel";
 import { type PlantFieldValues, type PlantFormField } from "./plantFields";
 
@@ -205,62 +201,12 @@ export const PlantFormFields: FC<PlantFormFieldsProps> = ({
       }}
     />
 
-    <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es">
-      <DesktopDatePicker
-        label="Fecha de conexión"
-        value={values.connectionDate}
-        onChange={(value) => onChange("connectionDate", value)}
-        readOnly={readOnly}
-        slotProps={{
-          textField: {
-            fullWidth: true,
-            size: "small",
-          },
-          popper: {
-            sx: (theme) => ({
-              "& .MuiPickersYear-yearButton.Mui-selected": {
-                backgroundColor: theme.palette.primary.main,
-                color: "white",
-                "&:hover": {
-                  backgroundColor: theme.palette.primary.dark,
-                },
-                "&:focus": {
-                  backgroundColor: theme.palette.primary.main,
-                },
-              },
-              "& .MuiPickersMonth-monthButton.Mui-selected": {
-                backgroundColor: theme.palette.primary.main,
-                color: "white",
-                "&:hover": {
-                  backgroundColor: theme.palette.primary.dark,
-                },
-                "&:focus": {
-                  backgroundColor: theme.palette.primary.main,
-                },
-              },
-              "& .MuiPickersDay-root.Mui-selected": {
-                backgroundColor: theme.palette.primary.main,
-                color: "white",
-                "&:hover": {
-                  backgroundColor: theme.palette.primary.dark,
-                },
-                "&:focus": {
-                  backgroundColor: theme.palette.primary.main,
-                },
-              },
-              "& .MuiPickersYear-yearButton:hover": {
-                backgroundColor: alpha(theme.palette.primary.main, 0.1),
-              },
-              "& .MuiPickersMonth-monthButton:hover": {
-                backgroundColor: alpha(theme.palette.primary.main, 0.1),
-              },
-              "& .MuiPickersDay-root:hover": {
-                backgroundColor: alpha(theme.palette.primary.main, 0.1),
-              },
-            }),
-          },
-        }}
-      />
-    </LocalizationProvider>
+    <AppDatePicker
+      label="Fecha de conexión"
+      value={values.connectionDate}
+      onChange={(value) => onChange("connectionDate", value)}
+      readOnly={readOnly}
+      size="small"
+    />
   </>
 );

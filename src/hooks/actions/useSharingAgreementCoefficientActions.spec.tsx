@@ -10,7 +10,6 @@ import { waitFor } from "@testing-library/react";
 import type { QueryKey } from "@tanstack/react-query";
 import { createTestQueryClient, renderHookWithProviders } from "../../test/renderWithProviders";
 import { mutation } from "../../test/queryState";
-import dayjs from "dayjs";
 import { useSharingAgreementCoefficientActions } from "./useSharingAgreementCoefficientActions";
 import { buildSharingAgreement, buildSharingAgreementCapabilities } from "../../test/fixtures";
 import {
@@ -271,18 +270,11 @@ describe("activateCoefficients", () => {
     mockActivateMutateAsync.mockClear();
   });
 
-  it("serialises appliedOn with .format('YYYY-MM-DD'), never a UTC-converting method — proven by asserting on the request body actually sent", async () => {
+  it("UI-FMT-006 sends appliedOn as the local date it is given, never an instant — proven by asserting on the request body actually sent", async () => {
     mockActivateMutateAsync.mockResolvedValue({ coefficients: [{ coefficientId: "c1" }] });
     const { result } = renderHookWithProviders(() => useSharingAgreementCoefficientActions("plant-1").forAgreement(MANAGEABLE_AGREEMENT));
 
-    // Local midnight on a fixed date. If the conversion ever used
-    // .toISOString() (which converts to UTC first), Europe/Madrid's +1/+2
-    // offset would shift this to 22:00/23:00 the *previous* day, and this
-    // assertion would catch it because it checks the exact string sent, not
-    // just that dayjs itself can format the date correctly.
-    const localMidnight = dayjs("2026-03-15T00:00:00");
-
-    await result.current.actions.activate!.run(["c1"], localMidnight);
+    await result.current.actions.activate!.run(["c1"], "2026-03-15");
 
     expect(mockActivateMutateAsync).toHaveBeenCalledWith({
       plantId: "plant-1",
@@ -295,7 +287,7 @@ describe("activateCoefficients", () => {
     mockActivateMutateAsync.mockResolvedValue({ coefficients: [] });
     const { result } = renderHookWithProviders(() => useSharingAgreementCoefficientActions("plant-1").forAgreement(MANAGEABLE_AGREEMENT));
 
-    const outcome = await result.current.actions.activate!.run(["c1"], dayjs("2026-01-10"));
+    const outcome = await result.current.actions.activate!.run(["c1"], "2026-01-10");
 
     expect(outcome).toEqual({ success: true });
     expect(mockSuccessDispatch).toHaveBeenCalledWith("Fechas de aplicación registradas.");
@@ -323,7 +315,7 @@ describe("activateCoefficients", () => {
     });
     const { result } = renderHookWithProviders(() => useSharingAgreementCoefficientActions("plant-1").forAgreement(MANAGEABLE_AGREEMENT));
 
-    const outcome = await result.current.actions.activate!.run(["c1", "c2"], dayjs("2026-01-10"));
+    const outcome = await result.current.actions.activate!.run(["c1", "c2"], "2026-01-10");
 
     expect(outcome.success).toBe(false);
     if (!outcome.success) {
@@ -338,7 +330,7 @@ describe("activateCoefficients", () => {
     mockActivateMutateAsync.mockRejectedValue(new Error("network error"));
     const { result } = renderHookWithProviders(() => useSharingAgreementCoefficientActions("plant-1").forAgreement(MANAGEABLE_AGREEMENT));
 
-    const outcome = await result.current.actions.activate!.run(["c1"], dayjs("2026-01-10"));
+    const outcome = await result.current.actions.activate!.run(["c1"], "2026-01-10");
 
     expect(outcome).toEqual({ success: false, errorMessages: [] });
   });
@@ -351,7 +343,7 @@ describe("activateCoefficients", () => {
       queryClient,
     });
 
-    await result.current.actions.activate!.run(["c1"], dayjs("2026-01-10"));
+    await result.current.actions.activate!.run(["c1"], "2026-01-10");
 
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
     const filters = invalidateSpy.mock.calls[0][0];
@@ -449,16 +441,11 @@ describe("closeCoefficients", () => {
     mockCloseMutateAsync.mockClear();
   });
 
-  it("serialises closedOn with .format('YYYY-MM-DD'), never a UTC-converting method — proven by asserting on the request body actually sent", async () => {
+  it("UI-FMT-006 sends closedOn as the local date it is given, never an instant — proven by asserting on the request body actually sent", async () => {
     mockCloseMutateAsync.mockResolvedValue({ coefficients: [{ coefficientId: "c1" }] });
     const { result } = renderHookWithProviders(() => useSharingAgreementCoefficientActions("plant-1").forAgreement(MANAGEABLE_AGREEMENT));
 
-    // Local midnight on a fixed date — same hazard as activateCoefficients'
-    // appliedOn test: .toISOString() would shift this to the previous day
-    // under Europe/Madrid's +1/+2 offset (process.env.TZ set at top of file).
-    const localMidnight = dayjs("2026-03-15T00:00:00");
-
-    await result.current.actions.close!.run(["c1"], localMidnight);
+    await result.current.actions.close!.run(["c1"], "2026-03-15");
 
     expect(mockCloseMutateAsync).toHaveBeenCalledWith({
       plantId: "plant-1",
@@ -471,7 +458,7 @@ describe("closeCoefficients", () => {
     mockCloseMutateAsync.mockResolvedValue({ coefficients: [] });
     const { result } = renderHookWithProviders(() => useSharingAgreementCoefficientActions("plant-1").forAgreement(MANAGEABLE_AGREEMENT));
 
-    const outcome = await result.current.actions.close!.run(["c1"], dayjs("2026-01-10"));
+    const outcome = await result.current.actions.close!.run(["c1"], "2026-01-10");
 
     expect(outcome).toEqual({ success: true });
     expect(mockSuccessDispatch).toHaveBeenCalledWith("Cierre registrado.");
@@ -485,7 +472,7 @@ describe("closeCoefficients", () => {
     });
     const { result } = renderHookWithProviders(() => useSharingAgreementCoefficientActions("plant-1").forAgreement(MANAGEABLE_AGREEMENT));
 
-    const outcome = await result.current.actions.close!.run(["c1"], dayjs("2026-01-10"));
+    const outcome = await result.current.actions.close!.run(["c1"], "2026-01-10");
 
     expect(outcome.success).toBe(false);
     if (!outcome.success) expect(outcome.errorMessages).toHaveLength(1);
@@ -501,7 +488,7 @@ describe("closeCoefficients", () => {
       queryClient,
     });
 
-    await result.current.actions.close!.run(["c1"], dayjs("2026-01-10"));
+    await result.current.actions.close!.run(["c1"], "2026-01-10");
 
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
   });
