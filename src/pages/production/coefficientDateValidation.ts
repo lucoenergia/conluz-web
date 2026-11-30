@@ -1,15 +1,17 @@
 import type { Dayjs } from "dayjs";
 import dayjs from "dayjs";
+import { todayInAppTimeZone } from "../../utils/zonedTime";
 
 /**
  * Whether a coefficient date field holds a usable value: present, a valid
- * date, not in the future, and free of any picker-reported error. The
+ * date, not after today in the app's time zone (the backend's "today"), and
+ * free of any picker-reported error. The
  * `dateValidationError` check exists because typed text can momentarily
  * satisfy `isValid()`/`isAfter()` while MUI's own `onError` still flags it —
  * `maxDate` alone isn't trusted to catch everything a user can type.
  */
 export function isCoefficientDateValid(date: Dayjs | null, dateValidationError: string | null): boolean {
-  return date !== null && date.isValid() && !date.isAfter(dayjs(), "day") && dateValidationError === null;
+  return date !== null && date.isValid() && !date.isAfter(dayjs(todayInAppTimeZone()), "day") && dateValidationError === null;
 }
 
 /**

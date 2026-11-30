@@ -16,6 +16,7 @@ import { formatCalendarDate } from "../../utils/formatCalendarDate";
 import { CoefficientDialogErrorPanel, CoefficientTargetSummary } from "./coefficientLifecycleDialogHelpers";
 import { CommunityScopeHeader } from "../CommunityScopeHeader";
 import { communityLabel, useActiveCommunityName } from "../../hooks/useActiveCommunityName";
+import { todayInAppTimeZone } from "../../utils/zonedTime";
 
 interface CorrectCoefficientDateConfirmationModalProps {
   isOpen: boolean;
@@ -128,7 +129,7 @@ export const CorrectCoefficientDateConfirmationModal: FC<CorrectCoefficientDateC
           label="Nueva fecha de aplicación"
           value={selectedDate}
           onChange={setSelectedDate}
-          maxDate={dayjs()}
+          maxDate={dayjs(todayInAppTimeZone())}
           onError={(reason) => setDateValidationError(reason)}
           readOnly={isPending}
           slotProps={{

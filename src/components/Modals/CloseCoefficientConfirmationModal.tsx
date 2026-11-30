@@ -15,6 +15,7 @@ import { dateChanged, getCoefficientDateDisabledReason } from "../../pages/produ
 import { CoefficientDialogErrorPanel, CoefficientTargetSummary } from "./coefficientLifecycleDialogHelpers";
 import { CommunityScopeHeader } from "../CommunityScopeHeader";
 import { communityLabel, useActiveCommunityName } from "../../hooks/useActiveCommunityName";
+import { todayInAppTimeZone } from "../../utils/zonedTime";
 
 interface CloseCoefficientConfirmationModalProps {
   isOpen: boolean;
@@ -105,7 +106,7 @@ export const CloseCoefficientConfirmationModal: FC<CloseCoefficientConfirmationM
           label="Fecha de cierre"
           value={selectedDate}
           onChange={setSelectedDate}
-          maxDate={dayjs()}
+          maxDate={dayjs(todayInAppTimeZone())}
           onError={(reason) => setDateValidationError(reason)}
           readOnly={isPending}
           slotProps={{

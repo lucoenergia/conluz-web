@@ -4,6 +4,7 @@ import { DesktopDatePicker } from "@mui/x-date-pickers/DesktopDatePicker";
 import dayjs, { type Dayjs } from "dayjs";
 import { sxStyles } from "../../../theme/sx";
 import { colors, fontSizes } from "../../../theme/tokens";
+import { todayInAppTimeZone } from "../../../utils/zonedTime";
 
 export type FlowStep = "dates" | "preview" | "result";
 
@@ -146,7 +147,7 @@ export const DayField: FC<{
     value={value}
     onChange={onChange}
     onError={(reason) => onError(reason)}
-    maxDate={dayjs()}
+    maxDate={dayjs(todayInAppTimeZone())}
     disabled={disabled}
     readOnly={readOnly}
     slotProps={{

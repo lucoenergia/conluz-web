@@ -15,6 +15,7 @@ import { dateChanged, getCoefficientDateDisabledReason } from "../../pages/produ
 import { CoefficientDialogErrorPanel, CoefficientTargetSummary } from "./coefficientLifecycleDialogHelpers";
 import { CommunityScopeHeader } from "../CommunityScopeHeader";
 import { communityLabel, useActiveCommunityName } from "../../hooks/useActiveCommunityName";
+import { todayInAppTimeZone } from "../../utils/zonedTime";
 import { LoadErrorAlert } from "../LoadErrorAlert";
 import { isCoefficientDateValid } from "../../pages/production/coefficientDateValidation";
 
@@ -202,7 +203,7 @@ export const ApplyCoefficientDateConfirmationModal: FC<ApplyCoefficientDateConfi
           label="Fecha de aplicación"
           value={selectedDate}
           onChange={setSelectedDate}
-          maxDate={dayjs()}
+          maxDate={dayjs(todayInAppTimeZone())}
           onError={(reason) => setDateValidationError(reason)}
           readOnly={isPending}
           slotProps={{
