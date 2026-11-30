@@ -175,6 +175,7 @@ export function buildSupplyCapabilities(
     canReadPartitionCoefficients: false,
     canCreatePlant: false,
     canTransferOwnership: false,
+    canImportHourlyCurve: false,
     ...overrides,
   };
 }

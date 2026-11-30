@@ -1,10 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getGetAllSuppliesQueryKey,
+  getGetSupplyDatadisConsumptionHourlyMonthsQueryKey,
+  getGetSupplyEnergyMetricsQueryKey,
   getGetSupplyQueryKey,
   useDeleteSupply,
   useDisableSupply,
   useEnableSupply,
+  useImportSupplyHourlyCurve,
   useTransferSupplyOwnership,
   useUpdateSupply,
 } from "../../api/supplies/supplies";
@@ -19,12 +22,14 @@ import {
   getGetMembershipMonthlyConsumptionQueryKey,
   getGetMembershipPaybackQueryKey,
 } from "../../api/memberships/memberships";
-import type {
-  CreatePlantBody,
-  MembershipResponse,
-  PlantResponse,
-  SupplyResponse,
-  UpdateSupplyBody,
+import {
+  ImportSupplyHourlyCurveFormat,
+  type CreatePlantBody,
+  type ImportSupplyHourlyCurveResponse,
+  type MembershipResponse,
+  type PlantResponse,
+  type SupplyResponse,
+  type UpdateSupplyBody,
 } from "../../api/models";
 import { useActiveCommunity } from "../../context/community.context";
 import { outcomeFromResource, type CapabilityOutcome } from "../permissions";
@@ -60,6 +65,10 @@ import { triggerBrowserDownload } from "../../utils/triggerBrowserDownload";
  * (lucoenergia/conluz#636): the raw hourly curve opens to whoever may read the
  * supply's figures, its owner or an admin of its community, disabled supplies
  * included (#457).
+ *
+ * `importHourlyCurve` gates on the supply's own `canImportHourlyCurve`
+ * (lucoenergia/conluz#643), which only a community admin of the supply's
+ * community holds -- never its owner (#463).
  */
 export type SupplyDeleteResult = { ok: true } | { error: unknown };
 
@@ -92,6 +101,12 @@ export type SupplyTransferResult = { ok: true; supply: SupplyResponse } | { erro
  */
 export type SupplyHourlyCurveDownloadResult = { ok: true } | { error: unknown };
 
+/**
+ * Uploading a distributor's hourly curve file: what the server stored, or the
+ * refusal itself, for the screen to word line by line.
+ */
+export type SupplyHourlyCurveImportResult = { ok: true; imported: ImportSupplyHourlyCurveResponse } | { error: unknown };
+
 export interface SupplyRowActions {
   actions: {
     edit: MaybeAction<[UpdateSupplyBody], SupplyEditResult>;
@@ -102,6 +117,8 @@ export interface SupplyRowActions {
     transferOwnership: MaybeAction<[SupplyTransferRequest], SupplyTransferResult>;
     /** The month as YYYY-MM. */
     downloadHourlyCurve: MaybeAction<[month: string], SupplyHourlyCurveDownloadResult>;
+    /** An e-distribución hourly CSV, the only format there is (#463). */
+    importHourlyCurve: MaybeAction<[file: File], SupplyHourlyCurveImportResult>;
   };
   outcomes: {
     edit: CapabilityOutcome;
@@ -111,6 +128,7 @@ export interface SupplyRowActions {
     remove: CapabilityOutcome;
     transferOwnership: CapabilityOutcome;
     downloadHourlyCurve: CapabilityOutcome;
+    importHourlyCurve: CapabilityOutcome;
   };
 }
 
@@ -129,6 +147,7 @@ export function useSupplyActions(): SupplyActions {
   const createPlantMutation = useCreatePlant();
   const deleteMutation = useDeleteSupply();
   const transferMutation = useTransferSupplyOwnership();
+  const importHourlyCurveMutation = useImportSupplyHourlyCurve();
   // Not a generated hook: the generated getSupplyDatadisConsumptionHourlyCsv
   // discards Content-Disposition, so the file goes through AXIOS_INSTANCE
   // directly. It is an action anyway, as the surplus claim file is: canRead
@@ -212,6 +231,7 @@ export function useSupplyActions(): SupplyActions {
       const remove = outcomeFromResource(capabilities, "canDelete");
       const transferOwnership = outcomeFromResource(capabilities, "canTransferOwnership");
       const read = outcomeFromResource(capabilities, "canRead");
+      const importHourlyCurve = outcomeFromResource(capabilities, "canImportHourlyCurve");
 
       return {
         actions: {
@@ -309,8 +329,38 @@ export function useSupplyActions(): SupplyActions {
             },
             downloadHourlyCurveMutation.isPending,
           ),
+          importHourlyCurve: grant(
+            importHourlyCurve,
+            async (file: File): Promise<SupplyHourlyCurveImportResult> => {
+              try {
+                const imported = await importHourlyCurveMutation.mutateAsync({
+                  supplyId,
+                  params: { format: ImportSupplyHourlyCurveFormat.EDISTRIBUCION },
+                  data: { file },
+                });
+                // The months the download offers, and every figure of the
+                // supply: its latest published month and any other period
+                // the stored hours fall in. No params: the key is a prefix.
+                queryClient.invalidateQueries({ queryKey: getGetSupplyDatadisConsumptionHourlyMonthsQueryKey(supplyId) });
+                queryClient.invalidateQueries({ queryKey: getGetSupplyEnergyMetricsQueryKey(supplyId) });
+                return { ok: true, imported };
+              } catch (error) {
+                return { error };
+              }
+            },
+            importHourlyCurveMutation.isPending,
+          ),
         },
-        outcomes: { edit, enable: edit, disable: edit, createPlant, remove, transferOwnership, downloadHourlyCurve: read },
+        outcomes: {
+          edit,
+          enable: edit,
+          disable: edit,
+          createPlant,
+          remove,
+          transferOwnership,
+          downloadHourlyCurve: read,
+          importHourlyCurve,
+        },
       };
     },
   };
