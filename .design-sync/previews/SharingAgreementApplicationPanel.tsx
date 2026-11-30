@@ -37,9 +37,9 @@ export const WithNewSupplyPending = () => (
   <Mui.Box sx={{ maxWidth: 720 }}>
     <SharingAgreementApplicationPanel
       coefficients={[
-        row("c1", supplies[0], 0.25, "2026-04-01", 0.22),
-        row("c2", supplies[1], 0.2, "2026-04-01", 0.2),
-        row("c3", supplies[2], 0.15, "2026-04-01", 0.18),
+        row("c1", supplies[0], 0.25, "2026-03-31T22:00:00Z", 0.22),
+        row("c2", supplies[1], 0.2, "2026-03-31T22:00:00Z", 0.2),
+        row("c3", supplies[2], 0.15, "2026-03-31T22:00:00Z", 0.18),
         row("c4", supplies[3], 0.15, null, 0.16),
         row("c5", supplies[4], 0.125, null, null),
         row("c6", supplies[5], 0.125, null, null),
@@ -52,11 +52,11 @@ export const PendingKeepPreviousCoefficient = () => (
   <Mui.Box sx={{ maxWidth: 720 }}>
     <SharingAgreementApplicationPanel
       coefficients={[
-        row("c1", supplies[0], 0.25, "2026-04-01", 0.22),
-        row("c2", supplies[1], 0.2, "2026-04-01", 0.2),
-        row("c3", supplies[2], 0.15, "2026-04-01", 0.18),
-        row("c4", supplies[3], 0.15, "2026-04-03", 0.16),
-        row("c5", supplies[4], 0.125, "2026-04-03", 0.12),
+        row("c1", supplies[0], 0.25, "2026-03-31T22:00:00Z", 0.22),
+        row("c2", supplies[1], 0.2, "2026-03-31T22:00:00Z", 0.2),
+        row("c3", supplies[2], 0.15, "2026-03-31T22:00:00Z", 0.18),
+        row("c4", supplies[3], 0.15, "2026-04-02T22:00:00Z", 0.16),
+        row("c5", supplies[4], 0.125, "2026-04-02T22:00:00Z", 0.12),
         row("c6", supplies[5], 0.125, null, 0.12),
       ] as any}
     />
