@@ -16,7 +16,7 @@ import { formatCalendarDate } from "../../utils/formatCalendarDate";
 import { CoefficientDialogErrorPanel, CoefficientTargetSummary } from "./coefficientLifecycleDialogHelpers";
 import { CommunityScopeHeader } from "../CommunityScopeHeader";
 import { communityLabel, useActiveCommunityName } from "../../hooks/useActiveCommunityName";
-import { todayInAppTimeZone } from "../../utils/zonedTime";
+import { localDateAt, todayInAppTimeZone } from "../../utils/zonedTime";
 
 interface CorrectCoefficientDateConfirmationModalProps {
   isOpen: boolean;
@@ -59,10 +59,13 @@ export const CorrectCoefficientDateConfirmationModal: FC<CorrectCoefficientDateC
   // previous selection. A batch sharing one current date prefills it (a
   // starting point the admin is likely nudging by a small amount); a batch
   // split across several distinct dates, or a single row, always opens
-  // empty — a single row is never prefilled with its own current date.
+  // empty — a single row is never prefilled with its own current date. The
+  // stored validFrom is an instant (00:00 in Madrid), so the field gets the day
+  // it falls on in Madrid, never the device's.
   useEffect(() => {
     if (isOpen) {
-      const prefilled = isBatch && distinctDates.length === 1 ? dayjs(coefficients![0].validFrom) : null;
+      const validFrom = coefficients?.[0].validFrom;
+      const prefilled = isBatch && distinctDates.length === 1 && validFrom ? dayjs(localDateAt(validFrom)) : null;
       setSelectedDate(prefilled);
       setInitialDate(prefilled);
       setDateValidationError(null);
