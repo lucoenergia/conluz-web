@@ -5,7 +5,7 @@ import AccountBalanceWalletRoundedIcon from "@mui/icons-material/AccountBalanceW
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import RemoveCircleOutlineRoundedIcon from "@mui/icons-material/RemoveCircleOutlineRounded";
 import type { MembershipPaybackResponse } from "../../../api/models";
-import { formatCalendarDate } from "../../../utils/formatCalendarDate";
+import { formatLocalDate } from "../../../utils/formatCalendarDate";
 import { formatEuros } from "../../../utils/formatEnergyFigures";
 import { formatPercentage } from "../../../utils/formatPercentage";
 import { pluralize } from "../../../utils/pluralize";
@@ -80,7 +80,7 @@ export const PaybackCard: FC<{ payback: MembershipPaybackResponse }> = ({ paybac
   const saved = (
     <Body>
       Llevas ahorrados <strong>{formatEuros(savedEur)}</strong>
-      {startDate && <> desde que la comunidad empezó a compartir energía, el {formatCalendarDate(startDate)}</>}.
+      {startDate && <> desde que la comunidad empezó a compartir energía, el {formatLocalDate(startDate)}</>}.
     </Body>
   );
 

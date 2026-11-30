@@ -10,7 +10,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import type { PlantResponse } from "../../api/models";
 import { DetailHeader, type DetailFact, type DetailKeyFacts } from "../DetailHeader";
 import { MenuTemplate } from "../Menu/MenuTemplate";
-import { formatCalendarDate, SHORT_CALENDAR_DATE } from "../../utils/formatCalendarDate";
+import { formatLocalDate, SHORT_CALENDAR_DATE } from "../../utils/formatCalendarDate";
 import { colors, fontFamilies, radii } from "../../theme/tokens";
 import { formatKilowatts, formatKilowattsPeak } from "../../utils/formatKilowatts";
 import { inverterProviderLabel } from "../../utils/inverterProviderLabel";
@@ -120,7 +120,7 @@ export const PlantDetailHeader: FC<PlantDetailHeaderProps> = ({
     },
     { label: "Código de proveedor", value: plant?.providerCode || "-" },
     { label: "Proveedor de inversor", value: plant?.inverterProvider ? inverterProviderLabel(plant.inverterProvider) : "-" },
-    { label: "Fecha de conexión", value: formatCalendarDate(plant?.connectionDate ?? undefined, SHORT_CALENDAR_DATE) },
+    { label: "Fecha de conexión", value: formatLocalDate(plant?.connectionDate, SHORT_CALENDAR_DATE) },
   ];
 
   if (supply) {
