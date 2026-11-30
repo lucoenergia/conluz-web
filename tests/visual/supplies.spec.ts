@@ -345,4 +345,27 @@ test.describe("Visual baselines", () => {
     // Layout subject: the supply's record with its latest-month summary (#252), with the app bar hidden (see mainRegion).
     await expect(page).toHaveScreenshot("supply-detail-admin.png", await mainRegion(page));
   });
+
+  // Admitted: the base state of the upload overlay (#463), a new component whose
+  // guide wraps differently in the bottom sheet and the dialog. Its texts, its
+  // states and its gating are asserted in SupplyDetailPage.hourlyCurveUpload.spec.tsx.
+  test("supply detail hourly curve upload overlay (community admin)", async ({ page }) => {
+    await freezeClock(page);
+    await injectAuthToken(page);
+    await seedActiveCommunity(page, FIXED_COMMUNITY_ADMIN_USER.id);
+    await mockAllApiRoutes(page, FIXED_COMMUNITY_ADMIN_USER);
+
+    await page.goto(`/supply-points/${FIXED_SUPPLY_ID}`);
+    await page.getByRole("region", { name: "Curva horaria" }).getByRole("button", { name: "Subir curva horaria" }).click();
+    const overlay = page.getByRole("dialog", { name: "Subir curva horaria" });
+    await expect(overlay.getByRole("heading", { name: "Subir curva horaria" })).toBeVisible();
+    await expect(overlay.getByText("Por ahora solo se admiten ficheros descargados de e-distribución.")).toBeVisible();
+    await expect(overlay.getByText("Descarga el fichero CSV y súbelo aquí.")).toBeVisible();
+    await expect(overlay.getByRole("button", { name: "Seleccionar fichero CSV" })).toBeVisible();
+    await expect(overlay.getByRole("button", { name: "Subir", exact: true })).toBeDisabled();
+    await stabilizePage(page);
+
+    // Component subject: the dialog from md up, the bottom sheet below, not the page behind it.
+    await expect(overlay).toHaveScreenshot("supply-detail-hourly-curve-upload-dialog.png", await hideAppBar(page));
+  });
 });

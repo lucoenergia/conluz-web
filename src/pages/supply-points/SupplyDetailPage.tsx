@@ -26,7 +26,7 @@ import { SUPPLY_SECTION_IDS } from "./supplySections";
 /**
  * The supply's record (#252): its header, an "En este punto" summary leading
  * to each section below it (#457), its coefficient history, a summary of its
- * latest published month and the download of its hourly curve. The figures
+ * latest published month and the download and upload of its hourly curve. The figures
  * come from the server, as on the historical analysis page, which this page
  * links to for the full analysis; there is no period selector and no chart
  * here.
@@ -43,7 +43,8 @@ export const SupplyDetailPage: FC = () => {
   // canEdit. Asking it here also keeps the history request from firing for a
   // supply the caller could not read in the first place.
   const canReadSupply = outcomeFromResource(supplyPoint?.capabilities, "canRead");
-  const { remove, transferOwnership, downloadHourlyCurve } = useSupplyActions().forSupply(supplyPoint).actions;
+  const { remove, transferOwnership, downloadHourlyCurve, importHourlyCurve } =
+    useSupplyActions().forSupply(supplyPoint).actions;
   // "En este punto" renders only for a caller who may read the supply: each of
   // its rows needs canRead as well as its section, since without it "Último
   // mes publicado" shows only its title and a jump there leads to nothing
@@ -136,7 +137,12 @@ export const SupplyDetailPage: FC = () => {
             {downloadHourlyCurve && (
               <SummaryRow
                 label="Curva horaria"
-                description="Descarga en CSV los datos horarios de Datadis de un mes"
+                // The row says what the section offers this caller (UI-SUP-029).
+                description={
+                  importHourlyCurve
+                    ? "Descarga o sube los datos horarios del punto"
+                    : "Descarga en CSV los datos horarios de Datadis de un mes"
+                }
                 icon={HOURLY_CURVE_ICON}
                 target={SUPPLY_SECTION_IDS.hourlyCurve}
               />
@@ -173,7 +179,7 @@ export const SupplyDetailPage: FC = () => {
       {/* The raw hourly curve, last: it opens to whoever may read the supply, disabled supplies included (UI-SUP-030). */}
       {supplyPoint && downloadHourlyCurve && (
         <Box sx={sxStyles.pageContainer}>
-          <SupplyHourlyCurveSection supply={supplyPoint} download={downloadHourlyCurve} />
+          <SupplyHourlyCurveSection supply={supplyPoint} download={downloadHourlyCurve} upload={importHourlyCurve} />
         </Box>
       )}
     </Box>

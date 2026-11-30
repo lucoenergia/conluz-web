@@ -293,6 +293,8 @@ const ACTION_COVERAGE: Record<string, Decision> = {
   useDeleteSupply: { scope: "supply", capability: "canDelete", hook: "useSupplyActions" },
   // The capability the contract names for the endpoint (lucoenergia/conluz#585).
   useTransferSupplyOwnership: { scope: "supply", capability: "canTransferOwnership", hook: "useSupplyActions" },
+  // The capability the contract names for the endpoint (lucoenergia/conluz#643).
+  useImportSupplyHourlyCurve: { scope: "supply", capability: "canImportHourlyCurve", hook: "useSupplyActions" },
   useSyncDatadisSupplies: { scope: "community", capability: "canManage", approximates: SYNC_JOB },
 
   // ── Users ─────────────────────────────────────────────────────────────────

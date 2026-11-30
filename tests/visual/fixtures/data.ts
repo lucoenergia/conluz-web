@@ -186,6 +186,7 @@ export const OWNER_SUPPLY_CAPABILITIES = {
   canReadPartitionCoefficients: true,
   canCreatePlant: false,
   canTransferOwnership: false,
+  canImportHourlyCurve: false,
 };
 
 /** The same supply as an admin of its community sees it. */
@@ -195,6 +196,7 @@ export const COMMUNITY_ADMIN_SUPPLY_CAPABILITIES = {
   canDelete: true,
   canCreatePlant: true,
   canTransferOwnership: true,
+  canImportHourlyCurve: true,
 };
 
 /**

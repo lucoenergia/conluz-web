@@ -16,6 +16,8 @@ export interface SupplyCapabilitiesResponse {
   canDelete: boolean;
   /** Whether the caller may update, enable or disable this supply. Narrower than canRead: the owner can read their supply but only a community admin may change it. */
   canEdit: boolean;
+  /** Whether the caller may import a distributor's hourly curve file into this supply's consumption (POST /api/v1/supplies/{supplyId}/consumption/hourly/import). Only a community admin of the supply's community may; its owner may not. */
+  canImportHourlyCurve: boolean;
   /** Whether the caller may read this supply and its consumption and production series. */
   canRead: boolean;
   /** Whether the caller may read this supply's partition coefficients. The same access reading the supply requires -- the coefficients describe the owner's own share. */

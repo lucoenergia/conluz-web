@@ -8,7 +8,7 @@
 | **Roles** | Any caller |
 | **Domain rules** | `lucoenergia/conluz`: PLT-002, API-003, API-004 |
 | **Design reference** | n/a |
-| **Last reviewed against code** | #411 |
+| **Last reviewed against code** | #463 |
 
 ## Purpose
 
@@ -21,7 +21,7 @@ of UI-MBR-023 and UI-SUP-008, are covered by the exception in UI-ERR-001. UI-SUP
 UI-ERR-001 and UI-ERR-002 to the supply forms. A too-long value in an import row is worded by the
 import's own rules (UI-SUP-022, UI-MBR-046).
 
-This document covers only the rules #232, #324, #253, #378 and #411 introduced, and #358's
+This document covers only the rules #232, #324, #253, #378, #411 and #463 introduced, and #358's
 exception to UI-ERR-003.
 
 ## Rules
@@ -117,6 +117,24 @@ exception to UI-ERR-003.
   only field that sends it today, and naming it says what to shorten.
 - **Implements:** API-003, API-004
 - **Source:** #411, lucoenergia/conluz#574
+
+### UI-ERR-008 — The too-large file refusal states the limit it carries
+
+- **Status:** Active
+- **Rule:**
+  - When `params.maxFileSizeBytes` is a whole number from 1 up (the contract's string, or a
+    number), the `REQUEST_PAYLOAD_TOO_LARGE` entry MUST read "El fichero es demasiado grande: puede
+    ocupar como máximo {n} MB.", with {n} the limit in MB of 1024 × 1024 bytes and at most one
+    decimal.
+  - Without params, or with a limit it cannot read, the entry MUST read "El fichero es demasiado
+    grande.".
+  - The limit MUST NOT be written into the text: it comes only from the refusal.
+  - The server's message MUST never be shown for this code.
+- **Rationale:** The limit is the server's configuration and can change without a web release; a
+  fixed limit in the text could be wrong. A sentence without a limit is less useful than one with
+  the right limit, but never misleading. The code is shared by every upload.
+- **Implements:** n/a
+- **Source:** #463, lucoenergia/conluz#643
 
 ## States
 

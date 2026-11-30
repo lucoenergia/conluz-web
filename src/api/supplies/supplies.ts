@@ -43,6 +43,9 @@ import type {
   GetSupplyYearlyConsumptionParams,
   ImportSuppliesBody,
   ImportSuppliesResponse,
+  ImportSupplyHourlyCurveBody,
+  ImportSupplyHourlyCurveParams,
+  ImportSupplyHourlyCurveResponse,
   PagedResultSupplyResponse,
   PartitionCoefficientResponse,
   ProductionByTime,
@@ -1305,6 +1308,114 @@ export function useGetSupplyHourlyConsumption<TData = Awaited<ReturnType<typeof 
 
 
 /**
+ * Stores the hours of a file downloaded from the distributor's private area as the supply's
+ * hourly consumption, for hours Datadis does not serve: older than the 24 months it keeps, or
+ * never returned. The file's format is declared in `format`, and the file is validated only
+ * against it; it is never recognised from its content.
+ *
+ * **`EDISTRIBUCION`:** the hourly CSV of e-distribución's private area ("Datos horarios", with
+ * "Todas las magnitudes de energía"). Header `CUPS;Fecha;Hora;AE_kWh;AS_KWh;AE_AUTOCONS_kWh;REAL/ESTIMADO`,
+ * matched ignoring case; `;` separated; a decimal comma; dates as `dd/MM/yyyy`; `Hora` is the
+ * position of the hour in its local day, from 1. Every row must carry the supply's CUPS, in its
+ * 20- or 22-character form. Every day must have exactly one row for each of its local hours (23
+ * on the day the clocks go forward, 25 on the day they go back), and must have ended. The days
+ * need not be consecutive. `AE` is stored as the consumption, `AS` as the surplus, `AE_AUTOCONS`
+ * as the self-consumption, and `R`/`E` as a real or estimated reading. The file has no
+ * generation, so none is stored, and a generation value already stored for an hour is kept.
+ *
+ * **All or nothing:** a file with any invalid row or day stores nothing, and is answered 400
+ * with one entry per invalid row or day, each with its own code and its `line` in `params`, at
+ * most 20, the summary counting them all. A file of another format is answered with the single
+ * code `HOURLY_CURVE_FILE_HEADER_INVALID`, and an empty one with `HOURLY_CURVE_FILE_EMPTY`.
+ *
+ * **Afterwards:** the monthly and yearly totals of every month and year the file touches are
+ * recomputed. A failure to recompute them does not fail the import. For a plant's own supply,
+ * the hourly production is stored as the Datadis synchronisation stores it.
+ *
+ * **No precedence:** an imported hour is stored like a Datadis one, and a later Datadis
+ * synchronisation that returns that hour overwrites it.
+ *
+ * **Storage failure:** if storing a valid file fails part way, it is answered 500 with code
+ * `HOURLY_CURVE_WRITE_FAILED`. Some of its hours may be stored; uploading the same file again is
+ * safe.
+ *
+ * **Required: Community Admin of the supply's community** (the supply's `canImportHourlyCurve`
+ * capability). Its owner is answered 403; any caller who cannot see the supply, a platform admin
+ * who is not a member included, 404; a request without a token 401.
+ * @summary Imports a distributor's hourly curve file into a supply's hourly consumption.
+ */
+export const importSupplyHourlyCurve = (
+    supplyId: string,
+    params: ImportSupplyHourlyCurveParams,
+    importSupplyHourlyCurveBody?: ImportSupplyHourlyCurveBody,
+ signal?: AbortSignal
+) => {
+
+      const formData = new FormData();
+if(importSupplyHourlyCurveBody?.file !== undefined) {
+ formData.append(`file`, importSupplyHourlyCurveBody.file);
+ }
+
+      return customInstance<ImportSupplyHourlyCurveResponse>(
+      {url: `/api/v1/supplies/${supplyId}/consumption/hourly/import`, method: 'POST',
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData,
+        params, signal
+    },
+      );
+    }
+
+
+
+
+export const getImportSupplyHourlyCurveMutationKey = () => ['importSupplyHourlyCurve'] as const;
+
+export const getImportSupplyHourlyCurveMutationOptions = <TError = ErrorType<RestError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importSupplyHourlyCurve>>, TError,ImportSupplyHourlyCurveMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof importSupplyHourlyCurve>>, TError,ImportSupplyHourlyCurveMutationVariables, TContext> => {
+
+const mutationKey = getImportSupplyHourlyCurveMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importSupplyHourlyCurve>>, ImportSupplyHourlyCurveMutationVariables> = (props) => {
+          const {supplyId,params,data} = props ?? {};
+
+          return  importSupplyHourlyCurve(supplyId,params,data,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportSupplyHourlyCurveMutationResult = NonNullable<Awaited<ReturnType<typeof importSupplyHourlyCurve>>>
+    export type ImportSupplyHourlyCurveMutationBody = ImportSupplyHourlyCurveBody | undefined
+    export type ImportSupplyHourlyCurveMutationError = ErrorType<RestError>
+    export type ImportSupplyHourlyCurveMutationVariables = {supplyId: string;params: ImportSupplyHourlyCurveParams;data?: ImportSupplyHourlyCurveBody}
+
+    /**
+ * @summary Imports a distributor's hourly curve file into a supply's hourly consumption.
+ */
+export const useImportSupplyHourlyCurve = <TError = ErrorType<RestError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importSupplyHourlyCurve>>, TError,ImportSupplyHourlyCurveMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importSupplyHourlyCurve>>,
+        TError,
+        ImportSupplyHourlyCurveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getImportSupplyHourlyCurveMutationOptions(options), queryClient);
+    }
+    /**
  * This endpoint retrieves monthly consumption data from Datadis for a specific supply within a given date range.
  *
  * **Authorization Rules:**

@@ -5,10 +5,10 @@
 | **Prefix** | `UI-SUP` |
 | **Status** | Active |
 | **Routes** | `/supply-points`, `/supply-points?personId=…` (a member's supplies), `/supply-points/:supplyPointId`; creating and editing a supply open in the shared overlay over the list, and changing its holder over the list or the detail page |
-| **Roles** | Any member of the active community reads them. Deleting: a caller to whom the supply reports `canDelete`. Creating and importing, and seeing each supply's owner in the list: a caller to whom the active community reports `canManage`. Editing: a caller to whom the supply reports `canEdit`. Changing its holder: a caller to whom the supply reports `canTransferOwnership`. The supply's figures, "Ver análisis completo", the "En este punto" summary and downloading its hourly Datadis curve: a caller to whom the supply reports `canRead`, disabled supplies included |
-| **Domain rules** | `lucoenergia/conluz`: SUP-001, SUP-002, SUP-004, SUP-005, SUP-006, SUP-007, SUP-008, SUP-009, SUP-010, MEM-026, EPR-003, SEM-001 (lucoenergia/conluz#408); DCX-003, DCX-005 (lucoenergia/conluz#636), DCX-006, DCX-007, DCX-008 (lucoenergia/conluz#640) |
-| **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `FilterChipsBar` (the list; its shared rules are `record-lists.md`); the detail page's latest published month reuses `src/components/EnergyFigures/` (`PeriodHeader`, `PeriodUsageCard`, `PeriodTotals`), as the historical analysis page does; the "En este punto" summary reuses `DetailSummary` and `SummaryRow` (`src/components/DetailSummary/`), as the plant's "En esta planta" does, and the "Curva horaria" section `DetailSection`; its download opens in the shared `ResponsiveOverlay` with `MonthField` |
-| **Last reviewed against code** | #457 |
+| **Roles** | Any member of the active community reads them. Deleting: a caller to whom the supply reports `canDelete`. Creating and importing, and seeing each supply's owner in the list: a caller to whom the active community reports `canManage`. Editing: a caller to whom the supply reports `canEdit`. Changing its holder: a caller to whom the supply reports `canTransferOwnership`. Uploading its hourly curve: a caller to whom the supply reports `canImportHourlyCurve`. The supply's figures, "Ver análisis completo", the "En este punto" summary and downloading its hourly Datadis curve: a caller to whom the supply reports `canRead`, disabled supplies included |
+| **Domain rules** | `lucoenergia/conluz`: SUP-001, SUP-002, SUP-004, SUP-005, SUP-006, SUP-007, SUP-008, SUP-009, SUP-010, MEM-026, EPR-003, SEM-001 (lucoenergia/conluz#408); DCX-003, DCX-005 (lucoenergia/conluz#636), DCX-006, DCX-007, DCX-008 (lucoenergia/conluz#640); HCU-001, HCU-002 (lucoenergia/conluz#643) |
+| **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `FilterChipsBar` (the list; its shared rules are `record-lists.md`); the detail page's latest published month reuses `src/components/EnergyFigures/` (`PeriodHeader`, `PeriodUsageCard`, `PeriodTotals`), as the historical analysis page does; the "En este punto" summary reuses `DetailSummary` and `SummaryRow` (`src/components/DetailSummary/`), as the plant's "En esta planta" does, and the "Curva horaria" section `DetailSection`; its download opens in the shared `ResponsiveOverlay` with `MonthField`, and its upload in the same overlay |
+| **Last reviewed against code** | #463 |
 
 ## Purpose
 
@@ -36,9 +36,12 @@ saved in its latest published month, with the same figures the historical analys
 it, and a way into that page for whoever may read them. Lead to each of its sections from the top
 of the page, since on a phone the sections below the first are otherwise not seen, and let whoever
 may read the supply's figures take its raw hourly Datadis curve, a month at a time, to a spreadsheet.
+Let a community admin upload the hours Datadis does not serve from a file downloaded from the
+distributor, knowing beforehand which files are accepted, why a file was refused, and what was
+stored.
 
 This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #372, #411, #416,
-#423 and #457 introduced.
+#423, #457 and #463 introduced.
 
 ## Rules
 
@@ -517,8 +520,10 @@ This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #3
     from the same rows as the plant's "En esta planta" summary (UI-PLT-003), with no visible title
     and the region named "En este punto".
   - It MUST have one row per section, in page order: "Histórico de coeficientes", "Último mes
-    publicado", "Curva horaria" (with "Descarga en CSV los datos horarios de Datadis de un mes"
-    under it).
+    publicado", "Curva horaria".
+  - The "Curva horaria" row MUST read "Descarga o sube los datos horarios del punto" under it when
+    the supply reports `canImportHourlyCurve`, and "Descarga en CSV los datos horarios de Datadis
+    de un mes" otherwise.
   - Each row MUST render only when the supply reports `canRead` and its section renders.
   - Each row MUST show its section's icon, which the section shows too, MUST carry no status, and
     MUST scroll to its section, clear of the app bar, and move focus to the section's heading.
@@ -526,9 +531,10 @@ This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #3
 - **Rationale:** About 90% of use is on a phone, where the sections below the first are otherwise
   not seen. One navigation pattern across detail pages. Without `canRead`, "Último mes publicado"
   shows only its title (UI-SUP-014), so a row leading there would lead to nothing. A summary with no
-  rows would be an empty card.
+  rows would be an empty card. The summary is the main way to reach a section on a phone, so the
+  row says when the section also takes an upload: an admin must find it from there.
 - **Implements:** n/a
-- **Source:** #457
+- **Source:** #457, #463
 
 ### UI-SUP-030 — "Curva horaria" is offered to whoever may read the supply, and reads nothing
 
@@ -537,13 +543,17 @@ This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #3
   - The supply detail page MUST show a "Curva horaria" section, last on the page, with a
     "Descargar curva horaria" button that opens the download overlay, to every caller to whom the
     supply reports `canRead`, disabled supplies included, and MUST NOT render it otherwise.
+  - It MUST also show "Subir curva horaria" next to "Descargar curva horaria", opening the upload
+    overlay, when the supply reports `canImportHourlyCurve`, and MUST NOT render it otherwise.
   - The section MUST NOT read the months listing (`getSupplyDatadisConsumptionHourlyMonths`).
 - **Rationale:** The raw curve belongs to whoever can read the supply's figures: its owner and an
   admin of its community. The backend answers the listing and the download with the same
   capability, and still lists and writes every stored record of a disabled supply. The listing's
   cost grows with the supply's history, so it is paid only when the user asks to download.
-- **Implements:** DCX-005, DCX-008
-- **Source:** #457, lucoenergia/conluz#636, lucoenergia/conluz#640
+  Downloading and uploading the curve belong together. Only a community admin of the supply's
+  community may upload, never its owner, and an action that can only fail is not rendered.
+- **Implements:** DCX-005, DCX-008, HCU-001
+- **Source:** #457, #463, lucoenergia/conluz#636, lucoenergia/conluz#640, lucoenergia/conluz#643
 
 ### UI-SUP-031 — The download offers exactly the months with data, with how complete each is
 
@@ -584,6 +594,67 @@ This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #3
 - **Implements:** n/a
 - **Source:** #457, lucoenergia/conluz#636, lucoenergia/conluz#640
 
+### UI-SUP-033 — The upload says which files it takes before the picker, and sends only that format
+
+- **Status:** Active
+- **Rule:**
+  - The upload overlay, titled "Subir curva horaria", MUST show as visible text, before the file
+    picker and with no interaction: "Por ahora solo se admiten ficheros descargados de
+    e-distribución."; how to download one, in three steps (the area privada de e-distribución,
+    the consumption curve with «Datos horarios» and «Todas las magnitudes de energía», downloading
+    the CSV and uploading it here); and that hours of the last 24 months will be replaced by
+    Datadis's at its next synchronisation when Datadis has them.
+  - It MUST name no distributor other than e-distribución.
+  - Its file picker MUST accept `.csv` files and show the chosen file's name. "Subir" MUST be
+    disabled until a file is chosen.
+  - Every upload MUST send `format=EDISTRIBUCION`, and the overlay MUST NOT offer a format
+    selector while only one format exists.
+  - While the upload is in flight, "Subir" MUST show progress and send nothing again, the picker
+    and "Cancelar" MUST be disabled, and nothing MUST close the overlay (UI-OVL-002).
+- **Rationale:** The backend validates a file only against the format declared, so a file from
+  another distributor can only be refused: saying so first prevents the attempt. Datadis
+  overwrites recent hours, so an upload of them could otherwise look silently lost.
+- **Implements:** HCU-001
+- **Source:** #463, lucoenergia/conluz#643
+
+### UI-SUP-034 — A refused file stays chosen, with the reason for each invalid row or day
+
+- **Status:** Active
+- **Rule:**
+  - A refusal MUST be shown inside the overlay as visible text, and the overlay MUST stay open
+    with the file still chosen. Choosing another file MUST clear it.
+  - A refusal listing invalid rows or days MUST read "El fichero tiene filas o días no válidos.",
+    followed by "Se muestran como máximo los 20 primeros." when exactly 20 entries are listed,
+    and then one line per entry, "Línea {line}: {catalogue message}", in the order received.
+  - It MUST NOT show the server's own summary, nor a count derived from the entries.
+  - Any other refusal MUST show the catalogue's message for its code: the header refusal says only
+    e-distribución files are accepted, the store failure says uploading the same file again is
+    safe, and the too-large refusal states the limit (UI-ERR-008). A refusal without a catalogue
+    entry MUST read "No se ha podido subir la curva horaria. Inténtalo de nuevo.".
+- **Rationale:** A blocking reason is visible text: the user fixes the file and retries. The
+  server's summary follows the browser's language, which could put an English sentence above
+  Spanish lines, and the total it counts is carried nowhere else; the entries are at most 20, so
+  their number is not the total either.
+- **Implements:** HCU-002
+- **Source:** #463, lucoenergia/conluz#643
+
+### UI-SUP-035 — A stored file shows what was stored and refreshes the curve's reads
+
+- **Status:** Active
+- **Rule:**
+  - A successful upload MUST replace the overlay's content with "Se han guardado {hours} horas,
+    del {first day} al {last day}.", the last day being the day before `endDate`, both days read
+    in the app's time zone, and MUST offer "Cerrar" alone, which closes the overlay and returns
+    focus to "Subir curva horaria".
+  - It MUST NOT state which days of the period the file did not have.
+  - It MUST refresh the supply's hourly months listing and its energy metrics, its latest published
+    month included, so that the next download overlay reads the listing again.
+- **Rationale:** `endDate` is exclusive, so showing it would add a day the file did not have. The
+  period can include days the file skipped, which the stored hours already reflect. Stale
+  listings would hide the uploaded months.
+- **Implements:** HCU-001
+- **Source:** #463, lucoenergia/conluz#643
+
 ## States
 
 The supply list follows the states of `record-lists.md`. What is particular to it:
@@ -615,6 +686,15 @@ The hourly curve download overlay (UI-SUP-031, UI-SUP-032):
 | Ready | The range sentence; the month field on the preselected month; the file line | Descargar, Cancelar |
 | In flight | "Descargando…", the month field disabled | None; the overlay cannot be closed |
 | Failed | The failure's message, above the range sentence; the month still selected | As in Ready |
+
+The hourly curve upload overlay (UI-SUP-033 to UI-SUP-035):
+
+| State | Rendered | Actions available |
+| --- | --- | --- |
+| Guide | The accepted format, the three steps, the Datadis note and the file picker; the chosen file's name | Seleccionar fichero CSV, Subir (once a file is chosen), Cancelar |
+| In flight | "Subiendo…", the picker disabled | None; the overlay cannot be closed |
+| Refused | The refusal, above the guide, with its lines for invalid rows or days; the file still chosen | As in Guide |
+| Result | "Se han guardado {hours} horas, del {first day} al {last day}." | Cerrar |
 
 The create form's owner input (UI-SUP-016, UI-SUP-017):
 

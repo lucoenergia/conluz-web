@@ -7,6 +7,9 @@
  */
 
 export type GetDatadisConsumptionHourlyCsvReportParams = {
-startDate: string;
-endDate: string;
+/**
+ * The calendar month to export, as YYYY-MM.
+ * @pattern ^\d{4}-(0[1-9]|1[0-2])$
+ */
+month: string;
 };
