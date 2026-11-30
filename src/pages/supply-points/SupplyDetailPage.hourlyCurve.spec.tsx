@@ -89,6 +89,11 @@ const LISTED_LABELS = [
 const OWNER: Partial<SupplyCapabilitiesResponse> = { canRead: true };
 /** A community admin's view of another member's supply. */
 const ADMIN: Partial<SupplyCapabilitiesResponse> = { canRead: true, canEdit: true, canDelete: true, canTransferOwnership: true };
+/** The same admin, as a supply of a backend with lucoenergia/conluz#643 reports it. */
+const UPLOADER: Partial<SupplyCapabilitiesResponse> = { ...ADMIN, canImportHourlyCurve: true };
+const UPLOAD = "Subir curva horaria";
+const DOWNLOAD_ROW = "Descarga en CSV los datos horarios de Datadis de un mes";
+const DOWNLOAD_OR_UPLOAD_ROW = "Descarga o sube los datos horarios del punto";
 
 function supplyWith(capabilities: Partial<SupplyCapabilitiesResponse> = OWNER, overrides: Partial<SupplyResponse> = {}) {
   return buildSupply({
@@ -246,6 +251,25 @@ describe("UI-SUP-029 the \"En este punto\" summary leads to each section (#457)"
     expect(within(section).getByRole("heading", { name: label })).toHaveFocus();
   });
 
+  it("UI-SUP-029 AC2 with canImportHourlyCurve, the \"Curva horaria\" row reads that the data can be downloaded or uploaded", () => {
+    render(supplyWith(UPLOADER, { user: { id: "another-member" } }));
+
+    const row = within(summary()!).getByRole("button", { name: "Curva horaria" });
+    expect(row).toHaveTextContent(DOWNLOAD_OR_UPLOAD_ROW);
+    expect(summary()).not.toHaveTextContent(DOWNLOAD_ROW);
+  });
+
+  it.each([
+    ["its owner", OWNER],
+    ["an admin without canImportHourlyCurve", ADMIN],
+  ])("UI-SUP-029 AC2 for %s, the \"Curva horaria\" row keeps the download text", (_who, capabilities) => {
+    render(supplyWith(capabilities));
+
+    const row = within(summary()!).getByRole("button", { name: "Curva horaria" });
+    expect(row).toHaveTextContent(DOWNLOAD_ROW);
+    expect(summary()).not.toHaveTextContent(DOWNLOAD_OR_UPLOAD_ROW);
+  });
+
   it("UI-SUP-029 with canRead not allowed, no row and no summary render", () => {
     render(supplyWith({ canRead: false }));
 
@@ -317,6 +341,31 @@ describe("UI-SUP-030 the \"Curva horaria\" section follows the supply's canRead 
 
     await waitFor(() => expect(triggerBrowserDownload).toHaveBeenCalledWith(csv, `${CUPS}-2026-08.csv`));
     expect(axiosGet).toHaveBeenCalledWith(CSV_URL, { responseType: "blob", params: { month: "2026-08" } });
+  });
+
+  it("UI-SUP-030 AC1 with canImportHourlyCurve, \"Subir curva horaria\" follows \"Descargar curva horaria\" in the section", () => {
+    render(supplyWith(UPLOADER, { user: { id: "another-member" } }));
+
+    const buttons = within(curveSection()!).getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual([OPEN, UPLOAD]);
+    expect(buttons[1]).toBeEnabled();
+  });
+
+  it.each([
+    ["its owner", OWNER],
+    ["an admin without canImportHourlyCurve", ADMIN],
+  ])("UI-SUP-030 AC1 for %s, no upload renders and the download is unchanged", (_who, capabilities) => {
+    render(supplyWith(capabilities));
+
+    expect(screen.queryByRole("button", { name: UPLOAD })).not.toBeInTheDocument();
+    expect(within(curveSection()!).getAllByRole("button").map((button) => button.textContent)).toEqual([OPEN]);
+  });
+
+  it("UI-SUP-030 AC1 another member, to whom the supply reports nothing, sees neither button", () => {
+    render(supplyWith({}, { user: { id: "another-member" } }));
+
+    expect(screen.queryByRole("button", { name: UPLOAD })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: OPEN })).not.toBeInTheDocument();
   });
 
   it("UI-SUP-030 AC8 a disabled supply still shows the section", () => {

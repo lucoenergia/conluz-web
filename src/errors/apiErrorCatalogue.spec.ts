@@ -494,6 +494,137 @@ describe("UI-ERR-007 FIELD_TOO_LONG states the limit and the length it carries (
   });
 });
 
+describe("UI-ERR-008 REQUEST_PAYLOAD_TOO_LARGE states the limit it carries (#463)", () => {
+  const tooLarge = (params: Record<string, string> | null) =>
+    getFirstApiErrorMessage(apiError(413, { code: "REQUEST_PAYLOAD_TOO_LARGE", params }), "fallback");
+
+  it.each<[string, string]>([
+    ["10485760", "10"],
+    ["5242880", "5"],
+    ["1572864", "1,5"],
+  ])("UI-ERR-008 AC9 -- maxFileSizeBytes %s reads %s MB", (bytes, megabytes) => {
+    expect(tooLarge({ maxFileSizeBytes: bytes })).toBe(`El fichero es demasiado grande: puede ocupar como máximo ${megabytes} MB.`);
+  });
+
+  it("UI-ERR-008 reads a limit sent as a number the same", () => {
+    // Off the contract, which types params as strings.
+    const params = { maxFileSizeBytes: 10485760 } as unknown as Record<string, string>;
+    expect(tooLarge(params)).toBe("El fichero es demasiado grande: puede ocupar como máximo 10 MB.");
+  });
+
+  it.each<[string, Record<string, string> | null]>([
+    ["no params", null],
+    ["empty params", {}],
+    ["a limit that is not a number", { maxFileSizeBytes: "10MB" }],
+    ["a limit of 0", { maxFileSizeBytes: "0" }],
+    ["a negative limit", { maxFileSizeBytes: "-1" }],
+  ])("UI-ERR-008 with %s, the generic text, never the server's message", (_case, params) => {
+    expect(tooLarge(params)).toBe("El fichero es demasiado grande.");
+  });
+});
+
+describe("the hourly curve upload codes (#463)", () => {
+  const word = (code: RestErrorDetailCode, params: Record<string, string> | null = null) =>
+    getFirstCataloguedErrorMessage(apiError(400, { code, params }), "fallback");
+
+  it.each<[RestErrorDetailCode, string]>([
+    ["HOURLY_CURVE_FILE_EMPTY", "El fichero no tiene ninguna hora: está vacío o solo tiene la cabecera."],
+    [
+      "HOURLY_CURVE_FILE_HEADER_INVALID",
+      "Solo se admiten ficheros horarios descargados de e-distribución. Descárgalo desde «Datos horarios» con «Todas las magnitudes de energía».",
+    ],
+    [
+      "HOURLY_CURVE_WRITE_FAILED",
+      "No se ha podido guardar el fichero completo. Vuelve a subir el mismo fichero: hacerlo de nuevo es seguro.",
+    ],
+    ["HOURLY_CURVE_FILE_ROW_MALFORMED", "La fila no tiene las 7 columnas de la cabecera."],
+    ["HOURLY_CURVE_FILE_CUPS_MISMATCH", "El CUPS no es el de este punto de suministro."],
+  ])("UI-SUP-034 %s has its own text", (code, expected) => {
+    expect(word(code, { line: "4" })).toBe(expected);
+  });
+
+  it.each<[RestErrorDetailCode, Record<string, string>, string, string]>([
+    [
+      "HOURLY_CURVE_FILE_DATE_INVALID",
+      { line: "4", value: "31/02/2026" },
+      "«31/02/2026» no es una fecha con el formato dd/mm/aaaa.",
+      "La fecha no tiene el formato dd/mm/aaaa.",
+    ],
+    [
+      "HOURLY_CURVE_FILE_HOUR_INVALID",
+      { line: "4", value: "0" },
+      "«0» no es una hora válida: tiene que ser un número entero desde 1.",
+      "La hora no es válida: tiene que ser un número entero desde 1.",
+    ],
+    [
+      "HOURLY_CURVE_FILE_OBTAIN_METHOD_INVALID",
+      { line: "4", value: "X" },
+      "«X» tiene que ser R (real) o E (estimada).",
+      "El tipo de lectura tiene que ser R (real) o E (estimada).",
+    ],
+    [
+      "HOURLY_CURVE_FILE_DAY_HOURS_INVALID",
+      { line: "4", date: "2026-10-25", found: "24", expected: "25" },
+      "El día 25 de octubre de 2026 tiene que tener una fila por cada una de sus 25 horas, y tiene 24.",
+      "Un día no tiene exactamente una fila por cada una de sus horas.",
+    ],
+    [
+      "HOURLY_CURVE_FILE_DAY_NOT_ENDED",
+      { line: "4", date: "2026-11-30" },
+      "El día 30 de noviembre de 2026 aún no ha terminado: solo puedes subir días pasados.",
+      "Un día aún no ha terminado: solo puedes subir días pasados.",
+    ],
+  ])("UI-SUP-034 %s states the params it carries, and reads without them when absent", (code, params, full, generic) => {
+    expect(word(code, params)).toBe(full);
+    expect(word(code, { line: "4" })).toBe(generic);
+    expect(word(code, null)).toBe(generic);
+  });
+
+  it("UI-SUP-034 HOURLY_CURVE_FILE_DAY_HOURS_INVALID with an unreadable date reads without params", () => {
+    expect(word("HOURLY_CURVE_FILE_DAY_HOURS_INVALID", { date: "25/10/2026", found: "24", expected: "25" })).toBe(
+      "Un día no tiene exactamente una fila por cada una de sus horas.",
+    );
+  });
+
+  it.each<[string, string]>([
+    ["AE_kWh", "consumo de la red (AE_kWh)"],
+    ["AS_KWh", "excedentes (AS_KWh)"],
+    ["AE_AUTOCONS_kWh", "autoconsumo (AE_AUTOCONS_kWh)"],
+    // Matched ignoring case, as the backend matches the header.
+    ["ae_kwh", "consumo de la red (AE_kWh)"],
+    ["AS_kwh", "excedentes (AS_KWh)"],
+    ["Ae_Autocons_KWH", "autoconsumo (AE_AUTOCONS_kWh)"],
+    // A column it does not know is named as the server names it.
+    ["GEN_kWh", "GEN_kWh"],
+  ])("UI-SUP-034 HOURLY_CURVE_FILE_VALUE_INVALID names column %s as %s", (column, label) => {
+    expect(word("HOURLY_CURVE_FILE_VALUE_INVALID", { line: "27", column, value: "-0,120" })).toBe(
+      `«-0,120» no es un valor válido de ${label}: tiene que ser un número igual o mayor que cero, con coma decimal.`,
+    );
+  });
+
+  it.each<[string, Record<string, string> | null, string]>([
+    ["no value", { column: "AE_kWh" }, "El valor de consumo de la red (AE_kWh) no es válido: tiene que ser un número igual o mayor que cero, con coma decimal."],
+    ["no column", { value: "-0,120" }, "«-0,120» no es un valor válido: tiene que ser un número igual o mayor que cero, con coma decimal."],
+    ["no params", null, "Hay un valor que no es válido: tiene que ser un número igual o mayor que cero, con coma decimal."],
+  ])("UI-SUP-034 HOURLY_CURVE_FILE_VALUE_INVALID with %s reads without it", (_case, params, expected) => {
+    expect(word("HOURLY_CURVE_FILE_VALUE_INVALID", params)).toBe(expected);
+  });
+
+  it("UI-SUP-034 no entry names a line: the overlay prefixes it", () => {
+    const codes: RestErrorDetailCode[] = [
+      "HOURLY_CURVE_FILE_ROW_MALFORMED",
+      "HOURLY_CURVE_FILE_CUPS_MISMATCH",
+      "HOURLY_CURVE_FILE_DATE_INVALID",
+      "HOURLY_CURVE_FILE_HOUR_INVALID",
+      "HOURLY_CURVE_FILE_VALUE_INVALID",
+      "HOURLY_CURVE_FILE_OBTAIN_METHOD_INVALID",
+      "HOURLY_CURVE_FILE_DAY_HOURS_INVALID",
+      "HOURLY_CURVE_FILE_DAY_NOT_ENDED",
+    ];
+    for (const code of codes) expect(word(code, { line: "27" })).not.toMatch(/l[ií]nea|27/i);
+  });
+});
+
 describe("the last active admin refusal (#309)", () => {
   it("translates MEMBERSHIP_LAST_ACTIVE_ADMIN with the reason and the way forward", () => {
     expect(translateErrorDetail({ message: "raw", code: "MEMBERSHIP_LAST_ACTIVE_ADMIN" }, "fallback")).toBe(

@@ -1,10 +1,13 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import {
   getGetAllSuppliesQueryKey,
+  getGetSupplyDatadisConsumptionHourlyMonthsQueryKey,
+  getGetSupplyEnergyMetricsQueryKey,
   getGetSupplyQueryKey,
   useDeleteSupply,
   useDisableSupply,
   useEnableSupply,
+  useImportSupplyHourlyCurve,
   useTransferSupplyOwnership,
   useUpdateSupply,
 } from "../../api/supplies/supplies";
@@ -52,6 +55,7 @@ vi.mock(import("../../api/supplies/supplies"), async (importOriginal) => ({
   useDisableSupply: vi.fn(),
   useDeleteSupply: vi.fn(),
   useTransferSupplyOwnership: vi.fn(),
+  useImportSupplyHourlyCurve: vi.fn(),
 }));
 vi.mock(import("../../pages/supply-points/downloadSupplyHourlyCurveFile"), () => ({ downloadSupplyHourlyCurveFile: vi.fn() }));
 vi.mock(import("../../utils/triggerBrowserDownload"), () => ({ triggerBrowserDownload: vi.fn() }));
@@ -87,6 +91,7 @@ beforeEach(() => {
   vi.mocked(useDeleteSupply).mockReturnValue(mutation.idle({ mutateAsync }));
   vi.mocked(useCreatePlant).mockReturnValue(mutation.idle({ mutateAsync }));
   vi.mocked(useTransferSupplyOwnership).mockReturnValue(mutation.idle({ mutateAsync }));
+  vi.mocked(useImportSupplyHourlyCurve).mockReturnValue(mutation.idle({ mutateAsync }));
 });
 
 describe("useSupplyActions", () => {
@@ -407,6 +412,57 @@ describe("useSupplyActions", () => {
 
       expect(outcome).toEqual({ error: expect.objectContaining({ response: expect.objectContaining({ data: body }) }) });
       expect(triggerBrowserDownload).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("importHourlyCurve", () => {
+    const FILE = new File(["CUPS;Fecha;Hora;AE_kWh;AS_KWh;AE_AUTOCONS_kWh;REAL/ESTIMADO\r\n"], "curva.csv", { type: "text/csv" });
+    const IMPORTED = { startDate: "2026-10-01T00:00:00+02:00", endDate: "2026-11-01T00:00:00+01:00", hours: 745 };
+
+    it("UI-SUP-030 is handed back only for the supply's own canImportHourlyCurve", () => {
+      expect(render(supplyWith({ canImportHourlyCurve: true })).result.current.actions.importHourlyCurve).toBeDefined();
+      // The owner reads the supply but may not upload; neither may an editor without the flag.
+      const { result } = render(supplyWith({ canRead: true, canEdit: true, canTransferOwnership: true }));
+      expect(result.current.actions.importHourlyCurve).toBeUndefined();
+      expect(result.current.outcomes.importHourlyCurve).toEqual({ state: "denied" });
+    });
+
+    it("UI-SUP-030 reports pending, and hands back nothing, while the supply has not arrived", () => {
+      const { result } = render(undefined);
+
+      expect(result.current.actions.importHourlyCurve).toBeUndefined();
+      expect(result.current.outcomes.importHourlyCurve).toEqual({ state: "pending" });
+    });
+
+    it("UI-SUP-033 always sends format=EDISTRIBUCION as a parameter and the file as the body's only part", async () => {
+      mutateAsync.mockResolvedValue(IMPORTED);
+      const { result } = render(supplyWith({ canImportHourlyCurve: true }));
+
+      await expect(result.current.actions.importHourlyCurve!.run(FILE)).resolves.toEqual({ ok: true, imported: IMPORTED });
+      expect(mutateAsync).toHaveBeenCalledWith({ supplyId: SUPPLY_ID, params: { format: "EDISTRIBUCION" }, data: { file: FILE } });
+    });
+
+    it("UI-SUP-035 a stored file refreshes the supply's hourly months listing and every energy-metrics read of the supply", async () => {
+      mutateAsync.mockResolvedValue(IMPORTED);
+      const { result, queryClient } = render(supplyWith({ canImportHourlyCurve: true }));
+      const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+
+      await result.current.actions.importHourlyCurve!.run(FILE);
+
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetSupplyDatadisConsumptionHourlyMonthsQueryKey(SUPPLY_ID) });
+      // A prefix: the latest published month's read, and every other period's, match it.
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetSupplyEnergyMetricsQueryKey(SUPPLY_ID) });
+      expect(invalidateQueries).toHaveBeenCalledTimes(2);
+    });
+
+    it("UI-SUP-034 hands back the refusal and leaves the cache alone", async () => {
+      const refusal = apiError(400, { code: "HOURLY_CURVE_FILE_HEADER_INVALID" });
+      mutateAsync.mockRejectedValue(refusal);
+      const { result, queryClient } = render(supplyWith({ canImportHourlyCurve: true }));
+      const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+
+      await expect(result.current.actions.importHourlyCurve!.run(FILE)).resolves.toEqual({ error: refusal });
+      expect(invalidateQueries).not.toHaveBeenCalled();
     });
   });
 });
