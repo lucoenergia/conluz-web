@@ -7,6 +7,7 @@ import { CIL_FORMAT_MESSAGE, CIL_IN_USE_MESSAGE } from "./plantCil";
 import { SURPLUS_CLAIM_CIL_REQUIRED_MESSAGE, SURPLUS_CLAIM_MONTH_NOT_CLOSED_MESSAGE } from "./surplusClaim";
 import { incompleteText, labelsForMissingFields, missingFieldNamesFrom } from "../utils/integrationStatus";
 import { CONTACT_CHANNEL_MESSAGES } from "../utils/contactChannelRules";
+import { formatLocalDate } from "../utils/formatCalendarDate";
 
 /**
  * code -> Spanish message template. Templates may reference `{paramName}`
@@ -139,6 +140,63 @@ const FIELD_TOO_LONG: ApiErrorTemplate = (params) => {
   return `${subject} puede tener como máximo ${maxLength} caracteres. Ahora tiene ${length}.`;
 };
 
+/**
+ * A file larger than the server takes (lucoenergia/conluz#643; #463), which
+ * states its limit in bytes, `params.maxFileSizeBytes`. Said in MB of 1024 KB,
+ * as the server counts them. Anything else, or no params, gives a sentence
+ * without a limit, never a wrong one.
+ */
+const MEGABYTES = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
+const REQUEST_PAYLOAD_TOO_LARGE: ApiErrorTemplate = (params) => {
+  const bytes = positiveCount((params as Record<string, unknown> | undefined)?.maxFileSizeBytes);
+  if (bytes === undefined) return "El fichero es demasiado grande.";
+  return `El fichero es demasiado grande: puede ocupar como máximo ${MEGABYTES.format(bytes / (1024 * 1024))} MB.`;
+};
+
+// An hourly curve file refused row by row or day by day (lucoenergia/conluz#643;
+// #463). The overlay prefixes each with its line, so none says it. Function
+// templates where the code carries params, so an absent one degrades to a
+// sentence without it rather than a literal placeholder.
+const HOURLY_CURVE_COLUMNS: Readonly<Record<string, string>> = {
+  AE_KWH: "consumo de la red (AE_kWh)",
+  AS_KWH: "excedentes (AS_KWh)",
+  AE_AUTOCONS_KWH: "autoconsumo (AE_AUTOCONS_kWh)",
+};
+const NON_NEGATIVE_DECIMAL = "tiene que ser un número igual o mayor que cero, con coma decimal";
+
+/** `params.date`, a local date, in the long form; undefined when absent or unreadable. */
+function dayParam(params: Record<string, string> | undefined): string | undefined {
+  const day = formatLocalDate(params?.date);
+  return day === "-" ? undefined : day;
+}
+
+const HOURLY_CURVE_VALUE_INVALID: ApiErrorTemplate = (params) => {
+  const column = params?.column;
+  const label = column ? (HOURLY_CURVE_COLUMNS[column.toUpperCase()] ?? column) : undefined;
+  const value = params?.value;
+  if (value && label) return `«${value}» no es un valor válido de ${label}: ${NON_NEGATIVE_DECIMAL}.`;
+  if (label) return `El valor de ${label} no es válido: ${NON_NEGATIVE_DECIMAL}.`;
+  if (value) return `«${value}» no es un valor válido: ${NON_NEGATIVE_DECIMAL}.`;
+  return `Hay un valor que no es válido: ${NON_NEGATIVE_DECIMAL}.`;
+};
+
+const HOURLY_CURVE_DAY_HOURS_INVALID: ApiErrorTemplate = (params) => {
+  const raw = params as Record<string, unknown> | undefined;
+  const day = dayParam(params);
+  const expected = positiveCount(raw?.expected);
+  const found = positiveCount(raw?.found);
+  if (!day || expected === undefined || found === undefined)
+    return "Un día no tiene exactamente una fila por cada una de sus horas.";
+  return `El día ${day} tiene que tener una fila por cada una de sus ${expected} horas, y tiene ${found}.`;
+};
+
+const HOURLY_CURVE_DAY_NOT_ENDED: ApiErrorTemplate = (params) => {
+  const day = dayParam(params);
+  return day
+    ? `El día ${day} aún no ha terminado: solo puedes subir días pasados.`
+    : "Un día aún no ha terminado: solo puedes subir días pasados.";
+};
+
 const API_ERROR_TEMPLATES: Partial<Record<Exclude<RestErrorDetailCode, null>, ApiErrorTemplate>> = {
   SHARING_AGREEMENT_NOT_DRAFT: "Este acuerdo ya no está en borrador, así que esta acción no está disponible.",
   SHARING_AGREEMENT_HAS_NO_COEFFICIENTS:
@@ -216,6 +274,35 @@ const API_ERROR_TEMPLATES: Partial<Record<Exclude<RestErrorDetailCode, null>, Ap
   // other caller, the CIL refusal in the page's own words.
   SURPLUS_CLAIM_MONTH_NOT_CLOSED: SURPLUS_CLAIM_MONTH_NOT_CLOSED_MESSAGE,
   SURPLUS_CLAIM_CIL_REQUIRED: SURPLUS_CLAIM_CIL_REQUIRED_MESSAGE,
+
+  // A supply's hourly curve upload (lucoenergia/conluz#643; #463). The whole
+  // file: its format, its emptiness, a store that failed part way.
+  HOURLY_CURVE_FILE_EMPTY: "El fichero no tiene ninguna hora: está vacío o solo tiene la cabecera.",
+  HOURLY_CURVE_FILE_HEADER_INVALID:
+    "Solo se admiten ficheros horarios descargados de e-distribución. Descárgalo desde «Datos horarios» con «Todas las magnitudes de energía».",
+  HOURLY_CURVE_WRITE_FAILED:
+    "No se ha podido guardar el fichero completo. Vuelve a subir el mismo fichero: hacerlo de nuevo es seguro.",
+  // One row or day each, never naming the CUPS.
+  HOURLY_CURVE_FILE_ROW_MALFORMED: "La fila no tiene las 7 columnas de la cabecera.",
+  HOURLY_CURVE_FILE_CUPS_MISMATCH: "El CUPS no es el de este punto de suministro.",
+  HOURLY_CURVE_FILE_DATE_INVALID: (params) =>
+    params?.value
+      ? `«${params.value}» no es una fecha con el formato dd/mm/aaaa.`
+      : "La fecha no tiene el formato dd/mm/aaaa.",
+  HOURLY_CURVE_FILE_HOUR_INVALID: (params) =>
+    params?.value
+      ? `«${params.value}» no es una hora válida: tiene que ser un número entero desde 1.`
+      : "La hora no es válida: tiene que ser un número entero desde 1.",
+  HOURLY_CURVE_FILE_VALUE_INVALID: HOURLY_CURVE_VALUE_INVALID,
+  HOURLY_CURVE_FILE_OBTAIN_METHOD_INVALID: (params) =>
+    params?.value
+      ? `«${params.value}» tiene que ser R (real) o E (estimada).`
+      : "El tipo de lectura tiene que ser R (real) o E (estimada).",
+  HOURLY_CURVE_FILE_DAY_HOURS_INVALID: HOURLY_CURVE_DAY_HOURS_INVALID,
+  HOURLY_CURVE_FILE_DAY_NOT_ENDED: HOURLY_CURVE_DAY_NOT_ENDED,
+
+  // Any file upload larger than the server takes (UI-ERR-008).
+  REQUEST_PAYLOAD_TOO_LARGE,
 
   // Deleting a supply that a plant or a sharing agreement still references
   // (lucoenergia/conluz#412; #290). Disabling is what stops using it.
