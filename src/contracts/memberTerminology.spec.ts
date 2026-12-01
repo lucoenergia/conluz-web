@@ -82,6 +82,7 @@ const ALLOW_LIST: AllowListEntry[] = [
 
   { file: ".design-sync/previews/PlatformKpiCard.tsx", line: '<PlatformKpiCard label="Usuarios" value="326" sublabel="personas distintas" />', reason: DISTINCT_USERS },
   { file: "src/components/PlatformKpiCard/PlatformKpiCard.spec.tsx", line: 'render(<PlatformKpiCard label="Usuarios" value="326" sublabel="personas distintas" />);', reason: DISTINCT_USERS },
+  { file: "src/components/PlatformKpiCard/PlatformKpiCard.stories.tsx", line: '<PlatformKpiCard label="Usuarios" value="326" sublabel="personas distintas" />', reason: DISTINCT_USERS },
 ];
 
 function scannedFiles(dir: string): string[] {
