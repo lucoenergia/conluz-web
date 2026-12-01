@@ -1,5 +1,5 @@
 import type { SupplyResponse } from "../../api/models";
-import { buildSupply } from "../../test/fixtures";
+import { buildMemberRecord, buildSupply } from "../../test/fixtures";
 import { BENIMACLET_COMMUNITY, TORRENT_COMMUNITY } from "./communities";
 
 /**
@@ -60,4 +60,48 @@ export const TORRENT_ASSOCIATION_SUPPLY: SupplyResponse = buildSupply({
   name: "Local de la asociación",
   address: "Plaza Mayor 2, 46900 Torrent, Valencia",
   community: TORRENT,
+});
+
+/** The supply Polideportivo Municipal's production is measured at. */
+export const SPORTS_CENTRE_ROOF_SUPPLY: SupplyResponse = buildSupply({
+  id: "s-torrent-4",
+  code: "ES0000460110000076RT0F",
+  name: "Cubierta del polideportivo",
+  address: "Avenida del Deporte 3, 46900 Torrent, Valencia",
+  community: TORRENT,
+  plant: { id: "p-torrent-1", name: "Polideportivo Municipal" },
+});
+
+export const MUNICIPAL_SCHOOL_SUPPLY: SupplyResponse = buildSupply({
+  id: "s-torrent-5",
+  code: "ES0000460110000084RP0F",
+  name: "Escuela municipal",
+  address: "Carrer de l'Escola 1, 46900 Torrent, Valencia",
+  community: TORRENT,
+});
+
+export const NEIGHBOURHOOD_BAKERY_SUPPLY: SupplyResponse = buildSupply({
+  id: "s-torrent-6",
+  code: "ES0000460110000092RQ0F",
+  name: "Panadería del barrio",
+  address: "Carrer de Sant Valerià 10, 46900 Torrent, Valencia",
+  community: TORRENT,
+});
+
+/** A supply its owner never named: lists fall back to its CUPS. */
+export const UNNAMED_SUPPLY: SupplyResponse = buildSupply({
+  id: "s-torrent-7",
+  code: "ES0000460110000100WR0F",
+  address: "Carrer del Pare Méndez 21, 46900 Torrent, Valencia",
+  community: TORRENT,
+});
+
+/** Another member's supply, as a community admin opens it. */
+export const ANDRES_HOME_SUPPLY: SupplyResponse = buildSupply({
+  id: "s-torrent-8",
+  code: "ES0000460110000118WL0F",
+  name: "Casa de Andrés",
+  address: "Carrer de Ramón y Cajal 5, 46900 Torrent, Valencia",
+  community: TORRENT,
+  ownerRecord: buildMemberRecord({ fullName: "Andrés Navarro Pons", memberNumber: 1, contactEmail: null }),
 });
