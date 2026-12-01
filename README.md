@@ -141,6 +141,8 @@ npm run lint         # Run ESLint
 npm test            # Run tests
 npm run generate-client  # Regenerate API client from OpenAPI spec
 npm run sync-api     # Download api-docs.json from conluz and regenerate the client
+npm run storybook    # Start Storybook, the component catalogue, on port 6006
+npm run build-storybook  # Build Storybook as static files into storybook-static/
 ```
 
 The root `Makefile` wraps these scripts and the test commands; `make help` lists its targets.
@@ -295,6 +297,36 @@ npm run build
 # Preview production build
 npm run preview
 ```
+
+## 📚 Storybook
+
+Storybook is the catalogue of the app's presentational components: every state of each one,
+rendered with the app's theme, Inter and the Spanish locale.
+
+```bash
+npm run storybook        # Browse it at http://localhost:6006, with hot reload
+npm run build-storybook  # Build it as static files into storybook-static/ (gitignored)
+```
+
+CI builds it on every pull request, so a story that no longer builds against its component fails
+the check.
+
+- **Stories** sit next to their component, as `<Component>.stories.tsx` (CSF 3). The title is
+  `<Group>/<Component>`, with the component's group in the design system (`Layout`, `Forms`,
+  `Dialogs`…). The app never imports a story, so the production build never contains one.
+- **Fixtures** live in `src/design-system/fixtures/`: fictional data typed against the generated
+  models in `src/api/models` and built with the builders in `src/test/fixtures.ts`. A CUPS there
+  uses the distributor code `0000`, which no distributor holds. Stories take API-shaped props from
+  these fixtures; they never inline an API object or cast one.
+- **Story helpers** shared by several stories live in `src/design-system/storyHelpers.tsx`. A
+  story with state renders a component that holds it (`Stateful`), never a hook inside `render`.
+- **The `design-sync` tag.** A story tagged `design-sync` (`tags: ["design-sync"]` on the story)
+  feeds the [Claude Design](#-design-system-claude-design) design system, and is bound by
+  [ADR 0007](docs/decisions/adrs/0007-source-component-previews-from-storybook-stories-and-feed-claude-design-through-thin-adapters.md) (Decision 5 and its amendment): no `parameters`, `argTypes`,
+  `globals`, `loaders`, `play`, `beforeEach`, `beforeAll` or `mount`, and no runtime values from
+  `storybook/*` or `@storybook/*`. It renders its state on mount, with no timer, and takes its
+  icons from `Icons` in `src/design-system/primitives.ts`. An untagged story may use any Storybook
+  feature, interaction tests included; nothing but Storybook reads it.
 
 ## 🎨 Design System (Claude Design)
 
