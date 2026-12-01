@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Avatar, Box, Divider, IconButton, ListItemIcon, ListItemText, MenuItem, Typography } from "@mui/material";
-import LockResetIcon from "@mui/icons-material/LockReset";
-import LogoutIcon from "@mui/icons-material/Logout";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import { Icons } from "../../design-system/primitives";
 import { LUCIA_USER } from "../../design-system/fixtures/members";
 import { colors } from "../../theme/tokens";
 import { MenuTemplate } from "./MenuTemplate";
@@ -39,20 +37,20 @@ const ProfileMenu = () => {
         <Box sx={{ py: 1 }}>
           <MenuItem>
             <ListItemIcon>
-              <PersonOutlineIcon fontSize="small" />
+              <Icons.PersonOutline fontSize="small" />
             </ListItemIcon>
             <ListItemText>Mi perfil</ListItemText>
           </MenuItem>
           <MenuItem>
             <ListItemIcon>
-              <LockResetIcon fontSize="small" />
+              <Icons.LockReset fontSize="small" />
             </ListItemIcon>
             <ListItemText>Cambiar contraseña</ListItemText>
           </MenuItem>
           <Divider sx={{ my: 1 }} />
           <MenuItem sx={{ color: "error.main" }}>
             <ListItemIcon sx={{ color: "error.main" }}>
-              <LogoutIcon fontSize="small" />
+              <Icons.Logout fontSize="small" />
             </ListItemIcon>
             <ListItemText>Cerrar sesión</ListItemText>
           </MenuItem>

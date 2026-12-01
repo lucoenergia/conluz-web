@@ -1,6 +1,6 @@
-import type { MemberResponse, UserResponse } from "../../api/models";
-import { buildMember, buildUser } from "../../test/fixtures";
-import { BENIMACLET_COMMUNITY } from "./communities";
+import type { MemberResponse, MembershipResponse, UserResponse } from "../../api/models";
+import { buildMember, buildMembership, buildUser } from "../../test/fixtures";
+import { BENIMACLET_COMMUNITY, TORRENT_COMMUNITY } from "./communities";
 
 /** Fictional members of Comunidad Energética Benimaclet, and the users the stories show. */
 
@@ -86,3 +86,52 @@ export const LUCIA_USER: UserResponse = buildUser({
   fullName: "Lucía Ferrer",
   email: "lucia.ferrer@example.org",
 });
+
+/**
+ * Members of Comunidad Energética de Torrent that a supply's owner can be
+ * chosen from: natural persons, a company and a local entity.
+ */
+export const ANDRES_MEMBERSHIP: MembershipResponse = buildMembership({
+  id: "ms-torrent-1",
+  user: { id: "u-andres" },
+  communityId: TORRENT_COMMUNITY.id,
+  personalId: "12345678Z",
+  fullName: "Andrés Navarro Pons",
+  memberNumber: 1,
+});
+
+export const LUCIA_MARTI_MEMBERSHIP: MembershipResponse = buildMembership({
+  id: "ms-torrent-2",
+  user: { id: "u-lucia-marti" },
+  communityId: TORRENT_COMMUNITY.id,
+  personalId: "23456789D",
+  fullName: "Lucía Ferrer Martí",
+  memberNumber: 2,
+});
+
+export const SOLER_BAKERY_MEMBERSHIP: MembershipResponse = buildMembership({
+  id: "ms-torrent-3",
+  user: { id: "u-soler-bakery" },
+  communityId: TORRENT_COMMUNITY.id,
+  personalId: "B98765432",
+  fullName: "Panadería Hermanos Soler, S.L.",
+  memberNumber: 3,
+});
+
+/** A local entity. Its tax ID uses municipality code 999, which no municipality holds. */
+export const ALCASSER_COUNCIL_MEMBERSHIP: MembershipResponse = buildMembership({
+  id: "ms-torrent-4",
+  user: { id: "u-alcasser-council" },
+  communityId: TORRENT_COMMUNITY.id,
+  personalId: "P4699900I",
+  fullName: "Ayuntamiento de Alcàsser",
+  memberNumber: 4,
+});
+
+/** Who a supply's owner can be changed to, in roster order. */
+export const OWNER_ROSTER: MembershipResponse[] = [
+  ANDRES_MEMBERSHIP,
+  LUCIA_MARTI_MEMBERSHIP,
+  SOLER_BAKERY_MEMBERSHIP,
+  ALCASSER_COUNCIL_MEMBERSHIP,
+];

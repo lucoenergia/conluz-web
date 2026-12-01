@@ -1,4 +1,4 @@
-# Runs lint, type-check and unit tests on every push and PR.
+# Runs lint, type-check and unit tests, and builds Storybook, on every push and PR.
 #
 # Images are NOT published from here: a push to `main` goes through
 # version-update.yml -> build-and-push-image.yml, which publishes a versioned
@@ -51,6 +51,33 @@ jobs:
       - run: npm run lint
       - run: npx tsc -b
       - run: npm test
+
+  # Builds the component catalogue, so a story that no longer renders against
+  # its component fails the PR. The stories are type-checked by `npx tsc -b` in
+  # the test job (tsconfig.app.json includes all of src/); this job only builds.
+  storybook:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      # Same Safe Chain setup as the test job (#307).
+      # If Aikido's malware list cannot be fetched, installs fail (HTTP 500 from the proxy): re-run the job. The minimum-age check fails open when its list is unavailable.
+      - name: Install Safe Chain
+        run: |
+          curl -fsSL https://github.com/AikidoSec/safe-chain/releases/download/1.5.26/install-safe-chain.sh -o /tmp/install-safe-chain.sh
+          echo "9e4af7107f06d9c0d758cb08fb36804c2af88e24972f3a9d3f8c2bd0ca002adf  /tmp/install-safe-chain.sh" | sha256sum -c -
+          sh /tmp/install-safe-chain.sh --ci
+          rm /tmp/install-safe-chain.sh
+      # The installer only warns when its setup fails; this step fails the job
+      # instead, so npm never runs unprotected.
+      - name: Verify Safe Chain
+        run: npm safe-chain-verify
+      - run: npm ci
+      - run: git diff --exit-code package-lock.json
+      - run: npm run build-storybook
 
   build:
     needs: test
