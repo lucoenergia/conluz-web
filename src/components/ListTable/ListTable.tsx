@@ -17,6 +17,7 @@ import { visuallyHidden } from "@mui/utils";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import { colors } from "../../theme/tokens";
 import type { RowActions } from "./RowActions";
+import { ListTableHeaderText } from "./ListTableHeaderText";
 
 export interface ListTableColumn<T> {
   key: string;
@@ -80,13 +81,6 @@ export interface ListTableSelection<T> {
   header: ReactNode;
   render: (row: T) => ReactNode;
 }
-
-/** Header text in the list-table style, for headers that wrap it (e.g. in a sort label). */
-export const ListTableHeaderText = ({ children }: { children: ReactNode }) => (
-  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: "secondary.main" }}>
-    {children}
-  </Typography>
-);
 
 /** Room for the kebab button and the cell's padding. */
 const ACTIONS_COLUMN_WIDTH = "72px";

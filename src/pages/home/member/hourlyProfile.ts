@@ -8,7 +8,7 @@ import {
 } from "../../../utils/formatEnergyFigures";
 import { colors } from "../../../theme/tokens";
 import { ENERGY_COLORS } from "../../../components/EnergyFigures/energyColors";
-import type { RowSlot } from "../../../components/evolution/EvolutionRows";
+import type { RowSlot } from "../../../components/evolution/EnergyEvolutionRows";
 import type { SlotDetail } from "../../../components/evolution/evolutionChartOptions";
 import { scaleEnd, type SegmentDefinition } from "../../../components/evolution/evolutionSeries";
 import type { StateMarkKind } from "../../../components/evolution/StateMark";

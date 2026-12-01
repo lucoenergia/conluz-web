@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "@mui/material";
 import { MURTA_FLAT_SUPPLY } from "../../design-system/fixtures/coefficients";
-import { CoefficientDialogErrorPanel } from "./coefficientLifecycleDialogHelpers";
+import { CoefficientDialogErrorPanel } from "./CoefficientDialogErrorPanel";
 
 const meta = {
   title: "Dialogs/CoefficientDialogErrorPanel",

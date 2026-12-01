@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Icons } from "../../design-system/icons";
-import { DetailSummary, SummaryRow } from "./DetailSummary";
+import { DetailSummary } from "./DetailSummary";
+import { SummaryRow } from "./SummaryRow";
 
 const meta = {
   title: "Supplies and plants/SummaryRow",

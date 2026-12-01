@@ -23,7 +23,8 @@ import {
 } from "./monthlySeries";
 import { ENERGY_COLORS, SAVINGS_COLOR, swatch } from "../../../components/EnergyFigures/energyColors";
 import { SeriesLegend } from "../../../components/evolution/SeriesLegend";
-import { EnergyEvolutionRows, SavingsEvolutionRows } from "../../../components/evolution/EvolutionRows";
+import { EnergyEvolutionRows } from "../../../components/evolution/EnergyEvolutionRows";
+import { SavingsEvolutionRows } from "../../../components/evolution/SavingsEvolutionRows";
 import { formatKilowattHourAmount } from "../../../utils/formatEnergyFigures";
 import { TwelveMonthChart } from "./TwelveMonthChart";
 import { useMemberEnergyMetrics, type ReferencePeriod } from "./useMemberEnergyMetrics";

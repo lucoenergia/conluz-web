@@ -3,7 +3,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { Table, TableBody } from "@mui/material";
-import { SharingAgreementCoefficientCard, SharingAgreementCoefficientTableRow } from "./SharingAgreementCoefficientRow";
+import { SharingAgreementCoefficientCard } from "./SharingAgreementCoefficientCard";
+import { SharingAgreementCoefficientTableRow } from "./SharingAgreementCoefficientTableRow";
 import {
   SharingAgreementPartitionCoefficientResponseApplicationState,
   SharingAgreementPartitionCoefficientResponseEndState,
