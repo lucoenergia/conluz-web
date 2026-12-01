@@ -8,7 +8,7 @@
 | **Roles** | Whoever each list's own page admits; see `members.md`, `community-admins.md`, `platform-admins.md`, `supplies.md`, `plants.md` |
 | **Domain rules** | n/a |
 | **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `ListPagination` |
-| **Last reviewed against code** | #406 |
+| **Last reviewed against code** | #465 |
 
 <!-- Domain rules are cited by ID; the prefix registry in lucoenergia/conluz → docs/specs/README.md maps each prefix to its file. -->
 
@@ -67,6 +67,27 @@ shared record list components; each list's own rules stay in its screen's spec d
 - **Implements:** n/a
 - **Source:** #347
 
+### UI-LST-006 — A list shows its rows in a defined default order
+
+- **Status:** Active
+- **Rule:**
+  - A records list MUST show its rows in a defined default order, applied after search and filters
+    and before pagination:
+    - members by full name, then DNI/NIE/NIF;
+    - supply points by displayed title (UI-SUP-010), then CUPS;
+    - plants by name, then CAU;
+    - communities by name, then CIF;
+    - community admins by full name, then DNI/NIE/NIF;
+    - platform admins by full name, then email.
+  - Text MUST be compared with Spanish collation, case- and accent-insensitive. On a tie-break key,
+    an empty value MUST sort last. The record id MUST break any remaining tie.
+  - All lists MUST use one shared comparator.
+- **Rationale:** The contract defines no order for these responses, so rows appeared in whatever
+  order the backend returned and records could move between pages. A defined order lets an admin
+  find a record by scanning, the way a Spanish reader looks a name up.
+- **Implements:** n/a
+- **Source:** #465
+
 ## States
 
 | State | Rendered | Actions available |
@@ -80,4 +101,5 @@ shared record list components; each list's own rules stay in its screen's spec d
 
 ## Accepted exceptions
 
-None.
+- The sharing agreements list is exempt from UI-LST-006: it keeps the API's order, newest first
+  (UI-AGR-015).
