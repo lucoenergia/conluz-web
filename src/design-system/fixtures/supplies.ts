@@ -1,6 +1,6 @@
 import type { SupplyResponse } from "../../api/models";
 import { buildSupply } from "../../test/fixtures";
-import { BENIMACLET_COMMUNITY } from "./communities";
+import { BENIMACLET_COMMUNITY, TORRENT_COMMUNITY } from "./communities";
 
 /**
  * Fictional supply points. The CUPS use distributor code 0000, which no
@@ -9,6 +9,7 @@ import { BENIMACLET_COMMUNITY } from "./communities";
  */
 
 const BENIMACLET = { id: BENIMACLET_COMMUNITY.id, name: BENIMACLET_COMMUNITY.name };
+const TORRENT = { id: TORRENT_COMMUNITY.id, name: TORRENT_COMMUNITY.name };
 
 export const HOME_SUPPLY: SupplyResponse = buildSupply({
   id: "s-1",
@@ -34,4 +35,29 @@ export const OLD_WAREHOUSE_SUPPLY: SupplyResponse = buildSupply({
   address: "Camí de Vera 9, 46022 València",
   community: BENIMACLET,
   enabled: false,
+});
+
+/** Lucía's home in Comunidad Energética de Torrent, as the detail header and the accordions show it. */
+export const TORRENT_HOME_SUPPLY: SupplyResponse = buildSupply({
+  id: "s-torrent-1",
+  code: "ES0000460110000043EJ0F",
+  name: "Casa de Lucía",
+  address: "Calle del Sol 14, 46900 Torrent, Valencia",
+  community: TORRENT,
+});
+
+export const TORRENT_BAKERY_SUPPLY: SupplyResponse = buildSupply({
+  id: "s-torrent-2",
+  code: "ES0000460110000051EK0F",
+  name: "Panadería Martínez",
+  address: "Carrer de Sant Valerià 8, 46900 Torrent, Valencia",
+  community: TORRENT,
+});
+
+export const TORRENT_ASSOCIATION_SUPPLY: SupplyResponse = buildSupply({
+  id: "s-torrent-3",
+  code: "ES0000460110000068TS0F",
+  name: "Local de la asociación",
+  address: "Plaza Mayor 2, 46900 Torrent, Valencia",
+  community: TORRENT,
 });
