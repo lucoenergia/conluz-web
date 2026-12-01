@@ -1,0 +1,8 @@
+{
+  "MenuTemplate": {
+    "ProfileMenuOpen": {
+      "mountDelayMs": 300,
+      "reason": "Opened at once, the capture anchors the menu about 120 px below its trigger."
+    }
+  }
+}
