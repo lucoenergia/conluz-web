@@ -1,5 +1,5 @@
 import type { Preview } from "@storybook/react-vite";
-import { ConluzProvider } from "../.design-sync/pkg/ConluzProvider";
+import { ConluzProvider } from "../src/design-system/ConluzProvider";
 
 const preview: Preview = {
   // The same provider the design-system sync renders every component in: the

@@ -1,8 +1,8 @@
 // Entry for the claude.ai/design sync: the presentational components of
 // conluz-web that render with only the theme and a router. Components that
 // fetch, mutate, or read auth/community context are left out on purpose.
-export { ConluzProvider } from "./ConluzProvider";
-export { Mui, Icons } from "./primitives";
+export { ConluzProvider } from "../../src/design-system/ConluzProvider";
+export { Mui, Icons } from "../../src/design-system/primitives";
 export { theme } from "../../src/theme";
 export { colors, alphas, shadows, radii, fontSizes, fontFamilies, motion, interactiveTransition } from "../../src/theme/tokens";
 export { sxStyles } from "../../src/theme/sx";
