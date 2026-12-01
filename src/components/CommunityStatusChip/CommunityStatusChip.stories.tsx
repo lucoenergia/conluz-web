@@ -10,13 +10,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Activa: Story = { args: { status: "Activa" } };
+export const Activa: Story = { tags: ["design-sync"], args: { status: "Activa" } };
 
-export const SinAdmin: Story = { args: { status: "Sin admin" } };
+export const SinAdmin: Story = { tags: ["design-sync"], args: { status: "Sin admin" } };
 
-export const SinUsuarios: Story = { args: { status: "Sin usuarios" } };
+export const SinUsuarios: Story = { tags: ["design-sync"], args: { status: "Sin usuarios" } };
 
-export const Deshabilitada: Story = { args: { status: "Deshabilitada" } };
+export const Deshabilitada: Story = { tags: ["design-sync"], args: { status: "Deshabilitada" } };
 
 const COMMUNITIES: readonly (readonly [string, CommunityStatus])[] = [
   ["Comunidad Energética de Torrent", "Activa"],
@@ -26,6 +26,7 @@ const COMMUNITIES: readonly (readonly [string, CommunityStatus])[] = [
 ];
 
 export const AllStatuses: Story = {
+  tags: ["design-sync"],
   args: { status: "Activa" },
   render: () => (
     <Stack spacing={1.5}>

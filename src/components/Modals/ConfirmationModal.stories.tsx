@@ -26,8 +26,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Open: Story = {};
+export const Open: Story = { tags: ["design-sync"] };
 
 export const Pending: Story = {
+  tags: ["design-sync"],
   args: { confirmDisabled: true, confirmPending: true, inFlight: true },
 };

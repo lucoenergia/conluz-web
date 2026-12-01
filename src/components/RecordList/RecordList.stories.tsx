@@ -45,9 +45,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Members: Story = {};
+export const Members: Story = { tags: ["design-sync"] };
 
 export const WithBadge: Story = {
+  tags: ["design-sync"],
   args: {
     label: "Usuarios de la plataforma",
     items: [
@@ -60,6 +61,7 @@ export const WithBadge: Story = {
 };
 
 export const WithLines: Story = {
+  tags: ["design-sync"],
   args: {
     rowActions: { ...rowActions, has: (item) => item.id === "m-4" },
     items: [
@@ -84,10 +86,12 @@ export const WithLines: Story = {
 };
 
 export const Loading: Story = {
+  tags: ["design-sync"],
   args: { items: [], isLoading: true, rowActions: undefined },
 };
 
 export const WithSelection: Story = {
+  tags: ["design-sync"],
   args: {
     items: MEMBERS.map((item, index) => ({
       ...item,
@@ -98,6 +102,7 @@ export const WithSelection: Story = {
 };
 
 export const WithLinks: Story = {
+  tags: ["design-sync"],
   args: {
     label: "Puntos de suministro",
     chevron: true,

@@ -62,6 +62,7 @@ const ProfileMenu = () => {
 };
 
 export const ProfileMenuOpen: Story = {
+  tags: ["design-sync"],
   args: { anchorElement: null, onClose: () => {}, children: null },
   render: () => <ProfileMenu />,
 };

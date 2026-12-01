@@ -43,6 +43,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const DayByDay: Story = {
+  tags: ["design-sync"],
   args: {
     view: toConsumptionSeriesView(september.period, { kind: "membershipDaily", buckets: septemberDays() }),
     look: CONSUMPTION_LOOK,
