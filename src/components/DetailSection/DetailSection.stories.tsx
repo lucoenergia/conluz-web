@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box, Skeleton, Typography } from "@mui/material";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import { colors } from "../../theme/tokens";
 import { ENERGY_COLORS } from "../EnergyFigures/energyColors";
 import { LegendEntry } from "../EnergyFigures/LegendEntry";

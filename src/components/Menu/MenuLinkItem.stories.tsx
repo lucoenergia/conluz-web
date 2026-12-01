@@ -1,6 +1,6 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { ListItemIcon, ListItemText, Paper } from "@mui/material";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import { MenuLinkItem } from "./MenuLinkItem";
 
 /** The menu's paper, as the profile menu and the side menu hold their links. */

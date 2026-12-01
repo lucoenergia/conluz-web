@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Avatar } from "@mui/material";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import type { MemberResponse } from "../../api/models";
 import { CARMEN_MEMBER, JOAN_MEMBER, LUCIA_MEMBER } from "../../design-system/fixtures/members";
 import { fontSizes } from "../../theme/tokens";

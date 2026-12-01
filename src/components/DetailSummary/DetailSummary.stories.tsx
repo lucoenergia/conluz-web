@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import { DetailSummary, SummaryRow } from "./DetailSummary";
 
 const meta = {

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box, Button, IconButton } from "@mui/material";
 import { TORRENT_HOME_SUPPLY } from "../../design-system/fixtures/supplies";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import { Stateful } from "../../design-system/storyHelpers";
 import { RowActionsMenu } from "../ListTable/RowActionsMenu";
 import { CoefficientActionsMenuItems, type CoefficientActionsMenuItemsProps } from "./CoefficientActionsMenu";

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Avatar, Box, Divider, IconButton, ListItemIcon, ListItemText, MenuItem, Typography } from "@mui/material";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import { LUCIA_USER } from "../../design-system/fixtures/members";
 import { colors } from "../../theme/tokens";
 import { MenuTemplate } from "./MenuTemplate";

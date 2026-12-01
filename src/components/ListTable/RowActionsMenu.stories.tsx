@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box, Divider, IconButton, ListItemIcon, ListItemText, MenuItem } from "@mui/material";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import { Stateful } from "../../design-system/storyHelpers";
 import { RowActionsMenu } from "./RowActionsMenu";
 
