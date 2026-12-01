@@ -405,7 +405,8 @@ const CHART_IMPORT_RESTRICTION = {
 // Modules allowed to import ApexCharts. src/contracts/chartImports.spec.ts
 // fails on an entry that no longer imports it.
 const CHART_MODULE_ALLOWLIST = [
-  "src/components/evolution/EvolutionCharts.tsx", // mounted only from sm up: Evolution renders rows below it
+  "src/components/evolution/EnergyEvolutionChart.tsx", // mounted only from sm up: Evolution renders rows below it
+  "src/components/evolution/SavingsEvolutionChart.tsx", // mounted only from sm up: Evolution renders rows below it
   "src/pages/home/member/TwelveMonthChart.tsx", // mounted only from sm up: TwelveMonthSeries renders rows below it
   "src/pages/home/member/BestHoursChart.tsx", // mounted only from sm up: BestHours renders rows below it
   "src/pages/production/plantDetail/InverterTodayChart.tsx", // not a bar chart: an area chart

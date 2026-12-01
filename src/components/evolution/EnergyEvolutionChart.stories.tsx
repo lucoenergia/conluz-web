@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { MembershipDailyConsumptionBucketResponse } from "../../api/models";
 import { LATEST, resolvePeriod } from "../period/historicalPeriod";
 import { CONSUMPTION_LOOK, toConsumptionSeriesView } from "./consumptionSeries";
-import { EnergyEvolutionChart } from "./EvolutionCharts";
+import { EnergyEvolutionChart } from "./EnergyEvolutionChart";
 
 /** September 2026 for "Todos mis puntos", shaped like GET …/memberships/{userId}/consumption/daily: three supplies, day 14 with no record, day 22 from one supply only. */
 function septemberDays(): MembershipDailyConsumptionBucketResponse[] {

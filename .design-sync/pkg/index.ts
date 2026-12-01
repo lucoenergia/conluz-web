@@ -49,7 +49,8 @@ export { PeriodUsageCard } from "../../src/components/EnergyFigures/PeriodUsageC
 export { Swatch } from "../../src/components/EnergyFigures/Swatch";
 export { ChartScrollArea } from "../../src/components/evolution/ChartScrollArea";
 export { Evolution } from "../../src/components/evolution/Evolution";
-export { EnergyEvolutionChart, SavingsEvolutionChart } from "../../src/components/evolution/EvolutionCharts";
+export { EnergyEvolutionChart } from "../../src/components/evolution/EnergyEvolutionChart";
+export { SavingsEvolutionChart } from "../../src/components/evolution/SavingsEvolutionChart";
 export { EnergyEvolutionRows, SavingsEvolutionRows } from "../../src/components/evolution/EvolutionRows";
 export { PairedTerm } from "../../src/components/evolution/PairedTerm";
 export { SeriesLegend } from "../../src/components/evolution/SeriesLegend";
