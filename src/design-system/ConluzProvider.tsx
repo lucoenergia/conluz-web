@@ -6,8 +6,8 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import "dayjs/locale/es";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { CommunityProvider } from "../../src/context/community.context";
-import { theme } from "../../src/theme";
+import { CommunityProvider } from "../context/community.context";
+import { theme } from "../theme";
 
 // The globals from src/main.tsx that the components rely on: the Inter body
 // face, the cascade layer order MUI's enableCssLayer expects, and the motion

@@ -4,6 +4,7 @@ import { Avatar, Box, Divider, IconButton, ListItemIcon, ListItemText, MenuItem,
 import LockResetIcon from "@mui/icons-material/LockReset";
 import LogoutIcon from "@mui/icons-material/Logout";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import { LUCIA_USER } from "../../design-system/fixtures/members";
 import { colors } from "../../theme/tokens";
 import { MenuTemplate } from "./MenuTemplate";
 
@@ -23,15 +24,15 @@ const ProfileMenu = () => {
   return (
     <Box sx={{ display: "flex", justifyContent: "flex-end", alignItems: "flex-start", pr: 4, pt: 2, minHeight: 300 }}>
       <IconButton ref={setTrigger} aria-label="Abrir menú de usuario" onClick={(event) => setAnchor(event.currentTarget)}>
-        <Avatar sx={{ width: 36, height: 36, bgcolor: "primary.main" }}>L</Avatar>
+        <Avatar sx={{ width: 36, height: 36, bgcolor: "primary.main" }}>{LUCIA_USER.fullName.charAt(0)}</Avatar>
       </IconButton>
       <MenuTemplate anchorElement={anchor} onClose={() => setAnchor(null)}>
         <Box sx={{ px: 2.5, py: 2, bgcolor: colors.background.surface }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-            Lucía Ferrer
+            {LUCIA_USER.fullName}
           </Typography>
           <Typography variant="caption" sx={{ color: colors.text.subtle }}>
-            lucia.ferrer@example.org
+            {LUCIA_USER.email}
           </Typography>
         </Box>
         <Divider />
@@ -62,6 +63,7 @@ const ProfileMenu = () => {
 };
 
 export const ProfileMenuOpen: Story = {
+  tags: ["design-sync"],
   args: { anchorElement: null, onClose: () => {}, children: null },
   render: () => <ProfileMenu />,
 };

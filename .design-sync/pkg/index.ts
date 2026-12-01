@@ -1,8 +1,8 @@
 // Entry for the claude.ai/design sync: the presentational components of
 // conluz-web that render with only the theme and a router. Components that
 // fetch, mutate, or read auth/community context are left out on purpose.
-export { ConluzProvider } from "./ConluzProvider";
-export { Mui, Icons } from "./primitives";
+export { ConluzProvider } from "../../src/design-system/ConluzProvider";
+export { Mui, Icons } from "../../src/design-system/primitives";
 export { theme } from "../../src/theme";
 export { colors, alphas, shadows, radii, fontSizes, fontFamilies, motion, interactiveTransition } from "../../src/theme/tokens";
 export { sxStyles } from "../../src/theme/sx";
@@ -49,7 +49,8 @@ export { PeriodUsageCard } from "../../src/components/EnergyFigures/PeriodUsageC
 export { Swatch } from "../../src/components/EnergyFigures/Swatch";
 export { ChartScrollArea } from "../../src/components/evolution/ChartScrollArea";
 export { Evolution } from "../../src/components/evolution/Evolution";
-export { EnergyEvolutionChart, SavingsEvolutionChart } from "../../src/components/evolution/EvolutionCharts";
+export { EnergyEvolutionChart } from "../../src/components/evolution/EnergyEvolutionChart";
+export { SavingsEvolutionChart } from "../../src/components/evolution/SavingsEvolutionChart";
 export { EnergyEvolutionRows, SavingsEvolutionRows } from "../../src/components/evolution/EvolutionRows";
 export { PairedTerm } from "../../src/components/evolution/PairedTerm";
 export { SeriesLegend } from "../../src/components/evolution/SeriesLegend";

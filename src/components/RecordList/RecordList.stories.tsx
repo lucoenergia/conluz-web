@@ -1,5 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Avatar, Box, Checkbox, Chip } from "@mui/material";
+import type { MemberResponse, SupplyResponse } from "../../api/models";
+import {
+  AMPARO_MEMBER,
+  CARMEN_MEMBER,
+  JOAN_MEMBER,
+  LUCIA_MEMBER,
+  TONI_MEMBER,
+  VICENT_USER,
+} from "../../design-system/fixtures/members";
+import { COOPERATIVE_SUPPLY, HOME_SUPPLY, OLD_WAREHOUSE_SUPPLY } from "../../design-system/fixtures/supplies";
 import { fontSizes } from "../../theme/tokens";
 import { RecordList, type RecordListItem } from "./RecordList";
 
@@ -9,24 +19,48 @@ const initialAvatar = (name: string) => (
   <Avatar sx={{ width: 36, height: 36, bgcolor: "primary.main", fontSize: fontSizes.md }}>{name.charAt(0)}</Avatar>
 );
 
-const member = (id: string, name: string, email: string, role: string, enabled: boolean): RecordListItem => ({
+/** A member or user row; the role label is the story's, as the pages derive it from the role. */
+const member = (
+  { id, fullName, email, enabled }: { id: string; fullName: string; email: string | null; enabled: boolean },
+  role: string,
+): RecordListItem => ({
   id,
-  avatar: initialAvatar(name),
-  title: name,
+  avatar: initialAvatar(fullName),
+  title: fullName,
   status: (
     <Chip label={enabled ? "Activo" : "Inactivo"} color={enabled ? "success" : "error"} size="small" sx={{ fontWeight: 600 }} />
   ),
   fields: [
-    { label: "Email", value: email },
+    { label: "Email", value: email ?? "" },
     { label: "Rol", value: role },
   ],
 });
 
+const fromMember = (record: MemberResponse) => ({ ...record, email: record.contactEmail });
+
 const MEMBERS = [
-  member("m-1", "Lucía Ferrer Puig", "lucia.ferrer@correo.es", "Administradora", true),
-  member("m-2", "Joan Martínez Soler", "joan.martinez@correo.es", "Miembro", true),
-  member("m-3", "Carmen Navarro Gil", "carmen.navarro@correo.es", "Miembro", false),
+  member(fromMember(LUCIA_MEMBER), "Administradora"),
+  member(fromMember(JOAN_MEMBER), "Miembro"),
+  member(fromMember(CARMEN_MEMBER), "Miembro"),
 ];
+
+/** An invited or email-less member, shown by its lines. */
+const memberWithLines = (record: MemberResponse, role: string, badge: string): RecordListItem => ({
+  id: record.id,
+  avatar: initialAvatar(record.fullName),
+  title: record.fullName,
+  badge: <Chip label={badge} size="small" sx={{ fontWeight: 600 }} />,
+  lines: [`${role} · ${record.personalId}`, ...(record.contactEmail ? [record.contactEmail] : [])],
+  fields: [],
+});
+
+const supplyLink = (supply: SupplyResponse): RecordListItem => ({
+  id: supply.id,
+  title: supply.name ?? supply.code,
+  href: `/supply-points/${supply.id}`,
+  lines: [supply.code],
+  ...(supply.enabled ? {} : { inactive: true }),
+});
 
 const meta = {
   title: "Layout/RecordList",
@@ -45,14 +79,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Members: Story = {};
+export const Members: Story = { tags: ["design-sync"] };
 
 export const WithBadge: Story = {
+  tags: ["design-sync"],
   args: {
     label: "Usuarios de la plataforma",
     items: [
       {
-        ...member("u-1", "Vicent Ribes Climent", "vicent.ribes@correo.es", "Miembro", true),
+        ...member(VICENT_USER, "Miembro"),
         badge: <Chip label="Administrador de plataforma" size="small" variant="outlined" color="primary" />,
       },
     ],
@@ -60,34 +95,23 @@ export const WithBadge: Story = {
 };
 
 export const WithLines: Story = {
+  tags: ["design-sync"],
   args: {
-    rowActions: { ...rowActions, has: (item) => item.id === "m-4" },
+    rowActions: { ...rowActions, has: (item) => item.id === AMPARO_MEMBER.id },
     items: [
-      {
-        id: "m-4",
-        avatar: initialAvatar("Amparo"),
-        title: "Amparo Domínguez Llorens",
-        badge: <Chip label="Invitación enviada" size="small" sx={{ fontWeight: 600 }} />,
-        lines: ["Miembro · 12345678Z", "amparo.dominguez.llorens.cooperativa@telefonica.net"],
-        fields: [],
-      },
-      {
-        id: "m-5",
-        avatar: initialAvatar("Toni"),
-        title: "Toni Esteve Cano",
-        badge: <Chip label="Sin email" size="small" sx={{ fontWeight: 600 }} />,
-        lines: ["Administrador · X1234567L"],
-        fields: [],
-      },
+      memberWithLines(AMPARO_MEMBER, "Miembro", "Invitación enviada"),
+      memberWithLines(TONI_MEMBER, "Administrador", "Sin email"),
     ],
   },
 };
 
 export const Loading: Story = {
+  tags: ["design-sync"],
   args: { items: [], isLoading: true, rowActions: undefined },
 };
 
 export const WithSelection: Story = {
+  tags: ["design-sync"],
   args: {
     items: MEMBERS.map((item, index) => ({
       ...item,
@@ -98,14 +122,11 @@ export const WithSelection: Story = {
 };
 
 export const WithLinks: Story = {
+  tags: ["design-sync"],
   args: {
     label: "Puntos de suministro",
     chevron: true,
     rowActions: undefined,
-    items: [
-      { id: "s-1", title: "Casa de Lucía", href: "/supply-points/s-1", lines: ["ES0021000000000001AB"] },
-      { id: "s-2", title: "Local de la cooperativa", href: "/supply-points/s-2", lines: ["ES0021000000000002CD"] },
-      { id: "s-3", title: "Nave antigua", href: "/supply-points/s-3", lines: ["ES0021000000000003EF"], inactive: true },
-    ],
+    items: [HOME_SUPPLY, COOPERATIVE_SUPPLY, OLD_WAREHOUSE_SUPPLY].map(supplyLink),
   },
 };

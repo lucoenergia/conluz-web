@@ -12,7 +12,7 @@
   `src/hooks/actions/`, a generated query hook, auth/logged-user context or `useLogout`. The list of
   components that are not synced, each with its reason, is `NOT_SYNCED` in
   `src/contracts/designSystemSync.spec.ts`; that test fails on a component in neither place.
-- `ConluzProvider` (`.design-sync/pkg/ConluzProvider.tsx`) mirrors `src/main.tsx`: ThemeProvider +
+- `ConluzProvider` (`src/design-system/ConluzProvider.tsx`, re-exported by `pkg/index.ts`) mirrors `src/main.tsx`: ThemeProvider +
   StyledEngineProvider(enableCssLayer) + the shell's GlobalStyles + LocalizationProvider(dayjs, es) +
   MemoryRouter, plus an inert QueryClient and `CommunityProvider`. Without the last two, every
   confirmation modal (`DeleteSupplyConfirmationModal`, …) throws: those modals call
@@ -20,7 +20,7 @@
   `useQueryClient`. No user is provided, so no query is ever enabled — community names fall back to
   "la comunidad activa".
 - MUI and icons reach previews/designs ONLY through the bundle: `Mui.*` (curated MUI components) and
-  `Icons.*` (the ~120 Material icons the app imports), defined in `.design-sync/pkg/primitives.ts`.
+  `Icons.*` (the ~120 Material icons the app imports), defined in `src/design-system/primitives.ts`.
   Importing `@mui/material` directly in a preview bundles a second MUI whose ThemeContext is empty →
   unthemed output. Both are excluded from cards via `componentSrcMap: null`.
 - Grouping: `cfg.srcDir` is deliberately `"."` (the pkg dir). Pointing it at `src/` makes the
@@ -122,7 +122,7 @@
   `src/components/` is NOT synced until it is added there (and to a `docsMap` group).
   `src/contracts/designSystemSync.spec.ts` catches a component that is in neither the list nor
   `NOT_SYNCED`, but only once the app's tests run.
-- `primitives.ts` icon list was taken from the app's imports (last brought up to date on
+- `src/design-system/primitives.ts` icon list was taken from the app's imports (last brought up to date on
   2026-11-20); new icons the app starts using are missing until added.
 - `ConluzProvider`'s GLOBAL_STYLES is a trimmed copy of `src/main.tsx`'s; drift there is not picked up.
 - `.d.ts` for props typed with API models carries the bare model name (e.g. `SharingAgreementResponse`)

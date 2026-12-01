@@ -375,6 +375,7 @@ const OVERLAY_PRIMITIVE_ALLOWLIST = [
   "src/components/SupplySelector/SupplySelector.tsx", // permanent: a picker, not a flow
   "src/components/period/PeriodSelector.tsx", // permanent: a picker, not a flow
   "src/components/period/CustomRangePicker.tsx", // permanent: a picker, not a flow
+  "src/design-system/primitives.ts", // permanent: re-exports MUI for Claude Design designs only, never rendered by the app; expires when the Claude Design sync is removed
 ];
 
 // ─── Bar-chart guard rail ─────────────────────────────────────────────────────
@@ -404,7 +405,8 @@ const CHART_IMPORT_RESTRICTION = {
 // Modules allowed to import ApexCharts. src/contracts/chartImports.spec.ts
 // fails on an entry that no longer imports it.
 const CHART_MODULE_ALLOWLIST = [
-  "src/components/evolution/EvolutionCharts.tsx", // mounted only from sm up: Evolution renders rows below it
+  "src/components/evolution/EnergyEvolutionChart.tsx", // mounted only from sm up: Evolution renders rows below it
+  "src/components/evolution/SavingsEvolutionChart.tsx", // mounted only from sm up: Evolution renders rows below it
   "src/pages/home/member/TwelveMonthChart.tsx", // mounted only from sm up: TwelveMonthSeries renders rows below it
   "src/pages/home/member/BestHoursChart.tsx", // mounted only from sm up: BestHours renders rows below it
   "src/pages/production/plantDetail/InverterTodayChart.tsx", // not a bar chart: an area chart
@@ -429,7 +431,29 @@ const DATE_PICKER_ALLOWLIST = [
   "src/components/AppDatePicker/AppDatePicker.tsx", // permanent: the shared picker itself
   "src/components/period/CustomRangePicker.tsx", // permanent: a calendar for a period to read, not a day the app sends
   "src/theme/index.ts", // permanent: the pickers' theme overrides and Spanish locale bundle
+  "src/design-system/ConluzProvider.tsx", // permanent: the date locale for the catalogue and the sync harness; expires when src/main.tsx and the preview harness share one providers module
 ];
+
+// ─── Design-system guard rail ─────────────────────────────────────────────────
+// src/design-system/ holds what the Storybook catalogue and the Claude Design
+// sync render with: ConluzProvider (an in-memory router and an inert query
+// client), the Mui and Icons primitives, and the story fixtures (#446). The app
+// never imports it. Inside the app, ConluzProvider would replace the real
+// providers silently, and `Mui.Drawer` would bypass the overlay guard rail, which
+// the primitives are allowlisted from. The fourth guard rail on the shared
+// typescript-eslint rule; src/contracts/designSystemImports.spec.ts lints probes
+// against it.
+const DESIGN_SYSTEM_MESSAGE =
+  "src/design-system/ serves only Storybook stories (*.stories.tsx), .storybook/ and the Claude Design sync (.design-sync/). The app never imports it (#446).";
+
+const DESIGN_SYSTEM_IMPORT_RESTRICTION = {
+  patterns: [{ regex: "(^|/)design-system(/|$)", message: DESIGN_SYSTEM_MESSAGE }],
+};
+
+// The files that may import it: the module itself and the stories. .storybook/
+// is exempt through the ignore of the non-src block, and .design-sync/ through
+// the global ignores.
+const DESIGN_SYSTEM_CONSUMERS = ["src/design-system/**/*.{ts,tsx}", "src/**/*.stories.tsx"];
 
 /**
  * The options of the shared import rule for a file, from the guard rails that
@@ -437,8 +461,13 @@ const DATE_PICKER_ALLOWLIST = [
  * for the files they share, so every block states all the restrictions its
  * files keep.
  */
-function importRestriction({ overlay, chart, datePicker }) {
-  const parts = [overlay && OVERLAY_IMPORT_RESTRICTION, chart && CHART_IMPORT_RESTRICTION, datePicker && DATE_PICKER_IMPORT_RESTRICTION].filter(Boolean);
+function importRestriction({ overlay, chart, datePicker, designSystem }) {
+  const parts = [
+    overlay && OVERLAY_IMPORT_RESTRICTION,
+    chart && CHART_IMPORT_RESTRICTION,
+    datePicker && DATE_PICKER_IMPORT_RESTRICTION,
+    designSystem && DESIGN_SYSTEM_IMPORT_RESTRICTION,
+  ].filter(Boolean);
   return {
     paths: parts.flatMap((part) => part.paths ?? []),
     patterns: parts.flatMap((part) => part.patterns ?? []),
@@ -615,39 +644,53 @@ export default tseslint.config([
     // has no reason to build an overlay of its own, nor to draw a chart.
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/api/**"],
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, chart: true, datePicker: true })] },
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, chart: true, datePicker: true, designSystem: true })] },
   },
   {
     // A spec may drive a date picker directly: it tests a picker's styling or
     // behaviour. It keeps the other two.
     files: ["src/**/*.spec.{ts,tsx}"],
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, chart: true })] },
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, chart: true, designSystem: true })] },
   },
   {
     // ResponsiveOverlay is the one place that wraps the overlay primitives.
     files: ["src/components/ResponsiveOverlay/**/*.{ts,tsx}"],
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ chart: true, datePicker: true })] },
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ chart: true, datePicker: true, designSystem: true })] },
+  },
+  {
+    // The design-system module and the stories may import src/design-system/.
+    // The allowlist blocks below re-apply the guard to primitives.ts and
+    // ConluzProvider.tsx, which is harmless: neither imports from it.
+    files: DESIGN_SYSTEM_CONSUMERS,
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, chart: true, datePicker: true })] },
   },
   {
     // The overlay allowlist: the one override block for it.
     files: OVERLAY_PRIMITIVE_ALLOWLIST.filter((file) => !onDatePickerAllowlist(file)),
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ chart: true, datePicker: true })] },
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ chart: true, datePicker: true, designSystem: true })] },
   },
   {
     // The chart allowlist: the one override block for it.
     files: CHART_MODULE_ALLOWLIST,
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, datePicker: true })] },
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, datePicker: true, designSystem: true })] },
   },
   {
     // The date picker allowlist: the one override block for it.
     files: DATE_PICKER_ALLOWLIST.filter((file) => !onOverlayAllowlist(file)),
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, chart: true })] },
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ overlay: true, chart: true, designSystem: true })] },
   },
   {
     // On both the overlay and the date picker allowlists (a picker, not a
     // flow): only the chart restriction is left.
     files: DATE_PICKER_ALLOWLIST.filter(onOverlayAllowlist),
-    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ chart: true })] },
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ chart: true, designSystem: true })] },
+  },
+  {
+    // Outside src/ (tests/, the root configs), only the design-system guard
+    // rail applies; .storybook/ renders the catalogue and may import it.
+    files: ["**/*.{ts,tsx}"],
+    ignores: ["src/**", ".storybook/**"],
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", importRestriction({ designSystem: true })] },
   },
   {
     // Device clock guard rail (UI-FMT-004).
