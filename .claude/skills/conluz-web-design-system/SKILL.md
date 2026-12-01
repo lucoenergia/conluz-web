@@ -22,8 +22,8 @@ repo-specific gotchas are in `.design-sync/NOTES.md`. Read NOTES.md before editi
 | `.design-sync/pkg/index.ts` | The export list: **a component is synced only if it is exported here** |
 | `.design-sync/config.json` | `docsMap` (component → group stub), `overrides` (card layout), `dtsPropsFor` (hand-written props) |
 | `.design-sync/previews/<Name>.tsx` | The component's preview: each named export is one variant on its card |
-| `.design-sync/pkg/primitives.ts` | `Mui.*` and `Icons.*` re-exported for previews and designs |
-| `.design-sync/pkg/ConluzProvider.tsx` | The wrapper every card renders inside; mirrors `src/main.tsx` |
+| `src/design-system/primitives.ts` | `Mui.*` and `Icons.*` re-exported for previews and designs |
+| `src/design-system/ConluzProvider.tsx` | The wrapper every card renders inside; mirrors `src/main.tsx` |
 | `.design-sync/guidelines/data-shapes.md` | Shapes of the API records some components take |
 | `.design-sync/conventions.md` | Guide for the Claude Design agent; names real components and tokens |
 | `.design-sync/NOTES.md` | Gotchas, re-sync risks |
@@ -72,7 +72,7 @@ repo-specific gotchas are in `.design-sync/NOTES.md`. Read NOTES.md before editi
    describe yet, add it. Print the shape with
    `node .design-sync/scripts/data-shapes.mjs <TypeName>`; this needs the `.ds-sync/` deps installed.
    If you can't run it, say so in the PR.
-7. If the preview needs an icon that `Icons.*` lacks, add it to `primitives.ts`, both the import and
+7. If the preview needs an icon that `Icons.*` lacks, add it to `src/design-system/primitives.ts`, both the import and
    the object entry.
 
 ## Changing an existing synced component
@@ -113,10 +113,10 @@ repo-specific gotchas are in `.design-sync/NOTES.md`. Read NOTES.md before editi
   (`colors.brand.main`, `radii.default`, `sxStyles.pageContainer` and others); keep every name in
   it true.
 - **Provider stack or global styles in `src/main.tsx` changed.** Mirror the change in
-  `ConluzProvider.tsx` if components rely on it (a new context, global CSS).
-- **The app starts importing a new `@mui/icons-material` icon.** Add it to `primitives.ts` so
+  `src/design-system/ConluzProvider.tsx` if components rely on it (a new context, global CSS).
+- **The app starts importing a new `@mui/icons-material` icon.** Add it to `src/design-system/primitives.ts` so
   designs can use it too.
-- **A new MUI component becomes part of the app's vocabulary.** Add it to `Mui` in `primitives.ts`.
+- **A new MUI component becomes part of the app's vocabulary.** Add it to `Mui` in `src/design-system/primitives.ts`.
 
 ## Verify
 
