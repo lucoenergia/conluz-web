@@ -43,6 +43,10 @@ export const TORRENT_HOME_SUPPLY: SupplyResponse = buildSupply({
   code: "ES0000460110000043EJ0F",
   name: "Casa de Lucía",
   address: "Calle del Sol 14, 46900 Torrent, Valencia",
+  // The example reference of the Catastro's own documentation.
+  addressRef: "9872023VH5797S0001WX",
+  user: { id: "u-lucia-torrent" },
+  ownerRecord: buildMemberRecord({ fullName: "Lucía Ferrer Puig", memberNumber: null, contactEmail: null }),
   community: TORRENT,
 });
 
@@ -104,4 +108,22 @@ export const ANDRES_HOME_SUPPLY: SupplyResponse = buildSupply({
   address: "Carrer de Ramón y Cajal 5, 46900 Torrent, Valencia",
   community: TORRENT,
   ownerRecord: buildMemberRecord({ fullName: "Andrés Navarro Pons", memberNumber: 1, contactEmail: null }),
+});
+
+/** Disabled and unnamed: it left the community, and no one named it. */
+export const DISABLED_PLAZA_MAYOR_SUPPLY: SupplyResponse = buildSupply({
+  id: "s-torrent-9",
+  code: "ES0000460110000185MV0F",
+  address: "Plaza Mayor 2, 46900 Torrent, Valencia",
+  enabled: false,
+  community: TORRENT,
+});
+
+/** Planta Polideportivo's own supply, held by Lucía, as the supply detail shows it. */
+export const PLANT_ROOF_SUPPLY: SupplyResponse = buildSupply({
+  ...TORRENT_HOME_SUPPLY,
+  id: "s-torrent-10",
+  code: "ES0000460110000193YW0F",
+  name: "Cubierta del polideportivo",
+  plant: { id: "p-torrent-2", name: "Planta Polideportivo" },
 });
