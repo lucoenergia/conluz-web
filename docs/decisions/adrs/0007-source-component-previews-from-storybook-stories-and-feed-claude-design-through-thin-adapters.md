@@ -196,3 +196,14 @@ The migration adds a check that enforces exactly this list. It fails when a stor
 - `.design-sync/config.json`, `.design-sync/pkg/`, `.design-sync/previews/`, `.design-sync/NOTES.md`
 - The adapters: commit `5da34738`, reverted until they can land with `extraEntries`
 - #439, #440, #442, #242
+
+## Amendment (2026-12-01)
+
+**What changed.** The adapter rule applies **per story**, not per story module (#446).
+
+- Only stories tagged `design-sync` through Storybook `tags` (`tags: ["design-sync"]` on the story object) generate an adapter, and only they are bound by the restrictions of Decision 5.
+- Any other story in the same module may use every Storybook feature, `play`, `loaders`, `parameters` and `argTypes` included. It is not synced, and nothing reads it but Storybook.
+- The adapter generator selects only tagged stories, and the planned check (#448) validates only tagged stories. Where Decision 5 says "a story module feeding an adapter", read "a tagged story". The meta-level items stay forbidden in a module that holds at least one tagged story, because every story of the module inherits them. The rule for `.storybook/preview.tsx` is unchanged.
+- The stories from #440 that reproduce a state of the matching preview carry the tag.
+
+**Why.** Under a module-level rule, a Claude Design limitation would restrict every story of a synced component. One interaction test (`play`) in a component's story file would block that component's adapter, so interaction tests would be impossible on any component published to Claude Design. A per-story tag keeps the restriction where the limitation is: in the stories the sync renders.
