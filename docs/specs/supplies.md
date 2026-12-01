@@ -8,7 +8,7 @@
 | **Roles** | Any member of the active community reads them. Deleting: a caller to whom the supply reports `canDelete`. Creating and importing, and seeing each supply's owner in the list: a caller to whom the active community reports `canManage`. Editing: a caller to whom the supply reports `canEdit`. Changing its holder: a caller to whom the supply reports `canTransferOwnership`. Uploading its hourly curve: a caller to whom the supply reports `canImportHourlyCurve`. The supply's figures, "Ver análisis completo", the "En este punto" summary and downloading its hourly Datadis curve: a caller to whom the supply reports `canRead`, disabled supplies included |
 | **Domain rules** | `lucoenergia/conluz`: SUP-001, SUP-002, SUP-004, SUP-005, SUP-006, SUP-007, SUP-008, SUP-009, SUP-010, MEM-026, EPR-003, SEM-001 (lucoenergia/conluz#408); DCX-003, DCX-005 (lucoenergia/conluz#636), DCX-006, DCX-007, DCX-008 (lucoenergia/conluz#640); HCU-001, HCU-002 (lucoenergia/conluz#643) |
 | **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `FilterChipsBar` (the list; its shared rules are `record-lists.md`); the detail page's latest published month reuses `src/components/EnergyFigures/` (`PeriodHeader`, `PeriodUsageCard`, `PeriodTotals`), as the historical analysis page does; the "En este punto" summary reuses `DetailSummary` and `SummaryRow` (`src/components/DetailSummary/`), as the plant's "En esta planta" does, and the "Curva horaria" section `DetailSection`; its download opens in the shared `ResponsiveOverlay` with `MonthField`, and its upload in the same overlay |
-| **Last reviewed against code** | #463 |
+| **Last reviewed against code** | #465 |
 
 ## Purpose
 
@@ -323,16 +323,18 @@ This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #3
   - The create form's owner options MUST be exactly the memberships of the active community, in
     any state, each labelled with the membership's `fullName` and `personalId`.
   - Options MUST be ordered by the member record's full name (Spanish collation, case- and
-    accent-insensitive), ties by membership id.
+    accent-insensitive), ties by membership id, using the shared record-list comparator
+    (UI-LST-006).
   - Changing the active community MUST replace the options and clear the selection.
   - Without a chosen owner, the form MUST send nothing; it MUST NOT fall back to the caller.
 - **Rationale:** The backend accepts as owner only a member of the supply's community, whatever the
   membership's state (SUP-002); offering anyone else is an action guaranteed to fail. The member
   record is how this community names the person, which can differ from the account. Two members
   may share a label, so an option is identified by its membership, not by its text. The roster
-  comes in no defined order, so the form orders it the way a Spanish reader looks a name up.
+  comes in no defined order, so the form orders it the way a Spanish reader looks a name up, as
+  every records list does.
 - **Implements:** SUP-002
-- **Source:** #388
+- **Source:** #388; changed in #465 (the shared record-list comparator)
 
 ### UI-SUP-017 — No owner to offer is said on the owner input, and blocks the create form
 

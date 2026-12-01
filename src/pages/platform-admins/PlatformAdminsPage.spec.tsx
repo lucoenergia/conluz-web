@@ -394,6 +394,33 @@ describe("as a records list (#347)", () => {
   });
 });
 
+describe("the order of the platform admins (#465)", () => {
+  it("UI-LST-006 orders platform admins by full name, and the same name by email, one without email last", async () => {
+    const at = (id: string, fullName: string, email: string | null) =>
+      buildPlatformAdmin({ user: { id }, fullName, email });
+    servePage({
+      current: [
+        at("u-1", "Elena Mora", null),
+        at("u-2", "Elena Mora", "zoe@example.com"),
+        at("u-3", "Ángel Ruiz", "angel@example.com"),
+        at("u-4", "elena mora", "alba@example.com"),
+      ],
+    });
+    renderPage();
+
+    await screen.findByText("Ángel Ruiz");
+    const table = screen.getByRole("table");
+    const column = within(table)
+      .getAllByRole("columnheader")
+      .findIndex((header) => header.textContent === "Correo");
+    const emails = within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell")[column].textContent);
+    expect(emails).toEqual(["angel@example.com", "alba@example.com", "zoe@example.com", ""]);
+  });
+});
+
 describe("pages of the platform admins list (#347)", () => {
   const many = (count: number) =>
     Array.from({ length: count }, (_, index) => {

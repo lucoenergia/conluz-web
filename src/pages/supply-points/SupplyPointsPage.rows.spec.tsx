@@ -60,7 +60,7 @@ const supply = (overrides: Partial<SupplyResponse> & { id: string }, capabilitie
 /** `count` plain supplies, named so their order and their pages can be told apart. */
 const many = (count: number, capabilities: (index: number) => Partial<SupplyCapabilitiesResponse> = () => ({})) =>
   Array.from({ length: count }, (_, index) =>
-    supply({ id: `s-${String(index + 1).padStart(2, "0")}`, name: `Suministro ${index + 1}` }, capabilities(index)),
+    supply({ id: `s-${String(index + 1).padStart(2, "0")}`, name: `Suministro ${String(index + 1).padStart(2, "0")}` }, capabilities(index)),
   );
 
 function setup({
@@ -306,6 +306,55 @@ describe("the row menu", () => {
     setup({ supplies: many(2), layout: "narrow" });
 
     expect(within(screen.getByRole("list", { name: LIST_NAME })).getAllByTestId("ChevronRightRoundedIcon")).toHaveLength(2);
+  });
+});
+
+describe.each(BRANCHES)("the order of the supplies, from the %s read (#465)", (branch) => {
+  /** Each row's title, as its link reads, in the order shown. */
+  const titles = () => rows("wide").map((row) => within(row).getAllByRole("link")[0].textContent);
+
+  it("UI-LST-006 orders supplies by the title the row shows, so an unnamed one sorts by its address", () => {
+    setup({
+      supplies: [
+        supply({ id: "s-01", name: "Casa", address: "Calle Mayor 1" }),
+        supply({ id: "s-02", name: "molino", address: "Camino Viejo 2" }),
+        supply({ id: "s-03", name: null, address: "Avenida del Sol 5" }),
+        supply({ id: "s-04", name: "Bodega", address: "Zarzal 9" }),
+      ],
+      branch,
+    });
+
+    expect(titles()).toEqual(["Avenida del Sol 5", "Bodega", "Casa", "molino"]);
+  });
+
+  it("UI-LST-006 orders supplies with the same title by CUPS", () => {
+    setup({
+      supplies: [
+        supply({ id: "s-01", name: "Garaje", code: "ES0031000000000000BB" }),
+        supply({ id: "s-02", name: "Garaje", code: "ES0031000000000000CC" }),
+        supply({ id: "s-03", name: "Garaje", code: "ES0031000000000000AA" }),
+      ],
+      branch,
+    });
+
+    expect(rows("wide").map((row) => within(row).getByText(/^ES0031/).textContent)).toEqual([
+      "ES0031000000000000AA",
+      "ES0031000000000000BB",
+      "ES0031000000000000CC",
+    ]);
+  });
+
+  it("UI-LST-006 UI-SUP-010 sorts a supply titled by its CUPS fallback (no name, a blank address) by that CUPS", () => {
+    setup({
+      supplies: [
+        supply({ id: "s-01", name: "Casa" }),
+        supply({ id: "s-02", name: "Bodega" }),
+        supply({ id: "s-03", name: null, address: "   ", code: "ES0031300119158001DL0F" }),
+      ],
+      branch,
+    });
+
+    expect(titles()).toEqual(["Bodega", "Casa", "ES0031300119158001DL0F"]);
   });
 });
 

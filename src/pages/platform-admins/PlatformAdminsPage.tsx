@@ -1,4 +1,4 @@
-import { useRef, useState, type FC } from "react";
+import { useMemo, useRef, useState, type FC } from "react";
 import {
   Avatar,
   Box,
@@ -40,6 +40,10 @@ import { PlatformInvitationCell, PlatformInvitationChip } from "./PlatformInvita
 import { hasAnyOffer, invitationText, isPendingInvitation, membershipStateOf, platformAdminRowOffer } from "./platformAdminStatus";
 import { PlatformInvitationActionDialog, type PlatformInvitationWriteKind } from "./PlatformInvitationActionDialog";
 import { InvitePlatformAdminDialog } from "./InvitePlatformAdminDialog";
+import { compareBy, sortedCopy } from "../../utils/recordOrder";
+
+/** By full name, then email (UI-LST-006). */
+const byAdminOrder = compareBy<PlatformAdminResponse>((a) => [a.fullName, a.email], (a) => a.user.id);
 import { Notice } from "../../components/Notice";
 import { ConfirmationModal } from "../../components/Modals/ConfirmationModal";
 
@@ -101,9 +105,10 @@ export const PlatformAdminsPage: FC = () => {
     error,
     refetch,
   } = useGetPlatformAdmins({ query: { enabled: mayList.state === "allowed" } });
+  const ordered = useMemo(() => sortedCopy(admins, byAdminOrder), [admins]);
 
   // Pages of 25 (UI-LST-005); a page change brings the list's top into view.
-  const { page, setPage, pageCount, pageRows } = useListPage(admins);
+  const { page, setPage, pageCount, pageRows } = useListPage(ordered);
   const listRef = useRef<HTMLDivElement>(null);
   const changePage = (next: number) => {
     setPage(next);

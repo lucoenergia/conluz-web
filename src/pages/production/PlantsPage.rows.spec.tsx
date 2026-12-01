@@ -53,7 +53,7 @@ const plant = (overrides: Partial<PlantResponse> & { id: string }, capabilities:
 /** `count` plain plants, named so their order and their pages can be told apart. */
 const many = (count: number, capabilities: (index: number) => Partial<PlantCapabilitiesResponse> = () => ({})) =>
   Array.from({ length: count }, (_, index) =>
-    plant({ id: `p-${String(index + 1).padStart(2, "0")}`, name: `Planta ${index + 1}` }, capabilities(index)),
+    plant({ id: `p-${String(index + 1).padStart(2, "0")}`, name: `Planta ${String(index + 1).padStart(2, "0")}` }, capabilities(index)),
   );
 
 function setup({ plants, layout = "wide" }: { plants: PlantResponse[]; layout?: Layout }) {
@@ -165,6 +165,26 @@ describe.each(LAYOUTS)("the plant rows, %s", (layout) => {
     for (const hidden of ["NE=33685734", "NE=99887766", "Cubierta del polideportivo", "Pendiente de legalizar"]) {
       expect(screen.queryByText(hidden, { exact: false })).not.toBeInTheDocument();
     }
+  });
+});
+
+describe("the order of the plants (#465)", () => {
+  it("UI-LST-006 orders plants by name, and the same name by CAU, a plant without one last", () => {
+    setup({
+      plants: [
+        plant({ id: "p-1", name: "Planta Sur", regulatoryCode: null }),
+        plant({ id: "p-2", name: "planta sur", regulatoryCode: "ES0031000000000000BBA000" }),
+        plant({ id: "p-3", name: "Planta Este" }),
+        plant({ id: "p-4", name: "Planta Sur", regulatoryCode: "ES0031000000000000AAA000" }),
+      ],
+    });
+
+    expect(rows("wide").map((row) => within(row).getAllByRole("link")[0].getAttribute("href"))).toEqual([
+      "/plants/p-3",
+      "/plants/p-4",
+      "/plants/p-2",
+      "/plants/p-1",
+    ]);
   });
 });
 
@@ -330,6 +350,6 @@ describe("the list's states", () => {
     await userEvent.click(screen.getByRole("button", { name: "Página siguiente" }));
     await userEvent.type(screen.getByRole("searchbox", { name: SEARCH_NAME }), "Planta");
 
-    expect(screen.getByRole("link", { name: "Planta 1" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Planta 01" })).toBeInTheDocument();
   });
 });

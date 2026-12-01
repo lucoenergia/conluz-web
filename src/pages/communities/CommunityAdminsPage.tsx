@@ -1,4 +1,4 @@
-import { useRef, useState, type FC } from "react";
+import { useMemo, useRef, useState, type FC } from "react";
 import { useParams } from "react-router";
 import {
   Avatar,
@@ -40,6 +40,10 @@ import { InvitationActionDialog } from "../members/InvitationActionDialog";
 import { invitationActionsFor, membershipStatusOf, statusToggleFor } from "../members/membershipStatus";
 import { MembershipStatusChip } from "../members/MembershipStatusChip";
 import { InviteAdminDialog } from "./InviteAdminDialog";
+import { compareBy, sortedCopy } from "../../utils/recordOrder";
+
+/** By full name, then DNI/NIE/NIF (UI-LST-006). */
+const byAdminOrder = compareBy<CommunityAdminResponse>((a) => [a.fullName, a.personalId], (a) => a.user.id);
 import { Notice } from "../../components/Notice";
 import { ConfirmationModal } from "../../components/Modals/ConfirmationModal";
 
@@ -75,9 +79,10 @@ export const CommunityAdminsPage: FC = () => {
     error,
     refetch,
   } = useGetCommunityAdmins(communityId, { query: { enabled: manageAdmins.state === "allowed" } });
+  const ordered = useMemo(() => sortedCopy(admins, byAdminOrder), [admins]);
 
   // Pages of 25 (UI-LST-005); a page change brings the list's top into view.
-  const { page, setPage, pageCount, pageRows } = useListPage(admins);
+  const { page, setPage, pageCount, pageRows } = useListPage(ordered);
   const listRef = useRef<HTMLDivElement>(null);
   const changePage = (next: number) => {
     setPage(next);

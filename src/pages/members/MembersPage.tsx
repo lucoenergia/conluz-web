@@ -89,6 +89,7 @@ import { ConfirmationModal } from "../../components/Modals/ConfirmationModal";
 import { ConfirmationActions } from "../../components/Modals/ConfirmationActions";
 import { useRowSelection } from "../../hooks/useRowSelection";
 import { pluralize } from "../../utils/pluralize";
+import { compareBy, sortedCopy } from "../../utils/recordOrder";
 
 const ROLE_LABELS: Record<string, string> = {
   [MembershipResponseRole.COMMUNITY_MEMBER]: "Miembro",
@@ -106,6 +107,9 @@ const isLastActiveAdmin = (membership: MembershipResponse | null | undefined) =>
 
 /** The most people one send or resend may select: the backend's limit (lucoenergia/conluz#527). */
 const MAX_INVITATION_SELECTION = 50;
+
+/** By full name, then DNI/NIE/NIF (UI-LST-006). */
+const byMemberOrder = compareBy<MembershipResponse>((m) => [m.fullName, m.personalId], (m) => m.id);
 
 const INVITATION_ITEMS: { kind: InvitationWriteKind; key: keyof InvitationActions; label: string }[] = [
   { kind: "invite", key: "invite", label: "Invitar" },
@@ -257,8 +261,10 @@ export const MembersPage: FC = () => {
   // Derived from the roster on every render, never copied: a refetch after a
   // write shows through at once, filtered as before.
   const filtered = useMemo(() => filterMemberships(memberships, filters), [memberships, filters]);
+  // In the list's order (UI-LST-006), which is the order "Seleccionar todo" takes them in.
+  const ordered = useMemo(() => sortedCopy(filtered, byMemberOrder), [filtered]);
   // A write can shrink the result under the page shown, so it is clamped.
-  const { page: currentPage, setPage, pageCount, pageRows } = useListPage(filtered);
+  const { page: currentPage, setPage, pageCount, pageRows } = useListPage(ordered);
   const changePage = (next: number) => {
     setPage(next);
     countRef.current?.scrollIntoView?.({ block: "start" });
@@ -277,7 +283,7 @@ export const MembersPage: FC = () => {
         : [],
     [memberships, canSendInvitations],
   );
-  const filteredUserIds = useMemo(() => filtered.flatMap((m) => (m.user?.id ? [m.user.id] : [])), [filtered]);
+  const filteredUserIds = useMemo(() => ordered.flatMap((m) => (m.user?.id ? [m.user.id] : [])), [ordered]);
   const selection = useRowSelection({ selectableIds, max: MAX_INVITATION_SELECTION });
   const selectionOffered = selectableIds.length > 0;
   const selectedCount = selection.selectedIds.length;

@@ -25,6 +25,10 @@ import { offersPlantRowActions, plantTableColumns, plantTableTitle, toRecordList
 import { PlantRowMenu } from "./PlantRowMenu";
 import { PlantDeletionDialog } from "./PlantDeletionDialog";
 import { PlantFormDialog, type PlantFormTarget } from "./PlantFormDialog";
+import { compareBy, sortedCopy } from "../../utils/recordOrder";
+
+/** By name, then CAU (UI-LST-006). */
+const byPlantOrder = compareBy<PlantResponse>((p) => [p.name, p.regulatoryCode], (p) => p.id);
 
 export const PlantsPage: FC = () => {
   const theme = useTheme();
@@ -65,10 +69,11 @@ export const PlantsPage: FC = () => {
 
     return items;
   }, [searchText, responseFromApi]);
+  const ordered = useMemo(() => sortedCopy(filteredItems, byPlantOrder), [filteredItems]);
 
   // The whole list is read at once (size 10000) and paged here, 25 rows at a
   // time (UI-LST-005). A new search starts again from the first page.
-  const { page, setPage, pageCount, pageRows } = useListPage(filteredItems);
+  const { page, setPage, pageCount, pageRows } = useListPage(ordered);
   const changeSearch = (text: string) => {
     setSearchText(text);
     setPage(1);

@@ -177,10 +177,11 @@ describe("SupplyPointsPage", () => {
     });
 
     const names = screen.getAllByRole("button", { name: ANY_MENU_BUTTON }).map((button) => button.getAttribute("aria-label"));
+    // In the list's order (UI-LST-006): by the label each row shows.
     expect(names).toEqual([
+      "Más acciones para Calle Mayor 3",
       "Más acciones para Casa",
       "Más acciones para Garaje",
-      "Más acciones para Calle Mayor 3",
     ]);
     expect(new Set(names).size).toBe(names.length);
   });
