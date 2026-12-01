@@ -1,4 +1,5 @@
-import type { MembershipDailyConsumptionBucketResponse } from "../../api/models";
+import type { MembershipDailyConsumptionBucketResponse, MembershipMonthlyConsumptionBucketResponse } from "../../api/models";
+import { buildMembershipMonthlyConsumptionBucket } from "../../test/fixtures";
 
 /**
  * September 2026 for "Todos mis puntos", shaped like GET …/memberships/{userId}/consumption/daily:
@@ -28,5 +29,31 @@ export const SEPTEMBER_2026_DAILY_CONSUMPTION: readonly MembershipDailyConsumpti
       suppliesWithData: day === 22 ? 1 : 3,
       supplyCount: 3,
     };
+  },
+);
+
+/**
+ * The twelve months to September 2026 for "Todos mis puntos", shaped like GET
+ * …/memberships/{userId}/consumption/monthly: three supplies, every month stored.
+ */
+export const LAST_12_MONTHS_TO_SEPTEMBER_2026_CONSUMPTION: readonly MembershipMonthlyConsumptionBucketResponse[] = Array.from(
+  { length: 12 },
+  (_, index) => {
+    const month = ((8 + index) % 12) + 1;
+    const year = month >= 10 ? 2025 : 2026;
+    const sun = [38, 52, 81, 104, 131, 148, 162, 151, 118, 84, 49, 41][month - 1];
+    const self = Math.round(sun * 0.7);
+    const consumption = [345, 320, 290, 260, 245, 270, 330, 310, 255, 270, 300, 340][month - 1];
+    return buildMembershipMonthlyConsumptionBucket({
+      date: `${year}/${String(month).padStart(2, "0")}/01`,
+      selfConsumptionKWh: self,
+      gridImportKWh: consumption - self,
+      surplusKWh: Math.round(sun * 0.3),
+      assignedProductionKWh: sun,
+      savingsEur: Math.round(self * 0.15 * 100) / 100,
+      tariffSource: "ESTIMATE",
+      suppliesWithData: 3,
+      supplyCount: 3,
+    });
   },
 );
