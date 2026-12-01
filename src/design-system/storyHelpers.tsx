@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Box, type SxProps, type Theme } from "@mui/material";
 
 /**
@@ -27,3 +27,14 @@ export const OpenedOnMount = ({ selector, sx, children }: { selector: string; sx
     </Box>
   );
 };
+
+/**
+ * Holds one value in state and hands it to `children` with its setter, so a
+ * story can render a controlled component that responds to input: a `render`
+ * returns `<Stateful initial={…}>{(value, setValue) => …}</Stateful>` rather
+ * than calling a hook itself.
+ */
+export function Stateful<T>({ initial, children }: { initial: T; children: (value: T, setValue: (next: T) => void) => ReactNode }) {
+  const [value, setValue] = useState(initial);
+  return <>{children(value, setValue)}</>;
+}
