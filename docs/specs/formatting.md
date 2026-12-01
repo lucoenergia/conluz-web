@@ -115,3 +115,4 @@ shows them.
 | Exception | Reason | Expires when | Source |
 | --- | --- | --- | --- |
 | The literal "100,0000 %" in the sharing agreement sentences (`sharingAgreementLifecycle.ts`, `sharingAgreementGapMessage.ts`) | Out of scope of #255. The literal already renders in the shared formatter's form. | #<issue> routes it through `formatPercentage` | #255 |
+| `src/design-system/ConluzProvider.tsx` imports `@mui/x-date-pickers` (UI-FMT-006) | It mounts the date-picker locale for the Storybook catalogue and the Claude Design harness, which render outside `src/main.tsx`; it picks no day, and an import restriction keeps the app from importing it | `src/main.tsx` and the preview harness share one providers module, so pickers are imported in one place only | #446 |
