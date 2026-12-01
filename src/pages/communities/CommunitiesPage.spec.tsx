@@ -419,6 +419,24 @@ describe("CommunitiesPage as a records list (#347)", () => {
     expect(screen.queryByRole("navigation", { name: "Páginas de comunidades" })).not.toBeInTheDocument();
   });
 
+  it("UI-LST-006 orders communities by name, and the same name by CIF, a community without one last", () => {
+    setViewportWidth(1024);
+    setup({
+      communities: [
+        community({ id: "c1", name: "Sol Común", code: "NOCIF", legalId: null }),
+        community({ id: "c2", name: "sol común", code: "CIFB", legalId: "B22222222" }),
+        community({ id: "c3", name: "Ámbar Norte", code: "AMBAR", legalId: "B99999999" }),
+        community({ id: "c4", name: "Sol Comun", code: "CIFA", legalId: "A11111111" }),
+      ],
+    });
+
+    const codes = within(screen.getByRole("table"))
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell")[0].textContent?.match(/NOCIF|CIFB|AMBAR|CIFA/)?.[0]);
+    expect(codes).toEqual(["AMBAR", "CIFA", "CIFB", "NOCIF"]);
+  });
+
   it("UI-LST-005 shows the first 25 of 26 communities, and the pagination", async () => {
     const user = userEvent.setup();
     setup({ communities: many(26) });

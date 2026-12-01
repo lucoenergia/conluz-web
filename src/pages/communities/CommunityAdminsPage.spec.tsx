@@ -733,6 +733,30 @@ describe("a failed read (#347)", () => {
   });
 });
 
+describe("the order of the admins (#465)", () => {
+  it("UI-LST-006 orders admins by full name, and the same name by DNI/NIE/NIF", async () => {
+    serveAdminsPage({
+      current: [
+        admin("u-a", "Ana García", { personalId: "33333333P" }),
+        admin("u-b", "Óscar Ruiz", { personalId: "11111111H" }),
+        admin("u-c", "ana garcia", { personalId: "22222222J" }),
+        admin("u-d", "Ana García", { personalId: "X1234567L" }),
+        admin("u-e", "Álvaro Gil", { personalId: "44444444A" }),
+      ],
+    });
+    renderPage();
+
+    await screen.findByText("Óscar Ruiz");
+    expect(screen.getAllByText(/^[\dX]\d{7}[A-Z]$/).map((cell) => cell.textContent)).toEqual([
+      "44444444A",
+      "22222222J",
+      "33333333P",
+      "X1234567L",
+      "11111111H",
+    ]);
+  });
+});
+
 describe("pages of the admins list (#347)", () => {
   const many = (count: number) =>
     Array.from({ length: count }, (_, index) => {

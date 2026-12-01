@@ -267,6 +267,50 @@ describe("searching and filtering the members (#331)", () => {
   });
 });
 
+describe("the order of the members (#465)", () => {
+  it("UI-LST-006 orders members by full name, and the same name by DNI/NIE/NIF", () => {
+    setup([
+      row("b", "Lucía Ferrer", { personalId: "22222222J" }),
+      row("d", "ana Soler", { personalId: "44444444A" }),
+      row("a", "Lucía Ferrer", { personalId: "X1234567L" }),
+      row("c", "Lucía Ferrer", { personalId: "11111111H" }),
+      row("e", "Óscar Gil", { personalId: "55555555K" }),
+    ]);
+
+    expect(tableNames().map((cell) => cell.match(/[\dXYZ]\d{7}[A-Z]/)?.[0])).toEqual([
+      "44444444A",
+      "11111111H",
+      "22222222J",
+      "X1234567L",
+      "55555555K",
+    ]);
+  });
+
+  it("UI-LST-006 UI-LST-005 pages the ordered list: page 2 holds its rows 26 to 50", async () => {
+    const user = userEvent.setup();
+    const sixty = manyMembers(60);
+    // Served shuffled: 7 steps at a time through 60 rows reaches every one.
+    setup(Array.from({ length: 60 }, (_, i) => sixty[(i * 7) % 60]));
+
+    expect(rowNamesOf(sixty.map((m) => m.fullName))).toEqual(sixty.slice(0, 25).map((m) => m.fullName));
+
+    await user.click(screen.getByRole("button", { name: "Ir a la página 2" }));
+
+    expect(rowNamesOf(sixty.map((m) => m.fullName))).toEqual(sixty.slice(25, 50).map((m) => m.fullName));
+  });
+
+  it("UI-LST-006 keeps the order while a search or a filter is active", async () => {
+    const user = userEvent.setup();
+    setup(ROSTER);
+
+    await pick(user, "Rol", "Miembro");
+    expect(shown()).toEqual(["Elena Caducada", "Inés Invitada", "Óscar Sincorreo", "Pablo Pérez", "Sara Suspendida"]);
+
+    await user.type(screen.getByRole("searchbox", { name: "Buscar miembros" }), "ada");
+    expect(shown()).toEqual(["Elena Caducada", "Inés Invitada"]);
+  });
+});
+
 describe("the pages of the members (#331)", () => {
   it("UI-MBR-033 shows 25 rows on one page, with no pagination", () => {
     setup(manyMembers(25));

@@ -192,6 +192,21 @@ describe("selecting everyone", () => {
     expect(fiftyFirst).not.toBeChecked();
     expect(fiftyFirst).toBeDisabled();
   });
+
+  it("UI-LST-006 UI-MBR-038 selects the first 50 in the list's order, not in the order the roster arrives", async () => {
+    const u = userEvent.setup();
+    // Served shuffled: 7 steps at a time through 60 rows reaches every one.
+    serve(Array.from({ length: 60 }, (_, i) => SIXTY[(i * 7) % 60]));
+    await renderPage("Miembro 01");
+
+    await u.click(await screen.findByRole("checkbox", { name: "Seleccionar todo" }));
+
+    await u.type(screen.getByRole("searchbox", { name: "Buscar miembros" }), "Miembro 5");
+    expect(await screen.findByRole("checkbox", { name: "Seleccionar Miembro 50" })).toBeChecked();
+    for (let n = 51; n <= 59; n++) {
+      expect(screen.getByRole("checkbox", { name: `Seleccionar Miembro ${n}` })).not.toBeChecked();
+    }
+  });
 });
 
 describe("the confirmation", () => {

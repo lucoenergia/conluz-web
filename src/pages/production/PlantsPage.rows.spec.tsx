@@ -168,6 +168,26 @@ describe.each(LAYOUTS)("the plant rows, %s", (layout) => {
   });
 });
 
+describe("the order of the plants (#465)", () => {
+  it("UI-LST-006 orders plants by name, and the same name by CAU, a plant without one last", () => {
+    setup({
+      plants: [
+        plant({ id: "p-1", name: "Planta Sur", regulatoryCode: null }),
+        plant({ id: "p-2", name: "planta sur", regulatoryCode: "ES0031000000000000BBA000" }),
+        plant({ id: "p-3", name: "Planta Este" }),
+        plant({ id: "p-4", name: "Planta Sur", regulatoryCode: "ES0031000000000000AAA000" }),
+      ],
+    });
+
+    expect(rows("wide").map((row) => within(row).getAllByRole("link")[0].getAttribute("href"))).toEqual([
+      "/plants/p-3",
+      "/plants/p-4",
+      "/plants/p-2",
+      "/plants/p-1",
+    ]);
+  });
+});
+
 describe("the plants search", () => {
   const NORTH = plant({
     id: "north",
