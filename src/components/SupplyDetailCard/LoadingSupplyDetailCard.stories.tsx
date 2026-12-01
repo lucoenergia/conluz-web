@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "@mui/material";
-import { LoadingSupplyDetailCard } from "./loadingSupplyDetailCard";
+import { LoadingSupplyDetailCard } from "./LoadingSupplyDetailCard";
 
 const meta = {
   title: "Supplies and plants/LoadingSupplyDetailCard",

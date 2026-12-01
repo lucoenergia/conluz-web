@@ -1,2 +1,2 @@
-export { CoefficientActionsMenuItems } from "./CoefficientActionsMenu";
-export type { CoefficientActionsMenuItemsProps } from "./CoefficientActionsMenu";
+export { CoefficientActionsMenuItems } from "./CoefficientActionsMenuItems";
+export type { CoefficientActionsMenuItemsProps } from "./CoefficientActionsMenuItems";

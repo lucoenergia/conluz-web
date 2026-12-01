@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { Menu } from "@mui/material";
-import { CoefficientActionsMenuItems, type CoefficientActionsMenuItem } from "./CoefficientActionsMenu";
+import { CoefficientActionsMenuItems, type CoefficientActionsMenuItem } from "./CoefficientActionsMenuItems";
 import type { CoefficientAction } from "../../pages/production/sharingAgreementCoefficientState";
 
 function renderMenu(actions: CoefficientAction[], onSelectAction = vi.fn()) {

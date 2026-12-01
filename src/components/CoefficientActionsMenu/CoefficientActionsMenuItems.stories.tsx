@@ -4,7 +4,7 @@ import { TORRENT_HOME_SUPPLY } from "../../design-system/fixtures/supplies";
 import { Icons } from "../../design-system/icons";
 import { Stateful } from "../../design-system/storyHelpers";
 import { RowActionsMenu } from "../ListTable/RowActionsMenu";
-import { CoefficientActionsMenuItems, type CoefficientActionsMenuItemsProps } from "./CoefficientActionsMenu";
+import { CoefficientActionsMenuItems, type CoefficientActionsMenuItemsProps } from "./CoefficientActionsMenuItems";
 
 /**
  * The items inside the menu they are rendered in, opened at its trigger: the

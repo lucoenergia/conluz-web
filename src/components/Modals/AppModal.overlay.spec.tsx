@@ -24,7 +24,7 @@ import { SharingAgreementGenerateDialog } from "../SharingAgreementGenerateDialo
 import { SharingAgreementUploadDialog } from "../SharingAgreementUploadDialog/SharingAgreementUploadDialog";
 import { AddSupplyDialog } from "../AddSupplyDialog/AddSupplyDialog";
 import { DisableSuccessModal } from "./DisableSuccessModal";
-import { EnableSuccessModal } from "./EnableSuccesModal";
+import { EnableSuccessModal } from "./EnableSuccessModal";
 
 /**
  * The confirmation and app modals on the shared overlay (#369): their size,

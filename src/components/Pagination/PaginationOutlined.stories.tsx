@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box, Typography } from "@mui/material";
 import { Stateful } from "../../design-system/storyHelpers";
-import { PaginationOutlined } from "./Pagination";
+import { PaginationOutlined } from "./PaginationOutlined";
 
 const meta = {
   title: "Navigation/PaginationOutlined",
