@@ -1,4 +1,5 @@
 import type { CommunityResponse, SupplyResponse } from "../api/models";
+import { compareBy, sortedCopy } from "../utils/recordOrder";
 
 /**
  * The community the caller last worked in, when it is still one of theirs.
@@ -36,10 +37,8 @@ export function pickFirstTimeCommunity(
   const names = new Map((communities ?? []).map((community) => [community.id, community.name]));
   const sortKey = (id: string) => names.get(id) ?? id;
 
-  return candidates
-    .slice()
-    .sort(
-      (a, b) =>
-        sortKey(a).localeCompare(sortKey(b), "es", { sensitivity: "base" }) || a.localeCompare(b),
-    )[0];
+  return sortedCopy(
+    candidates,
+    compareBy((id) => [sortKey(id)], (id) => id),
+  )[0];
 }

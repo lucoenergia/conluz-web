@@ -4,15 +4,17 @@ import { useGetMemberships } from "../../api/memberships/memberships";
 import type { SupplyOwnerField } from "../../components/SupplyForm/supplyFields";
 import { useActiveCommunity } from "../../context/community.context";
 import { useActiveCommunityCapabilities } from "../../hooks/permissions";
+import { compareBy, sortedCopy } from "../../utils/recordOrder";
 
 /**
  * The owner options by the member record's name, as a Spanish reader sorts it
  * (case and accents aside), ties by membership id: getMemberships has no order
  * of its own (UI-SUP-016).
  */
-function byFullName(a: MembershipResponse, b: MembershipResponse): number {
-  return a.fullName.localeCompare(b.fullName, "es", { sensitivity: "base" }) || a.id.localeCompare(b.id);
-}
+const byFullName = compareBy<MembershipResponse>(
+  (membership) => [membership.fullName],
+  (membership) => membership.id,
+);
 
 /**
  * The owner input of a supply being created. The owner must be a member of the
@@ -25,7 +27,7 @@ export function useSupplyOwnerOptions(): Extract<SupplyOwnerField, { mode: "choo
   const memberships = useGetMemberships(activeCommunityId ?? "", {
     query: { enabled: !!activeCommunityId && canListMembers.state === "allowed" },
   });
-  const options = useMemo(() => (memberships.data ?? []).slice().sort(byFullName), [memberships.data]);
+  const options = useMemo(() => sortedCopy(memberships.data ?? [], byFullName), [memberships.data]);
   return {
     mode: "choose",
     options,
