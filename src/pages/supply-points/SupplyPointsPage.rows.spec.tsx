@@ -60,7 +60,7 @@ const supply = (overrides: Partial<SupplyResponse> & { id: string }, capabilitie
 /** `count` plain supplies, named so their order and their pages can be told apart. */
 const many = (count: number, capabilities: (index: number) => Partial<SupplyCapabilitiesResponse> = () => ({})) =>
   Array.from({ length: count }, (_, index) =>
-    supply({ id: `s-${String(index + 1).padStart(2, "0")}`, name: `Suministro ${index + 1}` }, capabilities(index)),
+    supply({ id: `s-${String(index + 1).padStart(2, "0")}`, name: `Suministro ${String(index + 1).padStart(2, "0")}` }, capabilities(index)),
   );
 
 function setup({

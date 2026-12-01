@@ -96,7 +96,16 @@ const tableNames = () =>
 // The cell opens with the avatar's initial, so a name is found inside it.
 const rowNamesOf = (names: string[]) => tableNames().map((cell) => names.find((name) => cell.includes(name)));
 
-const ALL_NAMES = ROSTER.map((m) => m.fullName);
+/** The roster as the list shows it: by full name (UI-LST-006). */
+const ALL_NAMES = [
+  "Elena Caducada",
+  "Inés Invitada",
+  "María García",
+  "Nadia Nueva",
+  "Óscar Sincorreo",
+  "Pablo Pérez",
+  "Sara Suspendida",
+];
 const shown = () => rowNamesOf(ALL_NAMES);
 
 /** The result count's live region; the page holds other status regions too. */
@@ -156,7 +165,7 @@ describe("searching and filtering the members (#331)", () => {
 
     await pick(user, "Estado", "Pendiente");
 
-    expect(shown()).toEqual(["Inés Invitada", "Óscar Sincorreo", "Nadia Nueva", "Elena Caducada"]);
+    expect(shown()).toEqual(["Elena Caducada", "Inés Invitada", "Nadia Nueva", "Óscar Sincorreo"]);
   });
 
   it.each([

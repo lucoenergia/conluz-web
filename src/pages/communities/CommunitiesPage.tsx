@@ -1,4 +1,4 @@
-import { useRef, useState, type FC } from "react";
+import { useMemo, useRef, useState, type FC } from "react";
 import { useNavigate } from "react-router";
 import { useTheme, alpha } from "@mui/material/styles";
 import {
@@ -36,6 +36,10 @@ import { Can, outcomeFromResource } from "../../hooks/permissions";
 import { useOverlayOpener } from "../../hooks/useOverlayOpener";
 import { CommunityFormDialog, type CommunityFormTarget } from "./CommunityFormDialog";
 import { CommunityContactDialog } from "./CommunityContactDialog";
+import { compareBy, sortedCopy } from "../../utils/recordOrder";
+
+/** By name, then CIF (UI-LST-006). */
+const byCommunityOrder = compareBy<CommunityResponse>((c) => [c.name, c.legalId], (c) => c.id);
 
 const MAX_ADMIN_NAMES_SHOWN = 2;
 
@@ -85,9 +89,10 @@ export const CommunitiesPage: FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
   const { data: communities = [], isLoading, error, refetch } = useGetAllCommunities();
+  const ordered = useMemo(() => sortedCopy(communities, byCommunityOrder), [communities]);
 
   // Pages of 25 (UI-LST-005); a page change brings the list's top into view.
-  const { page, setPage, pageCount, pageRows } = useListPage(communities);
+  const { page, setPage, pageCount, pageRows } = useListPage(ordered);
   const listRef = useRef<HTMLDivElement>(null);
   const changePage = (next: number) => {
     setPage(next);

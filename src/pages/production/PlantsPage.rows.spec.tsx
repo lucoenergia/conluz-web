@@ -53,7 +53,7 @@ const plant = (overrides: Partial<PlantResponse> & { id: string }, capabilities:
 /** `count` plain plants, named so their order and their pages can be told apart. */
 const many = (count: number, capabilities: (index: number) => Partial<PlantCapabilitiesResponse> = () => ({})) =>
   Array.from({ length: count }, (_, index) =>
-    plant({ id: `p-${String(index + 1).padStart(2, "0")}`, name: `Planta ${index + 1}` }, capabilities(index)),
+    plant({ id: `p-${String(index + 1).padStart(2, "0")}`, name: `Planta ${String(index + 1).padStart(2, "0")}` }, capabilities(index)),
   );
 
 function setup({ plants, layout = "wide" }: { plants: PlantResponse[]; layout?: Layout }) {
@@ -330,6 +330,6 @@ describe("the list's states", () => {
     await userEvent.click(screen.getByRole("button", { name: "Página siguiente" }));
     await userEvent.type(screen.getByRole("searchbox", { name: SEARCH_NAME }), "Planta");
 
-    expect(screen.getByRole("link", { name: "Planta 1" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Planta 01" })).toBeInTheDocument();
   });
 });

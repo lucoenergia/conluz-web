@@ -39,6 +39,10 @@ import { offersSupplyRowActions, supplyTableColumns, supplyTableTitle, toRecordL
 import { SupplyRowMenu } from "./SupplyRowMenu";
 import { SupplyFormDialog, type SupplyFormTarget } from "./SupplyFormDialog";
 import { SupplyTransferDialog } from "./SupplyTransferDialog";
+import { compareBy, sortedCopy } from "../../utils/recordOrder";
+
+/** By the title the row shows (UI-SUP-010), then CUPS (UI-LST-006). */
+const bySupplyOrder = compareBy<SupplyResponse>((s) => [supplyDisplayLabel(s), s.code], (s) => s.id);
 
 /** A disable or enable the caller has asked for, by supply id, and where it stands. */
 type StatusChange = { supplyId: string; kind: "disable" | "enable"; step: "confirm" | "done" };
@@ -138,10 +142,11 @@ export const SupplyPointsPage: FC = () => {
 
     return items;
   }, [searchText, responseFromApi, filterStatus]);
+  const ordered = useMemo(() => sortedCopy(filteredItems, bySupplyOrder), [filteredItems]);
 
   // The whole list is read at once (size 10000) and paged here, 25 rows at a
   // time (UI-LST-005). A new search or filter starts again from the first page.
-  const { page, setPage, pageCount, pageRows } = useListPage(filteredItems);
+  const { page, setPage, pageCount, pageRows } = useListPage(ordered);
   const isFiltering = searchText !== "" || filterStatus !== "all";
   const changeSearch = (text: string) => {
     setSearchText(text);
