@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import ts from "typescript";
 
 /**
@@ -181,6 +181,22 @@ describe("design-system sync covers src/components", () => {
   it("keeps no shared-parts entry for a file that is gone, and gives each a reason", () => {
     expect(SHARED_PARTS.filter((entry) => !allComponentFiles.includes(entry.file)).map((entry) => entry.file), "No such file: remove these SHARED_PARTS entries").toEqual([]);
     expect(SHARED_PARTS.filter((entry) => entry.reason.trim() === "").map((entry) => entry.file)).toEqual([]);
+  });
+
+  it("finds each component in a file of its own, named after it", () => {
+    // One component per file: the design-system sync resolves a story's import
+    // to the shipped bundle only when the file is named after the component it
+    // exports, and bundles any other file into the preview as a source copy.
+    const misplaced = allComponentFiles
+      .filter((file) => !sharedParts.has(file))
+      .map((file) => ({ file, components: exportedComponents(join(COMPONENTS_DIR, file)) }))
+      .filter(({ file, components }) => components.length > 1 || components.some((name) => name !== basename(file, ".tsx")))
+      .map(({ file, components }) => `${file} exports ${components.join(", ")}`);
+
+    expect(
+      misplaced,
+      "Give each component a <Name>.tsx of its own. Parts two components share go in one module listed in SHARED_PARTS, with the reason.",
+    ).toEqual([]);
   });
 
   it("gives every synced component a preview and a docsMap group", () => {
