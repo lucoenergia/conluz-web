@@ -134,7 +134,7 @@ describe("SupplyPointsPage", () => {
       await userEvent.click(screen.getByRole("button", { name: MENU_BUTTON }));
 
       expect(screen.getByText("Editar")).toBeInTheDocument();
-      expect(screen.getByText("Deshabilitar")).toBeInTheDocument();
+      expect(screen.getByText("Dar de baja")).toBeInTheDocument();
     });
 
     it("gets an empty state that offers to create the first one", () => {
@@ -244,7 +244,7 @@ describe("SupplyPointsPage", () => {
 
       await userEvent.click(screen.getByRole("button", { name: MENU_BUTTON }));
 
-      expect(screen.getByRole("menuitem", { name: "Deshabilitar" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitem", { name: "Dar de baja" })).toBeInTheDocument();
       expect(screen.queryByRole("menuitem", { name: DELETE_ITEM })).not.toBeInTheDocument();
     });
 
@@ -255,7 +255,7 @@ describe("SupplyPointsPage", () => {
 
       await userEvent.click(screen.getByRole("button", { name: MENU_BUTTON }));
 
-      expect(screen.getByRole("menuitem", { name: "Deshabilitar" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitem", { name: "Dar de baja" })).toBeInTheDocument();
       expect(screen.queryByRole("menuitem", { name: DELETE_ITEM })).not.toBeInTheDocument();
     });
 
@@ -267,7 +267,7 @@ describe("SupplyPointsPage", () => {
 
       expect(screen.getByRole("menuitem", { name: DELETE_ITEM })).toBeInTheDocument();
       expect(screen.queryByRole("menuitem", { name: "Editar" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("menuitem", { name: "Deshabilitar" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("menuitem", { name: "Dar de baja" })).not.toBeInTheDocument();
     });
   });
 

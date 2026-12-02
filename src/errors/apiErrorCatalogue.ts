@@ -7,7 +7,7 @@ import { CIL_FORMAT_MESSAGE, CIL_IN_USE_MESSAGE } from "./plantCil";
 import { SURPLUS_CLAIM_CIL_REQUIRED_MESSAGE, SURPLUS_CLAIM_MONTH_NOT_CLOSED_MESSAGE } from "./surplusClaim";
 import { incompleteText, labelsForMissingFields, missingFieldNamesFrom } from "../utils/integrationStatus";
 import { CONTACT_CHANNEL_MESSAGES } from "../utils/contactChannelRules";
-import { formatLocalDate } from "../utils/formatCalendarDate";
+import { formatLocalDate, NUMERIC_CALENDAR_DATE } from "../utils/formatCalendarDate";
 
 /**
  * code -> Spanish message template. Templates may reference `{paramName}`
@@ -197,6 +197,25 @@ const HOURLY_CURVE_DAY_NOT_ENDED: ApiErrorTemplate = (params) => {
     : "Un día aún no ha terminado: solo puedes subir días pasados.";
 };
 
+/** A local date param as dd/mm/aaaa; undefined when absent, null or unreadable. */
+function numericDayParam(value: string | null | undefined): string | undefined {
+  const day = formatLocalDate(value, NUMERIC_CALENDAR_DATE);
+  return day === "-" ? undefined : day;
+}
+
+/**
+ * A disabled supply with a coefficient above 0 over the status change's date
+ * (lucoenergia/conluz#647): the coefficient's period, from `validFrom` to
+ * `validTo`, open-ended when `validTo` is null. Without a readable `validFrom`
+ * the period is left out.
+ */
+const SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT: ApiErrorTemplate = (params) => {
+  const from = numericDayParam(params?.validFrom);
+  const to = numericDayParam(params?.validTo);
+  const period = !from ? "" : to ? ` entre el ${from} y el ${to}` : ` desde el ${from}, sin fecha de fin`;
+  return `El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto${period}. Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior al fin de ese coeficiente.`;
+};
+
 const API_ERROR_TEMPLATES: Partial<Record<Exclude<RestErrorDetailCode, null>, ApiErrorTemplate>> = {
   SHARING_AGREEMENT_NOT_DRAFT: "Este acuerdo ya no está en borrador, así que esta acción no está disponible.",
   SHARING_AGREEMENT_HAS_NO_COEFFICIENTS:
@@ -310,6 +329,16 @@ const API_ERROR_TEMPLATES: Partial<Record<Exclude<RestErrorDetailCode, null>, Ap
     "No puedes eliminar este punto de suministro porque tiene una planta asociada. Si quieres dejar de usarlo, deshabilítalo con «Deshabilitar» en su menú de la lista de puntos de suministro.",
   SUPPLY_HAS_PARTITION_COEFFICIENTS:
     "No puedes eliminar este punto de suministro porque forma parte de un acuerdo de reparto. Si quieres dejar de usarlo, deshabilítalo con «Deshabilitar» en su menú de la lista de puntos de suministro.",
+
+  // A supply's dated status changes and their correction
+  // (lucoenergia/conluz#647; #472). The date codes are shown on the date input;
+  // the others say the screen was stale, and refresh it.
+  SUPPLY_STATUS_DATE_IN_FUTURE: "La fecha no puede ser posterior a hoy.",
+  SUPPLY_STATUS_DATE_BEFORE_PREVIOUS: "La fecha no puede ser anterior a la del cambio de estado anterior del punto.",
+  SUPPLY_ALREADY_DISABLED: "Este punto ya está dado de baja.",
+  SUPPLY_ALREADY_ENABLED: "Este punto ya está activo.",
+  SUPPLY_STATUS_CHANGE_NOT_FOUND: "Este punto no tiene ningún cambio de estado que corregir.",
+  SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT,
 
   // Coefficient date-lifecycle codes (activate/deactivate/close/reopen). See
   // the file-level doc comment above for why these use withOptionalCups

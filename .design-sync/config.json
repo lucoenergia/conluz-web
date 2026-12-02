@@ -96,6 +96,7 @@
     "DeleteConfirmationModal": "../groups/dialogs.md",
     "DeleteSharingAgreementConfirmationModal": "../groups/dialogs.md",
     "DeleteSupplyConfirmationModal": "../groups/dialogs.md",
+    "SupplyStatusOverlay": "../groups/dialogs.md",
     "DisableConfirmationModal": "../groups/dialogs.md",
     "EnableConfirmationModal": "../groups/dialogs.md",
     "PublishSharingAgreementConfirmationModal": "../groups/dialogs.md",
@@ -155,6 +156,10 @@
     "DeleteSupplyConfirmationModal": {
       "cardMode": "single",
       "viewport": "720x520"
+    },
+    "SupplyStatusOverlay": {
+      "cardMode": "single",
+      "viewport": "720x720"
     },
     "ContactChannelEditor": {
       "cardMode": "single",

@@ -14,9 +14,9 @@ import type { SupplyResponse } from "../../api/models";
 
 /**
  * The supply flows whose dialogs lead somewhere else (#369): a deletion from
- * the detail page that returns to the list, and a disable whose confirmation
- * closes before its request and is followed by a success dialog. What back
- * does afterwards is the subject (UI-OVL-002, UI-OVL-004), so the real page,
+ * the detail page that returns to the list, and "Dar de baja", whose overlay
+ * holds its request until it settles (#472). What back does afterwards is the
+ * subject (UI-OVL-002, UI-OVL-004), so the real page,
  * actions and BrowserRouter run; only the HTTP layer is mocked (tier 2).
  */
 const COMMUNITY_ID = "community-1";
@@ -129,8 +129,11 @@ describe("UI-OVL-004 deleting a supply from its detail page", () => {
 describe("disabling a supply from the list", () => {
   function renderList() {
     let answerDisable: () => void = () => {};
-    const disabled = new Promise<void>((resolve) => (answerDisable = resolve));
+    const disabled = new Promise<SupplyResponse>(
+      (resolve) => (answerDisable = () => resolve({ ...SUPPLY, enabled: false, statusEffectiveDate: "2026-07-01" })),
+    );
     renderAt("/supply-points", [
+      { method: "GET", url: SUPPLY_URL, respond: () => SUPPLY },
       { method: "GET", url: COMMUNITY_URL, respond: () => COMMUNITY },
       { method: "GET", url: `${COMMUNITY_URL}/supplies`, respond: () => page([SUPPLY, OTHER]) },
       { method: "POST", url: `${SUPPLY_URL}/disable`, respond: () => disabled },
@@ -138,42 +141,39 @@ describe("disabling a supply from the list", () => {
     return { answerDisable: () => answerDisable() };
   }
 
-  async function confirmDisable(user: ReturnType<typeof userEvent.setup>) {
+  async function submitDisable(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole("button", { name: "Más acciones para Casa de Lucía" }));
-    await user.click(screen.getByRole("menuitem", { name: "Deshabilitar" }));
+    await user.click(screen.getByRole("menuitem", { name: "Dar de baja" }));
     await act(() => overlayHistorySettled());
-    const confirmation = await screen.findByRole("dialog", { name: /^Deshabilitar punto de suministro en / });
-    await user.click(within(confirmation).getByRole("button", { name: "Deshabilitar" }));
-    return confirmation;
+    const overlay = await screen.findByRole("dialog", { name: "Dar de baja el punto de suministro" });
+    await user.click(await within(overlay).findByRole("button", { name: "Dar de baja" }));
+    return overlay;
   }
 
-  it("UI-OVL-002 the confirmation, which holds no request, closes on confirm before the request settles", async () => {
+  it("UI-OVL-002 the overlay holds its request: nothing closes it until the request settles", async () => {
     const user = userEvent.setup();
     const { answerDisable } = renderList();
 
-    const confirmation = await confirmDisable(user);
+    const overlay = await submitDisable(user);
 
-    await waitFor(() => expect(confirmation).not.toBeInTheDocument());
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(within(overlay).getByRole("button", { name: "Cancelar" })).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(overlay).toBeInTheDocument();
     await act(async () => answerDisable());
-    expect(await screen.findByRole("dialog", { name: /ha sido deshabilitado/ })).toBeInTheDocument();
+    await waitFor(() => expect(overlay).not.toBeInTheDocument());
   });
 
-  it("UI-OVL-004 confirmation, success dialog, close: one back returns to the page before the list", async () => {
+  it("UI-OVL-004 overlay, success: one back returns to the page before the list", async () => {
     const user = userEvent.setup();
     const { answerDisable } = renderList();
 
-    await confirmDisable(user);
+    const overlay = await submitDisable(user);
     await act(async () => answerDisable());
-    const success = await screen.findByRole("dialog", { name: /ha sido deshabilitado/ });
-    await act(() => overlayHistorySettled());
-    await user.click(within(success).getByRole("button", { name: "Cerrar" }));
 
-    await waitFor(() => expect(success).not.toBeInTheDocument());
+    await waitFor(() => expect(overlay).not.toBeInTheDocument());
     await act(() => overlayHistorySettled());
     expect(window.location.pathname).toBe("/supply-points");
     expect(hasOverlayEntry()).toBe(false);
-
     await pressBack();
     expect(window.location.pathname).toBe("/start");
     expect(await screen.findByRole("heading", { name: "Inicio" })).toBeInTheDocument();

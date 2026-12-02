@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { mutation, query } from "../../test/queryState";
-import { buildCommunity, buildCommunityCapabilities, buildCurrentUser } from "../../test/fixtures";
+import {
+  buildCommunity,
+  buildCommunityCapabilities,
+  buildCurrentUser,
+  buildSupply,
+  buildSupplyCapabilities,
+} from "../../test/fixtures";
 import {
   useGetAllCommunities,
   useGetCommunityById,
@@ -15,6 +21,8 @@ import { useGetSuppliesByUserId } from "../../api/users/users";
 import { DisableConfirmationModal } from "../../components/Modals/DisableConfirmationModal";
 import { EnableConfirmationModal } from "../../components/Modals/EnableConfirmationModal";
 import { SupplyFormDialog } from "./SupplyFormDialog";
+import { SupplyStatusDialog } from "./SupplyStatusDialog";
+import { useSupplyInActiveCommunity } from "./useSupplyInActiveCommunity";
 
 /**
  * AC9 (#186): every surface that confirms a write changing the supply points
@@ -42,6 +50,8 @@ vi.mock(import("../../api/users/users"), async (importOriginal) => ({
   ...(await importOriginal()),
   useGetSuppliesByUserId: vi.fn(),
 }));
+
+vi.mock(import("./useSupplyInActiveCommunity"), () => ({ useSupplyInActiveCommunity: vi.fn() }));
 
 vi.mock(import("../../context/logged-user.context"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -91,6 +101,26 @@ describe("supply point confirmations name the community (AC9)", () => {
       screen.getByRole("heading", { name: `Rehabilitar punto de suministro en ${COMMUNITY_NAME}` }),
     ).toBeInTheDocument();
     expect(screen.getByText(HEADER_LINE)).toBeInTheDocument();
+  });
+
+  test.each([
+    ["disable", "Dar de baja el punto de suministro"],
+    ["enable", "Reactivar el punto de suministro"],
+  ] as const)("changing a supply point's status, in its overlay (%s)", (action, title) => {
+    vi.mocked(useSupplyInActiveCommunity).mockReturnValue({
+      supply: buildSupply({ enabled: action === "enable" ? false : true, capabilities: buildSupplyCapabilities({ canEdit: true }) }),
+      isLoading: false,
+      isNotFound: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    renderWithProviders(<SupplyStatusDialog supplyId="TEST-SUPPLY-ID" action={action} onClose={vi.fn()} />, {
+      activeCommunityId: "c1",
+    });
+
+    // The title is the issue's (#472); the header line names the community.
+    const dialog = screen.getByRole("dialog", { name: title });
+    expect(within(dialog).getByText(HEADER_LINE)).toBeInTheDocument();
   });
 
   test("creating a supply point, in its overlay", () => {

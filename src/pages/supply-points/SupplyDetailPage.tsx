@@ -17,6 +17,8 @@ import { SupplyDeletionDialog } from "./SupplyDeletionDialog";
 import { supplyDisplayLabel } from "../../utils/supplyDisplayLabel";
 import { SupplyLatestMonthSummary } from "./SupplyLatestMonthSummary";
 import { SupplyTransferDialog } from "./SupplyTransferDialog";
+import { SupplyStatusDialog } from "./SupplyStatusDialog";
+import type { SupplyStatusAction } from "../../utils/supplyStatus";
 import { useOverlayOpener } from "../../hooks/useOverlayOpener";
 import { SUPPLY_ID_PARAM, TODAY_PATH } from "../../utils/routes";
 import { SupplyHourlyCurveSection } from "./SupplyHourlyCurveSection";
@@ -43,8 +45,14 @@ export const SupplyDetailPage: FC = () => {
   // canEdit. Asking it here also keeps the history request from firing for a
   // supply the caller could not read in the first place.
   const canReadSupply = outcomeFromResource(supplyPoint?.capabilities, "canRead");
-  const { remove, transferOwnership, downloadHourlyCurve, importHourlyCurve } =
+  const { edit, disable, enable, correctStatusDate, remove, transferOwnership, downloadHourlyCurve, importHourlyCurve } =
     useSupplyActions().forSupply(supplyPoint).actions;
+  // The status actions this supply was given, each only where it applies (#472).
+  const statusActions: SupplyStatusAction[] = [
+    ...(disable ? (["disable"] as const) : []),
+    ...(enable ? (["enable"] as const) : []),
+    ...(correctStatusDate ? (["correct"] as const) : []),
+  ];
   // "En este punto" renders only for a caller who may read the supply: each of
   // its rows needs canRead as well as its section, since without it "Último
   // mes publicado" shows only its title and a jump there leads to nothing
@@ -54,6 +62,9 @@ export const SupplyDetailPage: FC = () => {
   // The ownership transfer, and the header's menu button focus returns to.
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const transferOpener = useOverlayOpener(isTransferOpen);
+  // The status overlay open, by action, and the menu button focus returns to.
+  const [statusAction, setStatusAction] = useState<SupplyStatusAction | null>(null);
+  const statusOpener = useOverlayOpener(!!statusAction);
   // Each navigation here leaves the page as an overlay closes (UI-OVL-004).
   const navigate = useOverlayNavigate();
   // A plant's detail opens only to whoever may manage that plant (#406). The
@@ -120,6 +131,11 @@ export const SupplyDetailPage: FC = () => {
               setIsTransferOpen(true);
             })
           }
+          statusActions={statusActions}
+          onStatusRequest={(action, opener) => {
+            statusOpener.record(opener);
+            setStatusAction(action);
+          }}
           plantHref={plantHref}
           todayHref={todayHref}
         />
@@ -163,6 +179,13 @@ export const SupplyDetailPage: FC = () => {
       {/* Mounted on open, with the gate of the menu item that opens it. */}
       {isTransferOpen && transferOwnership && (
         <SupplyTransferDialog supplyId={supplyPointId} onClose={() => setIsTransferOpen(false)} />
+      )}
+
+      {/* Mounted on open, with canEdit, the gate the status actions share: a
+          refusal saying the page was stale refreshes the supply, which may
+          withdraw the action, and the overlay stays to say so. */}
+      {statusAction && edit && (
+        <SupplyStatusDialog supplyId={supplyPointId} action={statusAction} onClose={() => setStatusAction(null)} />
       )}
 
       {/* Coefficient history: contract information about the supply. */}

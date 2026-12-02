@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
@@ -34,6 +34,48 @@ describe("SupplyDetailHeader", () => {
       address: "Calle Test 1",
       phoneNumber: "600000000",
     }),
+  });
+
+  it("UI-SUP-036 offers the status actions it is given, between the transfer and the deletion, and names the opener", async () => {
+    const onStatusRequest = vi.fn();
+    render(
+      <SupplyDetailHeader
+        supplyPoint={{ ...mockSupplyPoint, enabled: false, statusEffectiveDate: "2026-07-15" }}
+        onTransferRequest={vi.fn()}
+        statusActions={["enable", "correct"]}
+        onStatusRequest={onStatusRequest}
+        onDeleteRequest={vi.fn()}
+      />,
+    );
+    const menuButton = screen.getByRole("button", { name: "Más opciones del punto de suministro" });
+
+    await userEvent.click(menuButton);
+
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Cambiar titular",
+      "Reactivar",
+      "Corregir fecha de baja",
+      "Eliminar punto de suministro",
+    ]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Corregir fecha de baja" }));
+    expect(onStatusRequest).toHaveBeenCalledExactlyOnceWith("correct", menuButton);
+  });
+
+  it("UI-SUP-036 names the correction after the date it corrects", async () => {
+    render(
+      <SupplyDetailHeader
+        supplyPoint={{ ...mockSupplyPoint, enabled: true, statusEffectiveDate: "2026-07-15" }}
+        statusActions={["disable", "correct"]}
+        onStatusRequest={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Más opciones del punto de suministro" }));
+
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Dar de baja",
+      "Corregir fecha de reactivación",
+    ]);
   });
 
   it("renders supply point information", () => {

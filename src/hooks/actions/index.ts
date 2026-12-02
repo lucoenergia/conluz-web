@@ -74,4 +74,5 @@ export {
   type SupplyEditResult,
   type SupplyHourlyCurveDownloadResult,
   type SupplyHourlyCurveImportResult,
+  type SupplyStatusResult,
 } from "./useSupplyActions";

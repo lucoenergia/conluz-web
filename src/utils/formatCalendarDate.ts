@@ -85,6 +85,16 @@ export const SHORT_CALENDAR_DATE: Intl.DateTimeFormatOptions = {
   year: "numeric",
 };
 
+/**
+ * Numeric form -- "15/07/2026". For a supply's status dates, in its label and
+ * in the messages and refusals about its status (#472).
+ */
+export const NUMERIC_CALENDAR_DATE: Intl.DateTimeFormatOptions = {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+};
+
 const TIME_OF_DAY = new Intl.DateTimeFormat("es-ES", {
   hour: "2-digit",
   minute: "2-digit",

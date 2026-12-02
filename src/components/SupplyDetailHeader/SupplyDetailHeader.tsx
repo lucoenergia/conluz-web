@@ -6,12 +6,16 @@ import LocationOnIcon from "@mui/icons-material/LocationOn";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import SwapHorizOutlinedIcon from "@mui/icons-material/SwapHorizOutlined";
+import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import EditCalendarOutlinedIcon from "@mui/icons-material/EditCalendarOutlined";
 import TodayRoundedIcon from "@mui/icons-material/TodayRounded";
 import type { SupplyResponse } from "../../api/models";
 import { DetailHeader, type DetailFact, type DetailKeyFacts } from "../DetailHeader";
 import { MenuTemplate } from "../Menu/MenuTemplate";
 import { colors, radii } from "../../theme/tokens";
 import { supplyDisplayLabel } from "../../utils/supplyDisplayLabel";
+import { supplyStatusActionLabel, type SupplyStatusAction } from "../../utils/supplyStatus";
 
 export interface SupplyDetailHeaderProps {
   supplyPoint?: SupplyResponse;
@@ -29,6 +33,14 @@ export interface SupplyDetailHeaderProps {
    */
   onTransferRequest?: (opener: HTMLElement | null) => void;
   /**
+   * The status actions the supply was given, in menu order: "Dar de baja" or
+   * "Reactivar", and the correction of the last change's date (#472). Each is
+   * offered with onStatusRequest.
+   */
+  statusActions?: readonly SupplyStatusAction[];
+  /** Opens the status overlay for an action, with the menu's button as the control focus returns to. */
+  onStatusRequest?: (action: SupplyStatusAction, opener: HTMLElement | null) => void;
+  /**
    * Where the plant this supply belongs to opens, when the caller may open it.
    * Without it a plant's own supply is still tagged, as plain text.
    */
@@ -43,12 +55,20 @@ export interface SupplyDetailHeaderProps {
 
 const PLANT_TAG_SX = { fontWeight: 600, bgcolor: colors.brand.surface, color: "primary.main" } as const;
 
+const STATUS_ICONS = {
+  disable: BlockOutlinedIcon,
+  enable: CheckCircleOutlineIcon,
+  correct: EditCalendarOutlinedIcon,
+} as const;
+
 export const SupplyDetailHeader: FC<SupplyDetailHeaderProps> = ({
   supplyPoint,
   isLoading = false,
   error = null,
   onDeleteRequest,
   onTransferRequest,
+  statusActions = [],
+  onStatusRequest,
   plantHref,
   todayHref,
 }) => {
@@ -67,7 +87,14 @@ export const SupplyDetailHeader: FC<SupplyDetailHeaderProps> = ({
     onTransferRequest?.(opener);
   };
 
-  const menu = (onDeleteRequest || onTransferRequest) && supplyPoint && (
+  const handleStatusClick = (action: SupplyStatusAction) => {
+    const opener = anchorElement;
+    setAnchorElement(null);
+    onStatusRequest?.(action, opener);
+  };
+
+  const offeredStatus = onStatusRequest ? statusActions : [];
+  const menu = (onDeleteRequest || onTransferRequest || offeredStatus.length > 0) && supplyPoint && (
     <>
       <IconButton
         onClick={(event: MouseEvent<HTMLElement>) => setAnchorElement(event.currentTarget)}
@@ -93,8 +120,20 @@ export const SupplyDetailHeader: FC<SupplyDetailHeaderProps> = ({
               </Typography>
             </MenuItem>
           )}
+          {onTransferRequest && offeredStatus.length > 0 && <Divider />}
+          {offeredStatus.map((action) => {
+            const Icon = STATUS_ICONS[action];
+            return (
+              <MenuItem key={action} onClick={() => handleStatusClick(action)}>
+                <Icon sx={{ mr: 2, fontSize: 20, color: "primary.main", flexShrink: 0 }} />
+                <Typography variant="body2" sx={{ fontWeight: 500, textAlign: "left" }}>
+                  {supplyStatusActionLabel(action, supplyPoint.enabled)}
+                </Typography>
+              </MenuItem>
+            );
+          })}
           {/* Deleting is destructive, so it goes last, below a divider. */}
-          {onTransferRequest && onDeleteRequest && <Divider />}
+          {(onTransferRequest || offeredStatus.length > 0) && onDeleteRequest && <Divider />}
           {onDeleteRequest && (
             <MenuItem
               onClick={handleDeleteClick}

@@ -135,9 +135,11 @@ function server(onDelete: (state: ServerState) => unknown, supplies: SupplyRespo
         state.supplies = state.supplies.map((supply) =>
           supply.id === DELETABLE_ID ? { ...supply, enabled: false } : supply,
         );
-        return undefined;
+        return state.supplies.find((supply) => supply.id === DELETABLE_ID);
       },
     },
+    // The status overlay reads the supply it changes.
+    { method: "GET", url: DELETE_URL, respond: () => state.supplies.find((supply) => supply.id === DELETABLE_ID) },
   ];
   return { state, routes };
 }
@@ -348,16 +350,16 @@ describe("disabling a supply from a member's supplies", () => {
     mockCustomInstance.mockReset();
   });
 
-  // The refusals above recommend «Deshabilitar», which an admin may do from here.
+  // The refusals above recommend a status change, which an admin may make from here.
   it("refetches the member's supplies, and the row shows the new state", async () => {
     const user = userEvent.setup();
     const { state } = renderPage(`/supply-points?personId=${OWNER_ID}`, deleted);
     await screen.findByRole("link", { name: "Casa de Lucía" });
 
     await user.click(await screen.findByRole("button", { name: MENU_BUTTON }));
-    await user.click(screen.getByRole("menuitem", { name: "Deshabilitar" }));
-    await screen.findByRole("heading", { name: /^Deshabilitar punto de suministro en / });
-    await user.click(screen.getByRole("button", { name: "Deshabilitar" }));
+    await user.click(screen.getByRole("menuitem", { name: "Dar de baja" }));
+    const overlay = await screen.findByRole("dialog", { name: "Dar de baja el punto de suministro" });
+    await user.click(await within(overlay).findByRole("button", { name: "Dar de baja" }));
 
     await waitFor(() => expect(state.ownerListServed).toBe(2));
     // Both supplies were enabled; only the refetched read can say otherwise.

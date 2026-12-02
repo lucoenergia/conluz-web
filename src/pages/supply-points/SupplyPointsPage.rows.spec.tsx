@@ -282,12 +282,76 @@ describe("the row menu", () => {
     });
 
     await userEvent.click(screen.getByRole("button", { name: "Más acciones para Casa" }));
-    expect(screen.getByRole("menuitem", { name: "Deshabilitar" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Dar de baja" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Eliminar punto de suministro" })).not.toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
 
     await userEvent.click(screen.getByRole("button", { name: "Más acciones para Garaje" }));
-    expect(screen.getByRole("menuitem", { name: "Activar" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Reactivar" })).toBeInTheDocument();
+  });
+
+  describe("UI-SUP-036 the status actions", () => {
+    const PLANT = { id: "p-1", name: "Planta Norte" };
+    const openMenu = async (name: string) => {
+      await userEvent.click(screen.getByRole("button", { name: `Más acciones para ${name}` }));
+    };
+    const item = (name: string) => screen.queryByRole("menuitem", { name });
+
+    it("UI-SUP-036 offers 'Dar de baja' for an enabled supply, and never 'Reactivar' or a correction without a date", async () => {
+      setup({ supplies: [supply({ id: "s-01", name: "Casa", enabled: true, statusEffectiveDate: null }, { canEdit: true })] });
+
+      await openMenu("Casa");
+
+      expect(item("Dar de baja")).toBeInTheDocument();
+      expect(item("Reactivar")).not.toBeInTheDocument();
+      expect(item("Corregir fecha de reactivación")).not.toBeInTheDocument();
+    });
+
+    it("UI-SUP-036 offers 'Reactivar' and 'Corregir fecha de baja' for a disabled supply with a date", async () => {
+      setup({
+        supplies: [supply({ id: "s-01", name: "Casa", enabled: false, statusEffectiveDate: "2026-07-15" }, { canEdit: true })],
+      });
+
+      await openMenu("Casa");
+
+      expect(item("Reactivar")).toBeInTheDocument();
+      expect(item("Corregir fecha de baja")).toBeInTheDocument();
+      expect(item("Dar de baja")).not.toBeInTheDocument();
+    });
+
+    it("UI-SUP-036 offers 'Corregir fecha de reactivación' for an enabled supply with a date", async () => {
+      setup({
+        supplies: [supply({ id: "s-01", name: "Casa", enabled: true, statusEffectiveDate: "2026-07-15" }, { canEdit: true })],
+      });
+
+      await openMenu("Casa");
+
+      expect(item("Corregir fecha de reactivación")).toBeInTheDocument();
+    });
+
+    it("UI-SUP-036 never offers 'Dar de baja' for a plant's own supply, which the backend always refuses", async () => {
+      setup({
+        supplies: [supply({ id: "s-01", name: "Casa", enabled: true, plant: PLANT }, { canEdit: true })],
+      });
+
+      await openMenu("Casa");
+
+      expect(item("Editar")).toBeInTheDocument();
+      expect(item("Dar de baja")).not.toBeInTheDocument();
+    });
+
+    it("UI-SUP-036 offers no status action without canEdit", async () => {
+      setup({
+        supplies: [
+          supply({ id: "s-01", name: "Casa", enabled: false, statusEffectiveDate: "2026-07-15" }, { canDelete: true }),
+        ],
+      });
+
+      await openMenu("Casa");
+
+      expect(item("Reactivar")).not.toBeInTheDocument();
+      expect(item("Corregir fecha de baja")).not.toBeInTheDocument();
+    });
   });
 
   it("decides the chevron over the whole list, so a page without actions shows none either", async () => {

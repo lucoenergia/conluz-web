@@ -6,10 +6,12 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import SwapHorizOutlinedIcon from "@mui/icons-material/SwapHorizOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import EditCalendarOutlinedIcon from "@mui/icons-material/EditCalendarOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import { RowActionsMenu } from "../../components/ListTable";
 import type { SupplyResponse } from "../../api/models";
 import type { SupplyRowActions } from "../../hooks/actions/useSupplyActions";
+import { supplyStatusActionLabel, type SupplyStatusAction } from "../../utils/supplyStatus";
 import { supplyHref } from "./supplyRows";
 
 export interface SupplyRowMenuProps {
@@ -19,8 +21,8 @@ export interface SupplyRowMenuProps {
   supply: SupplyResponse | undefined;
   /** That supply's actions, from `forSupply`. An action it was not given is undefined, and its item is not offered. */
   actions: SupplyRowActions["actions"];
-  onDisable: () => void;
-  onEnable: () => void;
+  /** Opens the status overlay for that action over the list (#472). */
+  onStatusChange: (action: SupplyStatusAction) => void;
   /** Opens the supply form over the list (UI-SUP-019). */
   onEdit: () => void;
   /** Opens the ownership transfer over the list (UI-SUP-024). */
@@ -30,7 +32,8 @@ export interface SupplyRowMenuProps {
 
 /**
  * The supply list's row menu (UI-SUP-001). Each item is the supply's own
- * answer; the supply's state picks between "Deshabilitar" and "Activar".
+ * answer, and a status action is given only where it applies: "Dar de baja"
+ * or "Reactivar", and the correction of the last change's date.
  * Deleting is destructive, so it goes last, below a divider, in the error colour.
  */
 export const SupplyRowMenu: FC<SupplyRowMenuProps> = ({
@@ -38,14 +41,12 @@ export const SupplyRowMenu: FC<SupplyRowMenuProps> = ({
   onClose,
   supply,
   actions,
-  onDisable,
-  onEnable,
+  onStatusChange,
   onEdit,
   onTransfer,
   onDelete,
 }) => {
-  const disable = supply?.enabled ? actions.disable : undefined;
-  const enable = supply && !supply.enabled ? actions.enable : undefined;
+  const { disable, enable, correctStatusDate } = actions;
   const select = (choose: () => void) => () => {
     onClose();
     choose();
@@ -77,21 +78,29 @@ export const SupplyRowMenu: FC<SupplyRowMenuProps> = ({
           <ListItemText>Cambiar titular</ListItemText>
         </MenuItem>
       )}
-      {(disable || enable || actions.remove) && <Divider />}
-      {disable && (
-        <MenuItem onClick={select(onDisable)}>
+      {(disable || enable || correctStatusDate || actions.remove) && <Divider />}
+      {supply && disable && (
+        <MenuItem onClick={select(() => onStatusChange("disable"))}>
           <ListItemIcon>
-            <BlockOutlinedIcon fontSize="small" sx={{ color: "error.main" }} />
+            <BlockOutlinedIcon fontSize="small" sx={{ color: "primary.main" }} />
           </ListItemIcon>
-          <ListItemText sx={{ color: "error.main" }}>Deshabilitar</ListItemText>
+          <ListItemText>{supplyStatusActionLabel("disable", supply.enabled)}</ListItemText>
         </MenuItem>
       )}
-      {enable && (
-        <MenuItem onClick={select(onEnable)}>
+      {supply && enable && (
+        <MenuItem onClick={select(() => onStatusChange("enable"))}>
           <ListItemIcon>
-            <CheckCircleOutlineIcon fontSize="small" sx={{ color: "success.main" }} />
+            <CheckCircleOutlineIcon fontSize="small" sx={{ color: "primary.main" }} />
           </ListItemIcon>
-          <ListItemText sx={{ color: "success.main" }}>Activar</ListItemText>
+          <ListItemText>{supplyStatusActionLabel("enable", supply.enabled)}</ListItemText>
+        </MenuItem>
+      )}
+      {supply && correctStatusDate && (
+        <MenuItem onClick={select(() => onStatusChange("correct"))}>
+          <ListItemIcon>
+            <EditCalendarOutlinedIcon fontSize="small" sx={{ color: "primary.main" }} />
+          </ListItemIcon>
+          <ListItemText>{supplyStatusActionLabel("correct", supply.enabled)}</ListItemText>
         </MenuItem>
       )}
       {actions.remove && (

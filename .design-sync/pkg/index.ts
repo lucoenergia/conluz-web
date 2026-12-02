@@ -124,6 +124,7 @@ export { LoadingStat } from "../../src/components/Stat/LoadingStat";
 export { SupplyDetailCard } from "../../src/components/SupplyDetailCard/SupplyDetailCard";
 export { LoadingSupplyDetailCard } from "../../src/components/SupplyDetailCard/LoadingSupplyDetailCard";
 export { SupplyDetailHeader } from "../../src/components/SupplyDetailHeader/SupplyDetailHeader";
+export { SupplyStatusOverlay } from "../../src/components/SupplyStatusOverlay/SupplyStatusOverlay";
 export { SupplySelector } from "../../src/components/SupplySelector/SupplySelector";
 export { SupplyFormFields } from "../../src/components/SupplyForm/SupplyFormFields";
 export { SupplyStatsCard } from "../../src/components/SupplyStatsCard/SupplyStatsCard";

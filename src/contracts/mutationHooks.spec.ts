@@ -292,6 +292,7 @@ const ACTION_COVERAGE: Record<string, Decision> = {
   useCorrectSupplyStatusDate: {
     scope: "supply",
     capability: "canEdit",
+    hook: "useSupplyActions",
     approximates: "the endpoint takes the guard of enable and disable (lucoenergia/conluz#647), which canEdit answers for",
   },
   // The capability the contract names for the endpoint (lucoenergia/conluz#412).

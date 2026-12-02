@@ -33,12 +33,32 @@ const withMenuOpen: Story["render"] = (args) => (
 export const Deletable: Story = { tags: ["design-sync"], args: { onDeleteRequest: () => {} }, render: withMenuOpen };
 
 /**
- * For a community admin, to whom the supply reports canTransferOwnership and canDelete: the menu holds
- * "Cambiar titular", then "Eliminar punto de suministro" below a divider.
+ * For a community admin, to whom the supply reports canTransferOwnership, canEdit and canDelete: the
+ * menu holds "Cambiar titular", then the status action that applies, "Dar de baja" for an enabled
+ * supply (#472), then "Eliminar punto de suministro" below a divider.
  */
 export const Transferable: Story = {
   tags: ["design-sync"],
-  args: { onTransferRequest: () => {}, onDeleteRequest: () => {} },
+  args: {
+    onTransferRequest: () => {},
+    statusActions: ["disable"],
+    onStatusRequest: () => {},
+    onDeleteRequest: () => {},
+  },
+  render: withMenuOpen,
+};
+
+/**
+ * A disabled supply whose baja is dated, for a community admin: the menu offers "Reactivar" and the
+ * correction of the date it left, "Corregir fecha de baja" (#472).
+ */
+export const DisabledWithStatusActions: Story = {
+  tags: ["design-sync"],
+  args: {
+    supplyPoint: DISABLED_PLAZA_MAYOR_SUPPLY,
+    statusActions: ["enable", "correct"],
+    onStatusRequest: () => {},
+  },
   render: withMenuOpen,
 };
 

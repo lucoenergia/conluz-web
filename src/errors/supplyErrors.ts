@@ -1,3 +1,4 @@
+import type { RestErrorDetailCode } from "../api/models";
 import { getFirstApiErrorCode, getFirstApiErrorMessage } from "./apiErrorCatalogue";
 
 /**
@@ -37,4 +38,22 @@ export function supplyDeletionRefusalMessage(error: unknown): string {
     return getFirstApiErrorMessage(error, MESSAGES.other);
   }
   return MESSAGES[refusal];
+}
+
+/**
+ * The refusals of a status change that say the screen was stale
+ * (lucoenergia/conluz#647; #472): the supply already has the status asked for,
+ * or has no change left to correct. The supply's reads are refreshed after
+ * each, so the screen shows its real status.
+ */
+export const SUPPLY_STATUS_STALE_CODES = [
+  "SUPPLY_ALREADY_DISABLED",
+  "SUPPLY_ALREADY_ENABLED",
+  "SUPPLY_STATUS_CHANGE_NOT_FOUND",
+] as const satisfies readonly RestErrorDetailCode[];
+
+/** Whether a refused status change says the screen was stale. */
+export function isStaleSupplyStatusRefusal(error: unknown): boolean {
+  const code = getFirstApiErrorCode(error);
+  return (SUPPLY_STATUS_STALE_CODES as readonly RestErrorDetailCode[]).includes(code as RestErrorDetailCode);
 }
