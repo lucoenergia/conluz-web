@@ -8,7 +8,7 @@
 | **Roles** | A caller who may read the active community (`canRead`): members and community admins. Another member's supply, in the selector's "Punto que estás consultando" group: a caller the active community grants `canManage`, on a supply that reports `canRead` |
 | **Domain rules** | n/a (the data is `getSupplyEnergyToday`, lucoenergia/conluz#595) |
 | **Design reference** | Claude Design canvas "Datos de hoy", alternative 1 "Nodos", final artboards |
-| **Last reviewed against code** | #432 |
+| **Last reviewed against code** | #433 |
 
 ## Purpose
 
@@ -129,6 +129,47 @@ A community admin can look at any supply of the community the same way, from its
 - **Implements:** n/a
 - **Source:** #432
 
+### UI-TDY-009 — Particles move on the absolute scale, and changes ease over 600 ms
+
+- **Status:** Active
+- **Rule:** Particle speed MUST follow the absolute log scale
+  `clamp(14 + 30·log₂(1 + P/0.25 kW), 14, 120)` per second, in units of the hero's base canvas, and
+  changes of thickness and speed MUST interpolate over 600 ms.
+  - The particles are dots in the paper colour, one every 16 units, drawn only on the line between
+    the conduit's start and its arrowhead. The chevrons are hidden while they run.
+  - The interpolation eases out from the current values. The figures and the value pill change at
+    once, with no animated counter.
+- **Rationale:** Flows must not jump between polls, and 0.2 kW must never look like 2 kW.
+- **Implements:** n/a
+- **Source:** #433
+
+### UI-TDY-010 — No motion where no energy flows
+
+- **Status:** Active
+- **Rule:** A flow at 0 kW, not flowing, or with stale data MUST NOT show moving particles; on
+  reaching 0 kW the conduit MUST be dashed within 1 s.
+  - On reaching 0 kW, no new particle enters. The particles in flight fade while the conduit thins,
+    then the conduit turns dashed. A power above 0 before then resumes the flow from the current
+    thickness.
+  - Stale data shows the static conduit, chevrons included, with no particles, until fresh data
+    resumes the flow.
+- **Rationale:** Motion must never suggest energy that is not flowing.
+- **Implements:** n/a
+- **Source:** #433
+
+### UI-TDY-011 — Motion is optional and stops when nobody sees it
+
+- **Status:** Active
+- **Rule:** With reduced motion, the hero MUST render with no particles, exactly as the static
+  rendering, and with instant transitions; the animation MUST stop while the page is hidden.
+  - A change of the reduced-motion setting applies without reloading.
+  - Back on a visible page, the animation resumes where it was, without a jump for the time spent
+    hidden.
+- **Rationale:** Accessibility: no information depends on motion, since the status sentence and the
+  figures carry every value.
+- **Implements:** n/a
+- **Source:** #433
+
 ## States
 
 | State | Rendered | Actions available |
@@ -136,6 +177,7 @@ A community admin can look at any supply of the community the same way, from its
 | Loading (first load) | The selector's skeleton; then skeletons under the figures' labels and for the curve | — |
 | No own supply, no viewed supply | A neutral note, "No tienes puntos de suministro en esta comunidad", no selector | — |
 | Available, power flowing | Hero with a solid conduit, sentence, "Te llega ahora" and today's energy, β line, curve, note | Choose another supply |
+| Available, power reaching 0 (drain) | Hero with the solid conduit thinning, its particles fading, then the dashed conduit within 1 s | Choose another supply |
 | Available, power 0 | Hero with a dashed conduit, "not producing" sentence, today's energy only | Choose another supply |
 | Available, no current power | Hero with a dashed conduit, "no data now" sentence, today's energy only | Choose another supply |
 | Stale (normal) | A neutral notice with the time of the last data; values read "a las {hh:mm}" | Choose another supply |
