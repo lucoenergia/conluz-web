@@ -53,10 +53,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The last page of a long list: its three rows and the pagination under them. */
 export const Members: Story = {
   tags: ["design-sync"],
   args: {
-    footer: <ListPagination page={1} pageCount={3} total={63} noun={{ one: "miembro", other: "miembros" }} onChange={noop} />,
+    footer: <ListPagination page={3} pageCount={3} total={53} noun={{ one: "miembro", other: "miembros" }} onChange={noop} />,
   },
 };
 

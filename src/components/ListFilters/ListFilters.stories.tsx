@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Stateful } from "../../design-system/storyHelpers";
+import { OpenedOnMount, Stateful } from "../../design-system/storyHelpers";
 import { SearchBar } from "../SearchBar/SearchBar";
 import { ListFilters, type ListFilterOption } from "./ListFilters";
 
@@ -77,31 +77,34 @@ export const Active: Story = {
   ),
 };
 
+/** Below LIST_TABLE_MIN_WIDTH the counts sit in the panel, so the story opens it once mounted. */
 export const WithCounts: Story = {
   tags: ["design-sync"],
   render: () => (
-    <Stateful initial="all">
-      {(status, setStatus) => (
-        <ListFilters
-          filters={[
-            {
-              key: "status",
-              label: "Estado",
-              value: status,
-              options: [
-                { value: "all", label: "Todos (14)" },
-                { value: "warnings", label: "Con avisos (4)" },
-                { value: "APPLIED_SAME_DATE", label: "Aplicado · misma fecha (9)" },
-                { value: "NOT_DISTINGUISHABLE", label: "No distinguible (3)" },
-                { value: "NOT_OBSERVABLE", label: "No observable · punto de la planta (1)" },
-              ],
-              onChange: setStatus,
-              width: 320,
-            },
-          ]}
-          resultLabel="Ver 14 puntos"
-        />
-      )}
-    </Stateful>
+    <OpenedOnMount selector="button[aria-controls]">
+      <Stateful initial="all">
+        {(status, setStatus) => (
+          <ListFilters
+            filters={[
+              {
+                key: "status",
+                label: "Estado",
+                value: status,
+                options: [
+                  { value: "all", label: "Todos (14)" },
+                  { value: "warnings", label: "Con avisos (4)" },
+                  { value: "APPLIED_SAME_DATE", label: "Aplicado · misma fecha (9)" },
+                  { value: "NOT_DISTINGUISHABLE", label: "No distinguible (3)" },
+                  { value: "NOT_OBSERVABLE", label: "No observable · punto de la planta (1)" },
+                ],
+                onChange: setStatus,
+                width: 320,
+              },
+            ]}
+            resultLabel="Ver 14 puntos"
+          />
+        )}
+      </Stateful>
+    </OpenedOnMount>
   ),
 };

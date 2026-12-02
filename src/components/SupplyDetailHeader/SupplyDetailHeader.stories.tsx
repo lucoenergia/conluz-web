@@ -22,8 +22,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Active: Story = { tags: ["design-sync"], decorators: [fullWidth] };
 
+/** Opens the header's kebab menu once mounted, with room below for it to drop into. */
+const withMenuOpen: Story["render"] = (args) => (
+  <OpenedOnMount selector="button[aria-label='Más opciones del punto de suministro']" sx={{ width: "100%", minHeight: 260 }}>
+    <SupplyDetailHeader {...args} />
+  </OpenedOnMount>
+);
+
 /** For a caller the supply reports canDelete to: the menu holds "Eliminar punto de suministro". */
-export const Deletable: Story = { tags: ["design-sync"], decorators: [fullWidth], args: { onDeleteRequest: () => {} } };
+export const Deletable: Story = { tags: ["design-sync"], args: { onDeleteRequest: () => {} }, render: withMenuOpen };
 
 /**
  * For a community admin, to whom the supply reports canTransferOwnership and canDelete: the menu holds
@@ -31,8 +38,8 @@ export const Deletable: Story = { tags: ["design-sync"], decorators: [fullWidth]
  */
 export const Transferable: Story = {
   tags: ["design-sync"],
-  decorators: [fullWidth],
   args: { onTransferRequest: () => {}, onDeleteRequest: () => {} },
+  render: withMenuOpen,
 };
 
 /** For a caller who may read the supply, which backs no plant: "Ver datos de hoy" sits beside the menu (#432). */

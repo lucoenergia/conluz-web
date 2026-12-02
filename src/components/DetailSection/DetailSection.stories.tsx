@@ -3,7 +3,6 @@ import { Box, Skeleton, Typography } from "@mui/material";
 import { Icons } from "../../design-system/icons";
 import { colors } from "../../theme/tokens";
 import { ENERGY_COLORS } from "../EnergyFigures/energyColors";
-import { LegendEntry } from "../EnergyFigures/LegendEntry";
 import { NeutralNotice } from "../EnergyFigures/NeutralNotice";
 import { Swatch } from "../EnergyFigures/Swatch";
 import { LoadingStat } from "../Stat/LoadingStat";
@@ -30,6 +29,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The figure only: the plant page draws the inverter's power curve under it, which is not a design-system component. */
 export const InverterToday: Story = {
   tags: ["design-sync"],
   args: {
@@ -45,10 +45,6 @@ export const InverterToday: Story = {
           <Typography variant="h4" component="p" sx={{ color: colors.text.primary, fontWeight: 700 }}>
             48,6 kWh
           </Typography>
-        </Box>
-        <Box component="ul" aria-label="Leyenda" sx={{ display: "flex", flexWrap: "wrap", gap: 2, listStyle: "none", m: 0, p: 0 }}>
-          <LegendEntry swatch={<Swatch bgcolor={ENERGY_COLORS.assigned} />} label="Potencia del inversor (kW)" />
-          <LegendEntry swatch={<Swatch bgcolor={colors.brand.main} line />} label="Ahora" />
         </Box>
       </Box>
     ),
