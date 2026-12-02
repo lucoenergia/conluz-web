@@ -248,10 +248,10 @@ test.describe("Visual baselines", () => {
     await expect(page.getByRole("link", { name: "Casa Principal" })).toBeVisible();
     await stabilizePage(page);
 
-    // The enabled supply's menu, which proves it by offering "Deshabilitar"
-    // rather than "Activar".
+    // The enabled supply's menu, which proves it by offering "Dar de baja"
+    // rather than "Reactivar" (#472).
     await page.getByRole("button", { name: `Más acciones para ${FIXED_SUPPLY_NAME}` }).click();
-    await expect(page.getByRole("menuitem", { name: "Deshabilitar" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Dar de baja" })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "Eliminar punto de suministro" })).toBeVisible();
     await stabilizePage(page);
 
