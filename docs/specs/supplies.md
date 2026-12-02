@@ -4,11 +4,11 @@
 | --- | --- |
 | **Prefix** | `UI-SUP` |
 | **Status** | Active |
-| **Routes** | `/supply-points`, `/supply-points?personId=…` (a member's supplies), `/supply-points/:supplyPointId`; creating and editing a supply open in the shared overlay over the list, and changing its holder over the list or the detail page |
-| **Roles** | Any member of the active community reads them. Deleting: a caller to whom the supply reports `canDelete`. Creating and importing, and seeing each supply's owner in the list: a caller to whom the active community reports `canManage`. Editing: a caller to whom the supply reports `canEdit`. Changing its holder: a caller to whom the supply reports `canTransferOwnership`. Uploading its hourly curve: a caller to whom the supply reports `canImportHourlyCurve`. The supply's figures, "Ver análisis completo", the "En este punto" summary and downloading its hourly Datadis curve: a caller to whom the supply reports `canRead`, disabled supplies included |
-| **Domain rules** | `lucoenergia/conluz`: SUP-001, SUP-002, SUP-004, SUP-005, SUP-006, SUP-007, SUP-008, SUP-009, SUP-010, MEM-026, EPR-003, SEM-001 (lucoenergia/conluz#408); DCX-003, DCX-005 (lucoenergia/conluz#636), DCX-006, DCX-007, DCX-008 (lucoenergia/conluz#640); HCU-001, HCU-002 (lucoenergia/conluz#643) |
-| **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `FilterChipsBar` (the list; its shared rules are `record-lists.md`); the detail page's latest published month reuses `src/components/EnergyFigures/` (`PeriodHeader`, `PeriodUsageCard`, `PeriodTotals`), as the historical analysis page does; the "En este punto" summary reuses `DetailSummary` and `SummaryRow` (`src/components/DetailSummary/`), as the plant's "En esta planta" does, and the "Curva horaria" section `DetailSection`; its download opens in the shared `ResponsiveOverlay` with `MonthField`, and its upload in the same overlay |
-| **Last reviewed against code** | #465 |
+| **Routes** | `/supply-points`, `/supply-points?personId=…` (a member's supplies), `/supply-points/:supplyPointId`; creating and editing a supply open in the shared overlay over the list, and changing its holder or its status over the list or the detail page |
+| **Roles** | Any member of the active community reads them. Deleting: a caller to whom the supply reports `canDelete`. Creating and importing, and seeing each supply's owner in the list: a caller to whom the active community reports `canManage`. Editing, and "Dar de baja", "Reactivar" and correcting the date of its last status change: a caller to whom the supply reports `canEdit`. Changing its holder: a caller to whom the supply reports `canTransferOwnership`. Uploading its hourly curve: a caller to whom the supply reports `canImportHourlyCurve`. The supply's figures, "Ver análisis completo", the "En este punto" summary and downloading its hourly Datadis curve: a caller to whom the supply reports `canRead`, disabled supplies included |
+| **Domain rules** | `lucoenergia/conluz`: SUP-001, SUP-002, SUP-004, SUP-005, SUP-006, SUP-007, SUP-008, SUP-009, SUP-010, MEM-026, EPR-003, SEM-001 (lucoenergia/conluz#408); DCX-003, DCX-005 (lucoenergia/conluz#636), DCX-006, DCX-007, DCX-008 (lucoenergia/conluz#640); HCU-001, HCU-002 (lucoenergia/conluz#643); SUP-013 to SUP-021 (lucoenergia/conluz#647, lucoenergia/conluz#649), SUP-022, SUP-023 (lucoenergia/conluz#656), ADR-0007, ADR-0008 |
+| **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `FilterChipsBar` (the list; its shared rules are `record-lists.md`); the detail page's latest published month reuses `src/components/EnergyFigures/` (`PeriodHeader`, `PeriodUsageCard`, `PeriodTotals`), as the historical analysis page does; the "En este punto" summary reuses `DetailSummary` and `SummaryRow` (`src/components/DetailSummary/`), as the plant's "En esta planta" does, and the "Curva horaria" section `DetailSection`; its download opens in the shared `ResponsiveOverlay` with `MonthField`, and its upload in the same overlay; the status actions open `SupplyStatusOverlay`, on the same overlay, with `AppDatePicker` |
+| **Last reviewed against code** | #472 |
 
 ## Purpose
 
@@ -40,8 +40,13 @@ Let a community admin upload the hours Datadis does not serve from a file downlo
 distributor, knowing beforehand which files are accepted, why a file was refused, and what was
 stored.
 
+Let a community admin record the day a supply left its community or rejoined it, and correct that
+day, since a member's and the community's figures count a supply only while it is in its community;
+show since when a supply is out; and, after a deletion that could not remove all of the supply's
+data, tell them which data remains and that only support can remove it.
+
 This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #372, #411, #416,
-#423, #457 and #463 introduced.
+#423, #457, #463 and #472 introduced.
 
 ## Rules
 
@@ -67,11 +72,17 @@ This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #3
   - "Eliminar punto de suministro" MUST open a confirmation before any request is sent.
   - The confirmation MUST name the supply's CUPS, its name when it has one, and its owner, and say
     that the deletion cannot be undone.
+  - It MUST also say that the supply's consumption and production data are deleted and cannot be
+    recovered, and that Datadis data can only be synced again within its two-year window:
+    "También se borrarán sus datos de consumo y de producción (Datadis y Shelly). No se pueden
+    recuperar: los de Datadis solo se pueden volver a sincronizar si tienen menos de dos años."
+    Shelly is named only as UI-INT-015 allows; otherwise the parenthesis reads "(Datadis)".
   - Cancelling or dismissing the confirmation MUST send nothing.
 - **Rationale:** The deletion cannot be undone, and the CUPS alone is hard to recognise; the owner
-  is who the admin is usually acting for (UI-MBR-015).
-- **Implements:** n/a
-- **Source:** #290
+  is who the admin is usually acting for (UI-MBR-015). Its measurements are purged with it
+  (ADR-0008), and only the Datadis ones, within Datadis' two years, can be brought back.
+- **Implements:** SUP-022
+- **Source:** #290; #472 (the measurements line, lucoenergia/conluz#656)
 
 ### UI-SUP-003 — A deleted supply disappears from every read that showed it
 
@@ -93,18 +104,25 @@ This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #3
 - **Status:** Active
 - **Rule:**
   - A deletion refused with `SUPPLY_HAS_PLANTS` or `SUPPLY_HAS_PARTITION_COEFFICIENTS` MUST say why,
-    and MUST recommend disabling the supply to stop using it, naming the action as it appears in
-    the app: «Deshabilitar».
+    and what to do instead:
+    - `SUPPLY_HAS_PLANTS`: "No puedes eliminar este punto de suministro porque tiene una planta
+      asociada. Mueve la planta a otro punto o elimínala antes."
+    - `SUPPLY_HAS_PARTITION_COEFFICIENTS`: "No puedes eliminar este punto de suministro porque forma
+      parte de un acuerdo de reparto. Si quieres dejar de usarlo, dalo de baja con «Dar de baja» en
+      su menú."
   - A 403 MUST say the caller has no permission to delete the supply.
   - A 404 MUST say the supply no longer exists, and MUST refresh the reads that showed it, as
     UI-SUP-003 does. From the detail page, the screen returns to the supply list.
   - Any other failure MUST show a generic message.
   - After any refusal other than a 404 the supply MUST stay where it is.
 - **Rationale:** A plant or a sharing agreement's coefficients keep the supply in use, and the
-  backend keeps them as the community's records. Disabling stops using the supply and keeps them.
-  A 404 means somebody else already deleted the supply, so the screen is stale.
-- **Implements:** SUP-001
-- **Source:** #290, lucoenergia/conluz#412; #348 (the card menu became a row menu, behaviour unchanged)
+  backend keeps them as the community's records. Giving the supply its baja stops counting it and
+  keeps them, but a plant's own supply cannot be given its baja (SUP-020), so the plant has to be
+  moved or deleted first. A 404 means somebody else already deleted the supply, so the screen is
+  stale.
+- **Implements:** SUP-001, SUP-020
+- **Source:** #290, lucoenergia/conluz#412; #348 (the card menu became a row menu, behaviour
+  unchanged); #472 (what each code recommends, lucoenergia/conluz#647)
 
 ### UI-SUP-005 — The owner shown is their record in the supply's community
 
@@ -270,17 +288,21 @@ This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #3
 - **Implements:** SUP-004
 - **Source:** #348; changed in #252 (the detail header's tag) and #406 (the link follows the plant's `canManage`)
 
-### UI-SUP-013 — A disabled supply is "Dado de baja", and status is never coloured as a failure
+### UI-SUP-013 — A disabled supply says since when it is out, and status is never coloured as a failure
 
 - **Status:** Active
 - **Rule:**
-  - A disabled supply MUST be shown as "Dado de baja", and an enabled one MUST show no status.
+  - A disabled supply MUST be shown, on its row and on its detail page's header, as "De baja desde
+    el {dd/mm/aaaa}", from its `statusEffectiveDate`; one without a `statusEffectiveDate` MUST be
+    shown as "Dado de baja". An enabled supply MUST show no status.
   - The status filter and the header counter MUST say "Dados de baja".
-  - Filter chips MUST NOT use success or error colours.
-- **Rationale:** "Inactivo" is ambiguous, because a disabled supply has left the community. Colour is
-  reserved for failures.
-- **Implements:** n/a
-- **Source:** #348
+  - The status and the filter chips MUST NOT use success or error colours.
+- **Rationale:** "Inactivo" is ambiguous, because a disabled supply has left the community. Since
+  the backend dates a supply's status (`statusEffectiveDate`), the day it left is what the admin
+  needs to read its figures. A supply disabled before that has no date to show. Colour is reserved
+  for failures.
+- **Implements:** SUP-013, SUP-016
+- **Source:** #348; #472 (the date, and the detail page's header, lucoenergia/conluz#647)
 
 ### UI-SUP-014 — The supply detail page shows the latest published month with the historical analysis page's components
 
@@ -657,6 +679,118 @@ This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #3
 - **Implements:** HCU-001
 - **Source:** #463, lucoenergia/conluz#643
 
+### UI-SUP-036 — The status actions are offered from the supply's `canEdit`, each only where it applies
+
+- **Status:** Active
+- **Rule:**
+  - "Dar de baja", "Reactivar" and "Corregir fecha de baja" / "Corregir fecha de reactivación" MUST
+    be offered on the supply's row menu and on its detail page's menu, only when the supply's
+    `capabilities.canEdit` is `true`, each only in the status it applies to:
+    - "Dar de baja" for an enabled supply, and never for a plant's own supply (the `plant`
+      reference UI-SUP-012 reads);
+    - "Reactivar" for a disabled supply;
+    - the correction only with a `statusEffectiveDate`: "Corregir fecha de baja" for a disabled
+      supply, "Corregir fecha de reactivación" for an enabled one.
+  - Without `canEdit`, none MUST be offered, not even disabled.
+- **Rationale:** One place per status, both where the admin manages the supply. A plant's own supply
+  is always refused (SUP-020), and an action guaranteed to fail is not rendered. There is nothing
+  to correct for a supply with no recorded status change (SUP-016).
+- **Implements:** SUP-013, SUP-015, SUP-016, SUP-020
+- **Source:** #472, lucoenergia/conluz#647; the plant's own supply, plan review of #472
+
+### UI-SUP-037 — Each status action opens the shared overlay with a date that is today or earlier
+
+- **Status:** Active
+- **Rule:**
+  - Each action MUST open the shared overlay (UI-OVL-001), titled "Dar de baja el punto de
+    suministro", "Reactivar el punto de suministro", "Corregir la fecha de baja" or "Corregir la
+    fecha de reactivación", naming the supply as UI-SUP-010 does, with its CUPS, and the active
+    community on its header line.
+  - Its date field, "Fecha de baja (primer día fuera de la comunidad)" or "Fecha de reactivación"
+    (for a correction, the one of the supply's current status), MUST default to today in the app's
+    time zone (Madrid), whatever the device's zone, or, for a correction, to the current
+    `statusEffectiveDate`. It MUST NOT offer a later day than today.
+  - An empty or invalid date MUST say "Indica una fecha válida." on the field, and a later one "La
+    fecha no puede ser posterior a hoy."; neither MUST be submittable.
+  - Above the submit, the overlay MUST state the action's consequences as visible neutral text,
+    never an alert or a note:
+    - "Dar de baja": "Desde esa fecha, el punto deja de contar en las cifras del miembro y de la
+      comunidad. Hasta ese día sigue contando, también en el ahorro y la amortización.", "No se
+      borra ningún dato, y puedes reactivarlo cuando quieras." and "Si el punto tiene un
+      coeficiente mayor que 0 en un acuerdo de reparto, primero hay que sacarlo del reparto con un
+      nuevo acuerdo.";
+    - "Reactivar": "Desde esa fecha, el punto vuelve a contar en las cifras. El tiempo que estuvo
+      de baja sigue sin contar.";
+    - a correction: "Solo se puede corregir el último cambio de estado del punto. Las cifras se
+      recalculan con la nueva fecha."
+  - Its submit reads "Dar de baja", "Reactivar" or "Corregir fecha"; while in flight, "Dando de
+    baja...", "Reactivando..." or "Corrigiendo...". While in flight, nothing MUST be sent again,
+    the date MUST be read-only and the overlay MUST NOT close (UI-OVL-002).
+- **Rationale:** The same rule as UI-SUP-027, for the same backend check: "not later than today"
+  in the community's time zone, Madrid for every community. The consequences say what the date
+  changes in the figures before it is sent.
+- **Implements:** SUP-014
+- **Source:** #472, lucoenergia/conluz#647
+
+### UI-SUP-038 — After a status change, every read that counts the supply is read again
+
+- **Status:** Active
+- **Rule:** After a successful status change or correction, the overlay MUST close, and a success
+  message MUST name the supply and the date: "Has dado de baja el punto «{nombre}» desde el
+  {fecha}.", "Has reactivado el punto «{nombre}» desde el {fecha}." or "Has corregido la fecha del
+  punto «{nombre}» al {fecha}.", the date as dd/mm/aaaa. Without a reload, the following MUST be
+  read again:
+  - the supply's own read and the supply lists (the community's and `?personId=`);
+  - its owner's supplies and every figure of their membership (energy metrics, consumption series,
+    hourly profile, payback);
+  - the community's figures (the community analysis page);
+  - the supply's own figures (its energy metrics, consumption series and today's energy).
+- **Rationale:** The status changes every figure that counts the supply (ENM-010, CEM-002), the
+  months before the change included when a correction moves it.
+- **Implements:** n/a
+- **Source:** #472
+
+### UI-SUP-039 — A refused status change is said where it can be fixed, and the overlay stays
+
+- **Status:** Active
+- **Rule:**
+  - `SUPPLY_STATUS_DATE_IN_FUTURE` and `SUPPLY_STATUS_DATE_BEFORE_PREVIOUS` MUST show their
+    catalogue text on the date field, which takes focus (UI-ERR-002).
+  - `SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT` MUST show its catalogue text, with the
+    coefficient's period, as visible text above the submit.
+  - `SUPPLY_HAS_PLANTS` MUST say, above the submit: "Es el punto de suministro de una planta, así
+    que no se puede dar de baja. Mueve la planta a otro punto o elimínala antes."
+  - `SUPPLY_ALREADY_DISABLED`, `SUPPLY_ALREADY_ENABLED` and `SUPPLY_STATUS_CHANGE_NOT_FOUND` mean
+    the screen is stale: they MUST show their catalogue text above the submit, and the supply's
+    reads and lists MUST be read again.
+  - Any other refusal MUST show, above the submit, the catalogue's text or "No se ha podido cambiar
+    el estado del punto de suministro. Inténtalo de nuevo.", never the server's message.
+  - In every case the overlay MUST stay open with the date entered.
+- **Rationale:** UI-ERR-002: a date refusal is fixed on the date. The others are read before trying
+  again, so they are visible text in the overlay, never a tooltip or a toast that goes away.
+  `SUPPLY_HAS_PLANTS` is not offered (UI-SUP-036), so it answers only a plant attached while the
+  overlay was open.
+- **Implements:** SUP-014, SUP-015, SUP-019, SUP-020
+- **Source:** #472, lucoenergia/conluz#647
+
+### UI-SUP-040 — A deletion that left data behind says which, until it is dismissed
+
+- **Status:** Active
+- **Rule:**
+  - A deletion answered with `purge.outcome` `PARTIAL` or `FAILED` MUST still refresh every read as
+    UI-SUP-003 says.
+  - Instead of the success message, it MUST show "Se ha eliminado el punto {CUPS}, pero no se han
+    podido borrar sus datos de {fuentes}. Contacta con soporte para que los borren.", `{fuentes}`
+    being the `failedSources` in Spanish ("consumo de Datadis", "producción de Datadis", "Shelly"),
+    joined with commas and "y"; with no source listed, "…no se han podido borrar todos sus datos.…".
+  - The message MUST stay until the admin dismisses it with its "Cerrar".
+  - `COMPLETE` MUST behave as UI-SUP-003.
+- **Rationale:** The supply is deleted whatever the purge says, but only the platform's operator can
+  remove what remains (ADR-0008), so it is an action the admin must take, not a notice that goes
+  away on its own.
+- **Implements:** SUP-022, SUP-023
+- **Source:** #472, lucoenergia/conluz#656
+
 ## States
 
 The supply list follows the states of `record-lists.md`. What is particular to it:
@@ -736,3 +870,14 @@ The import dialog, as the member import's (`members.md`):
 | Importing | That the import is running | None; the dialog cannot be closed |
 | Refused | The guide, with the refusal and that no supply was created, and the file still chosen | As in Guide |
 | Result | The counts, and each failed row with its line and reason | Importar otro archivo, Cerrar |
+
+The status overlay (UI-SUP-036 to UI-SUP-039):
+
+| State | Rendered | Actions available |
+| --- | --- | --- |
+| Loading | Progress in the overlay's body | Cancelar |
+| Ready | The supply with its CUPS; the date, today or the date being corrected; the consequences | Dar de baja, Reactivar or Corregir fecha (while the date is valid), Cancelar |
+| Invalid date | The reason on the date field | Cancelar; the submit is disabled |
+| In flight | "Dando de baja...", "Reactivando..." or "Corrigiendo...", the date read-only | None; the overlay cannot be closed |
+| Refused | A date refusal on the field, which takes focus; any other above the submit | As in Ready |
+| Not found / Error | The supply detail page's not-found state, or its load error | Reintentar (on error), Cancelar |

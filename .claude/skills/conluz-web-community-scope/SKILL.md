@@ -409,9 +409,9 @@ const { forSupply } = useSupplyActions();
 const { actions, outcomes } = forSupply(supply);
 
 {actions.disable && (
-  <MenuItem disabled={actions.disable.isPending} onClick={() => void actions.disable.run()}>
-    Deshabilitar
-  </MenuItem>
+  <Button disabled={actions.disable.isPending} onClick={() => void actions.disable.run(effectiveDate)}>
+    Dar de baja
+  </Button>
 )}
 
 // `undefined` covers denied, pending and error alike. When a screen needs to
