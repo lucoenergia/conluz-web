@@ -110,13 +110,23 @@ export const ANDRES_HOME_SUPPLY: SupplyResponse = buildSupply({
   ownerRecord: buildMemberRecord({ fullName: "Andrés Navarro Pons", memberNumber: 1, contactEmail: null }),
 });
 
-/** Disabled and unnamed: it left the community, and no one named it. */
+/** Disabled and unnamed: it left the community on 15 July 2026, and no one named it. */
 export const DISABLED_PLAZA_MAYOR_SUPPLY: SupplyResponse = buildSupply({
   id: "s-torrent-9",
   code: "ES0000460110000185MV0F",
   address: "Plaza Mayor 2, 46900 Torrent, Valencia",
   enabled: false,
+  statusEffectiveDate: "2026-07-15",
   community: TORRENT,
+});
+
+/** Disabled before status changes were dated: when it left is not recorded. */
+export const UNDATED_DISABLED_SUPPLY: SupplyResponse = buildSupply({
+  ...DISABLED_PLAZA_MAYOR_SUPPLY,
+  id: "s-torrent-11",
+  code: "ES0000460110000198YF0F",
+  address: "Carrer de Valencia 5, 46900 Torrent, Valencia",
+  statusEffectiveDate: null,
 });
 
 /** Planta Polideportivo's own supply, held by Lucía, as the supply detail shows it. */

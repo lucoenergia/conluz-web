@@ -15,7 +15,7 @@ import { DetailHeader, type DetailFact, type DetailKeyFacts } from "../DetailHea
 import { MenuTemplate } from "../Menu/MenuTemplate";
 import { colors, radii } from "../../theme/tokens";
 import { supplyDisplayLabel } from "../../utils/supplyDisplayLabel";
-import { supplyStatusActionLabel, type SupplyStatusAction } from "../../utils/supplyStatus";
+import { supplyStatusActionLabel, supplyStatusLabel, type SupplyStatusAction } from "../../utils/supplyStatus";
 
 export interface SupplyDetailHeaderProps {
   supplyPoint?: SupplyResponse;
@@ -150,6 +150,8 @@ export const SupplyDetailHeader: FC<SupplyDetailHeaderProps> = ({
     </>
   );
 
+  const status = supplyPoint && supplyStatusLabel(supplyPoint);
+
   const keyFacts: DetailKeyFacts = [
     {
       label: "CUPS",
@@ -173,16 +175,8 @@ export const SupplyDetailHeader: FC<SupplyDetailHeaderProps> = ({
       subtitleIcon={<LocationOnIcon />}
       status={
         <>
-          <Chip
-            label={supplyPoint?.enabled ? "Activo" : "Inactivo"}
-            color={supplyPoint?.enabled ? "success" : "error"}
-            size="small"
-            sx={{
-              fontWeight: 600,
-              color: "white",
-              backgroundColor: supplyPoint?.enabled ? colors.success.main : colors.error.main,
-            }}
-          />
+          {/* Neutral, as on the supply's row: leaving the community is not a failure (UI-SUP-013). */}
+          {status && <Chip label={status} size="small" sx={{ fontWeight: 600 }} />}
           {/* Read from the supply's own plant reference, never from its name (#252). */}
           {supplyPoint?.plant &&
             (plantHref ? (

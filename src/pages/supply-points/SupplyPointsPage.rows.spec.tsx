@@ -249,14 +249,27 @@ describe.each(LAYOUTS)("the supply rows, %s", (layout) => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("UI-SUP-013 shows «Dado de baja» on the disabled supply only", () => {
+  it("UI-SUP-013 shows since when a disabled supply is out, and nothing on an enabled one", () => {
     setup({
-      supplies: [supply({ id: "s-01", name: "Casa", enabled: true }), supply({ id: "s-02", name: "Garaje", enabled: false })],
+      supplies: [
+        supply({ id: "s-01", name: "Casa", enabled: true, statusEffectiveDate: "2026-07-01" }),
+        supply({ id: "s-02", name: "Garaje", enabled: false, statusEffectiveDate: "2026-07-15" }),
+      ],
       layout,
     });
 
+    expect(rowOf(layout, "Garaje")).toHaveTextContent("De baja desde el 15/07/2026");
+    expect(rowOf(layout, "Casa")).not.toHaveTextContent(/de baja|Activo/i);
+  });
+
+  it("UI-SUP-013 keeps «Dado de baja» for a disabled supply with no recorded date", () => {
+    setup({ supplies: [supply({ id: "s-02", name: "Garaje", enabled: false, statusEffectiveDate: null })], layout });
+
     expect(rowOf(layout, "Garaje")).toHaveTextContent("Dado de baja");
-    expect(rowOf(layout, "Casa")).not.toHaveTextContent(/Dado de baja|Activo/);
+    // Neutral, never a failure's colour.
+    expect(within(rowOf(layout, "Garaje")).getByText("Dado de baja").closest(".MuiChip-root")).toHaveClass(
+      "MuiChip-colorDefault",
+    );
   });
 
   it("UI-SUP-001 offers Eliminar punto de suministro on the row menu, last, for a supply that reports canDelete", async () => {
