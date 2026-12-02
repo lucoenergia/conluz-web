@@ -53,6 +53,11 @@
    and type-check them without building: `npx tsc -p .design-sync/previews/tsconfig.json`.
 5. If a type named in `guidelines/data-shapes.md` changed, regenerate its block with
    `node .design-sync/scripts/data-shapes.mjs <TypeNames…>`.
+- A sync refused with HTTP 403 "Claude product access is off" (2026-12-02) is fixed by turning that
+  access on at claude.ai/design/settings, then running `/design-sync` again. The project and the
+  repo state are unaffected; do not create a new project for it.
+- Save the whole `_ds_sync.json` in step 3, `sourceHashes` included: without them the driver reports
+  "remote sidecar malformed", treats the run as unanchored, and cannot derive the deletes.
 - ESLint ignores `.design-sync/`, `.ds-sync/`, `ds-bundle/` (eslint.config.js globalIgnores): previews
   import a virtual `conluz-web` package and would otherwise fail lint.
 
