@@ -19,10 +19,10 @@
   `useActiveCommunityName` → `useActiveCommunityDispatch` (throws outside CommunityProvider) and
   `useQueryClient`. No user is provided, so no query is ever enabled — community names fall back to
   "la comunidad activa".
-- MUI and icons reach designs through the bundle: `Mui.*` (curated MUI components, in
-  `src/design-system/primitives.ts`) and `Icons.*` (the ~140 Material icons the app imports, in
-  `src/design-system/icons.ts`, re-exported by primitives). Both are excluded from cards via
-  `componentSrcMap: null`.
+- MUI and icons reach designs through the bundle: `Icons.*` (the ~140 Material icons the app
+  imports, in `src/design-system/icons.ts`) and `Mui.*` (curated MUI components, in
+  `src/design-system/primitives.ts`, which re-exports the icons too). Both are excluded from cards
+  via `componentSrcMap: null`.
 - Stories import MUI from `@mui/material` and icons from `src/design-system/icons`; two config
   entries make the adapters resolve both to the bundle instead of bundling copies:
   `extraEntries: ["@mui/material"]` puts the package on `window.ConluzWeb` (a second, bundled MUI
@@ -58,7 +58,7 @@
 
 ## Previews are generated from the stories (#448)
 
-- Each `previews/<Name>.tsx` is an adapter written by `npm run generate-previews`
+- Each `<Name>.tsx` in `previews/` is an adapter written by `npm run generate-previews`
   (`scripts/generate-previews.ts`, run by Node's type stripping, Node >= 22.18): one per story
   module holding a story tagged `design-sync`, named after the module, with one export per tagged
   story, in source order, rendering it through `previews/composeStory.ts`. Never edit one by hand;
@@ -74,15 +74,15 @@
   the capture anchored the menu about 120 px below its trigger.
 - Card layout (`cardMode`, `viewport`, `primaryStory`) stays in `config.json` `overrides`, keyed by
   component and export name, which the adapters keep.
-- **Grade keys.** The sync keys a card's grade on the bytes of `previews/<Name>.tsx`. Each adapter's
+- **Grade keys.** The sync keys a card's grade on the bytes of its adapter. Each adapter's
   header carries a sha of the story module, `composeStory.ts` and its capture-overrides entry, so
   a change to any of those re-keys the card. A change to the component alone (or to a fixture or
   helper the story imports) does not change the adapter, so it does not re-key the card's grade:
-  the same as the hand-written previews before. Re-grade such a card by hand when its look changes.
+  the same as before #448. Re-grade such a card by hand when its look changes.
 - The first sync after #448 regrades every card: every adapter's bytes are new.
 - Adapter size: a story that takes fixtures from `src/design-system/fixtures/` bundles
   `src/test/fixtures.ts`, which reads enum values from the whole `src/api/models` barrel, so those
-  adapters weigh 45–95 KB against 5–10 KB for the hand-written previews. Source only; no
+  adapters weigh 45–95 KB, against 5–10 KB before #448. Source only; no
   `node_modules` package reaches an adapter.
 
 ## What the stories do for the capture

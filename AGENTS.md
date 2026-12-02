@@ -219,9 +219,10 @@ The presentational components are published to Claude Design from the inputs in 
   - its export in `.design-sync/pkg/index.ts`;
   - its `docsMap` group, plus any `overrides` / `dtsPropsFor` entries, in `.design-sync/config.json`;
   - its stories tagged `design-sync` in `<Name>.stories.tsx`, and the adapters they generate.
-- **A component change updates its story, then `npm run generate-previews`.** Each
-  `.design-sync/previews/<Name>.tsx` is an adapter generated from the `design-sync`-tagged stories of
-  `<Name>.stories.tsx` (ADR 0007): never edit one by hand. A capture-only setting goes in
+- **A component change updates its story, then `npm run generate-previews`.** The stories are the
+  only source of preview markup and data: each `<Name>.tsx` in `.design-sync/previews/` is an adapter
+  generated from the `design-sync`-tagged stories of `<Name>.stories.tsx` (ADR 0007), never edited
+  by hand. A capture-only setting goes in
   `.design-sync/scripts/capture-overrides.json`, with its reason, never in a story.
   `src/contracts/designSyncStories.spec.ts` fails on a stale, missing or hand-written adapter, and on
   a tagged story that uses what a card cannot render (`play`, `parameters`, a value import from
@@ -231,6 +232,11 @@ The presentational components are published to Claude Design from the inputs in 
   `src/contracts/designSystemSync.spec.ts`, with the reason. Why: the sync resolves a story's import
   to the shipped component only from a file named after it, and bundles any other file into the
   preview as a second copy of the source.
+- **`src/design-system/` serves only stories, `.storybook/` and `.design-sync/`.** It holds
+  `ConluzProvider`, `primitives.ts` (`Mui.*`, for designs), `icons.ts` (`Icons.*`, which stories
+  import), the story fixtures and the story helpers; ESLint refuses an import of it from the app
+  (#446). Storybook runs with `npm run storybook`, and CI runs `npm run build-storybook` on every
+  pull request.
 - **Only components that render with `ConluzProvider` alone are synced.** A component that uses
   `src/hooks/actions/`, a generated query hook, auth/logged-user context or `useLogout` is never
   exported to the design system. One that starts depending on them is removed from it.

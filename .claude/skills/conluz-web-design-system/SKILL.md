@@ -22,11 +22,11 @@ repo-specific gotchas are in `.design-sync/NOTES.md`. Read NOTES.md before editi
 | `.design-sync/pkg/index.ts` | The export list: **a component is synced only if it is exported here** |
 | `.design-sync/config.json` | `docsMap` (component → group stub), `overrides` (card layout), `dtsPropsFor` (hand-written props) |
 | `src/components/<Dir>/<Name>.stories.tsx` | The component's stories; those tagged `design-sync` are its card's variants |
-| `.design-sync/previews/<Name>.tsx` | **Generated** adapter rendering the tagged stories (`npm run generate-previews`); never edit by hand |
+| `.design-sync/previews/` | One **generated** adapter per component, `<Name>.tsx`, rendering its tagged stories (`npm run generate-previews`); never edit by hand |
 | `.design-sync/previews/composeStory.ts` | Renders a story as Storybook composes it; throws on what it does not support |
 | `.design-sync/scripts/capture-overrides.json` | Capture-only settings per component and story (a mount delay), each with its reason |
 | `src/design-system/icons.ts` | `Icons.*`: the Material icons stories and designs use |
-| `src/design-system/primitives.ts` | `Mui.*`, and `Icons` re-exported, for designs |
+| `src/design-system/primitives.ts` | `Mui.*` for designs; re-exports the icons module for the design system's global |
 | `src/design-system/ConluzProvider.tsx` | The wrapper every card renders inside; mirrors `src/main.tsx` |
 | `.design-sync/guidelines/data-shapes.md` | Shapes of the API records some components take |
 | `.design-sync/conventions.md` | Guide for the Claude Design agent; names real components and tokens |
@@ -80,7 +80,7 @@ repo-specific gotchas are in `.design-sync/NOTES.md`. Read NOTES.md before editi
    - Open state on mount (`OpenedOnMount`, a callback ref), never a timer. A capture that needs a
      delay gets an entry in `.design-sync/scripts/capture-overrides.json`, with its reason.
    - Don't name a story `Error`.
-   Then run `npm run generate-previews`, which writes `.design-sync/previews/<Name>.tsx`.
+   Then run `npm run generate-previews`, which writes the adapter `<Name>.tsx` in `.design-sync/previews/`.
 5. Card layout, when needed, goes in `config.json` → `overrides`:
    - Dialogs and open menus (portals): `{"cardMode":"single","viewport":"WxH"}`.
    - Page-width sections: `{"cardMode":"column"}`.
@@ -115,7 +115,7 @@ repo-specific gotchas are in `.design-sync/NOTES.md`. Read NOTES.md before editi
   - `index.ts`;
   - `docsMap`, `overrides` and `dtsPropsFor` in `config.json`;
   - its stories (or their `design-sync` tags), and any entry in `capture-overrides.json`; then
-    `npm run generate-previews` deletes `previews/<Name>.tsx`;
+    `npm run generate-previews` deletes its adapter;
   - every other story that composes it;
   - any mention in `conventions.md` or `NOTES.md`.
 
