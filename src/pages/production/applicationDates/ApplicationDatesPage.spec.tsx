@@ -992,6 +992,40 @@ describe("ApplicationDatesPage", () => {
       ).toBeVisible();
     });
 
+    test("UI-ERR-009: a row refused for a supply still out of its community names its CUPS and an open-ended period", async () => {
+      previewAsync.mockRejectedValue(
+        apiError(409, {
+          code: "SUPPLY_OUT_OF_COMMUNITY",
+          // The generated params map is string-valued; the contract sends null for an open bound.
+          params: { coefficientId: "c-norte", cups: NORTE.code, outFrom: "2025-02-01", outTo: null as unknown as string },
+        }),
+      );
+      await openPreview();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        `Casa Norte: ${NORTE.code}: el punto está fuera de la comunidad desde el 01/02/2025, sin fecha de fin, así que no puede recibir un coeficiente mayor que 0.`,
+      );
+    });
+
+    test("UI-ERR-009: back on the dates, a row refused for a supply out from the start shows it under its field", async () => {
+      previewAsync.mockRejectedValue(
+        apiError(409, {
+          code: "SUPPLY_OUT_OF_COMMUNITY",
+          params: { coefficientId: "c-este", cups: ESTE.code, outFrom: null as unknown as string, outTo: "2025-03-15" },
+        }),
+      );
+      const { user } = await openPreview();
+      await screen.findByRole("alert");
+
+      await user.click(screen.getByRole("button", { name: "Volver a las fechas" }));
+
+      expect(
+        within(rowOf("Casa Este")).getByText(
+          `${ESTE.code}: el punto está fuera de la comunidad desde siempre hasta el 15/03/2025, así que no puede recibir un coeficiente mayor que 0.`,
+        ),
+      ).toBeVisible();
+    });
+
     test("UI-AGR-034: a refused leaving supply shows the new codes' copy at its closing date", async () => {
       previewAsync.mockRejectedValue(
         apiError(409, { code: "SHARING_AGREEMENT_NO_COEFFICIENT_TO_CLOSE", params: { supplyId: BAR.id, cups: BAR.code } }),

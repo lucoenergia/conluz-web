@@ -209,6 +209,27 @@ function numericDayParam(value: string | null | undefined): string | undefined {
  * `validTo`, open-ended when `validTo` is null. Without a readable `validFrom`
  * the period is left out.
  */
+/**
+ * A coefficient refused for its supply's out period (lucoenergia/conluz#649),
+ * from `outFrom`, null when the supply was out from the start of its history,
+ * to `outTo`, the day it rejoined, null while it is still out. Named by its
+ * CUPS, since it may be a coefficient the request did not name.
+ */
+const SUPPLY_OUT_OF_COMMUNITY: ApiErrorTemplate = (params) => {
+  const from = numericDayParam(params?.outFrom);
+  const to = numericDayParam(params?.outTo);
+  const period =
+    from && to
+      ? `entre el ${from} y el ${to}`
+      : from
+        ? `desde el ${from}, sin fecha de fin`
+        : to
+          ? `desde siempre hasta el ${to}`
+          : "desde siempre, sin fecha de fin";
+  const text = `el punto está fuera de la comunidad ${period}, así que no puede recibir un coeficiente mayor que 0.`;
+  return params?.cups ? `${params.cups}: ${text}` : `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+};
+
 const SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT: ApiErrorTemplate = (params) => {
   const from = numericDayParam(params?.validFrom);
   const to = numericDayParam(params?.validTo);
@@ -279,6 +300,9 @@ const API_ERROR_TEMPLATES: Partial<Record<Exclude<RestErrorDetailCode, null>, Ap
   // own supply (lucoenergia/conluz#411; #253). A supply is the own supply of
   // at most one plant, so no retry would succeed.
   SUPPLY_ALREADY_HAS_PLANT: "Este punto de suministro ya pertenece a otra planta.",
+  // ... or on a supply out of its community today (lucoenergia/conluz#647;
+  // #472). Shown on the supply input.
+  SUPPLY_DISABLED: "Este punto de suministro está dado de baja, así que no puede tener una planta.",
 
   // Creating or editing a plant with a CIL the backend refuses
   // (lucoenergia/conluz#567; #407). The form checks the format first, so
@@ -324,11 +348,14 @@ const API_ERROR_TEMPLATES: Partial<Record<Exclude<RestErrorDetailCode, null>, Ap
   REQUEST_PAYLOAD_TOO_LARGE,
 
   // Deleting a supply that a plant or a sharing agreement still references
-  // (lucoenergia/conluz#412; #290). Disabling is what stops using it.
+  // (lucoenergia/conluz#412; #290). A plant's own supply cannot leave its
+  // community either (lucoenergia/conluz#647), so the plant has to go first;
+  // a supply in an agreement stops counting once it is given its baja (#472).
+  // "Dar de baja" words SUPPLY_HAS_PLANTS its own way (supplyStatus.ts).
   SUPPLY_HAS_PLANTS:
-    "No puedes eliminar este punto de suministro porque tiene una planta asociada. Si quieres dejar de usarlo, deshabilítalo con «Deshabilitar» en su menú de la lista de puntos de suministro.",
+    "No puedes eliminar este punto de suministro porque tiene una planta asociada. Mueve la planta a otro punto o elimínala antes.",
   SUPPLY_HAS_PARTITION_COEFFICIENTS:
-    "No puedes eliminar este punto de suministro porque forma parte de un acuerdo de reparto. Si quieres dejar de usarlo, deshabilítalo con «Deshabilitar» en su menú de la lista de puntos de suministro.",
+    "No puedes eliminar este punto de suministro porque forma parte de un acuerdo de reparto. Si quieres dejar de usarlo, dalo de baja con «Dar de baja» en su menú.",
 
   // A supply's dated status changes and their correction
   // (lucoenergia/conluz#647; #472). The date codes are shown on the date input;
@@ -339,6 +366,11 @@ const API_ERROR_TEMPLATES: Partial<Record<Exclude<RestErrorDetailCode, null>, Ap
   SUPPLY_ALREADY_ENABLED: "Este punto ya está activo.",
   SUPPLY_STATUS_CHANGE_NOT_FOUND: "Este punto no tiene ningún cambio de estado que corregir.",
   SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT,
+
+  // A coefficient above 0 whose period the date write places or extends over a
+  // period its supply is out of its community (lucoenergia/conluz#649; #472),
+  // reported per row.
+  SUPPLY_OUT_OF_COMMUNITY,
 
   // Coefficient date-lifecycle codes (activate/deactivate/close/reopen). See
   // the file-level doc comment above for why these use withOptionalCups

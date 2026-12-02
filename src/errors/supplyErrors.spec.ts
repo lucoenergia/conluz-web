@@ -4,15 +4,20 @@ import { supplyDeletionRefusal, supplyDeletionRefusalMessage } from "./supplyErr
 
 describe("supply deletion refusals (#290)", () => {
   it.each([
-    ["SUPPLY_HAS_PLANTS", "has-plants", "tiene una planta asociada"],
-    ["SUPPLY_HAS_PARTITION_COEFFICIENTS", "has-coefficients", "forma parte de un acuerdo de reparto"],
-  ] as const)("UI-SUP-004 a 409 %s recommends disabling the supply", (code, refusal, reason) => {
+    ["SUPPLY_HAS_PLANTS", "has-plants", "tiene una planta asociada", "Mueve la planta a otro punto o elimínala antes."],
+    [
+      "SUPPLY_HAS_PARTITION_COEFFICIENTS",
+      "has-coefficients",
+      "forma parte de un acuerdo de reparto",
+      "Si quieres dejar de usarlo, dalo de baja con «Dar de baja» en su menú.",
+    ],
+  ] as const)("UI-SUP-004 a 409 %s says why, and what to do instead", (code, refusal, reason, instead) => {
     const error = apiError(409, { code });
 
     expect(supplyDeletionRefusal(error)).toBe(refusal);
     const message = supplyDeletionRefusalMessage(error);
     expect(message).toContain(reason);
-    expect(message).toContain("deshabilítalo con «Deshabilitar»");
+    expect(message).toContain(instead);
   });
 
   it("UI-SUP-004 gives a 403 its own message", () => {

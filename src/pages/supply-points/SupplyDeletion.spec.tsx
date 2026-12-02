@@ -352,9 +352,13 @@ describe("deleting a supply from its row menu", () => {
   });
 
   it.each([
-    ["SUPPLY_HAS_PLANTS", "tiene una planta asociada"],
-    ["SUPPLY_HAS_PARTITION_COEFFICIENTS", "forma parte de un acuerdo de reparto"],
-  ] as const)("UI-SUP-004 a 409 %s recommends «Deshabilitar», and the supply stays", async (code, reason) => {
+    ["SUPPLY_HAS_PLANTS", "tiene una planta asociada", "Mueve la planta a otro punto o elimínala antes."],
+    [
+      "SUPPLY_HAS_PARTITION_COEFFICIENTS",
+      "forma parte de un acuerdo de reparto",
+      "Si quieres dejar de usarlo, dalo de baja con «Dar de baja» en su menú.",
+    ],
+  ] as const)("UI-SUP-004 a 409 %s says what to do instead, and the supply stays", async (code, reason, instead) => {
     const user = userEvent.setup();
     const { router, state } = renderPage("/supply-points", refused(apiError(409, { code })));
     await screen.findByRole("link", { name: "Casa de Lucía" });
@@ -363,7 +367,7 @@ describe("deleting a supply from its row menu", () => {
     await user.click(screen.getByRole("button", { name: "Eliminar" }));
 
     const alert = await screen.findByText(new RegExp(reason));
-    expect(alert).toHaveTextContent("Si quieres dejar de usarlo, deshabilítalo con «Deshabilitar»");
+    expect(alert).toHaveTextContent(instead);
     expect(deleteRequests(router)).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Casa de Lucía" })).toBeInTheDocument();
     // Nothing was deleted, so nothing was refetched.
