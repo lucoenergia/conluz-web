@@ -6,6 +6,24 @@ import { ENERGY_COLORS } from "../../components/EnergyFigures/energyColors";
 import { colors, radii } from "../../theme/tokens";
 import { formatKilowatts } from "../../utils/formatKilowatts";
 import { conduitThickness, type HeroMode } from "./todayState";
+import {
+  CENTER_X,
+  CONDUIT_END,
+  CONDUIT_START,
+  DASH,
+  DASHED_ARROWHEAD,
+  DASHED_WIDTH,
+  HEIGHT,
+  NODE_RADIUS,
+  PLANT_Y,
+  SUPPLY_Y,
+  WIDTH,
+  arrowheadPoints,
+  arrowheadSize,
+  chevronHalfWidth,
+  chevronPositions,
+  conduitLineEnd,
+} from "./heroGeometry";
 import { PLANT_NODE_LABEL, SUPPLY_NODE_LABEL, flowingCaption, staleCaption, stalePlantPower } from "./todayTexts";
 
 export interface EnergyFlowHeroProps {
@@ -21,21 +39,6 @@ export interface EnergyFlowHeroProps {
   /** Reserved for the particle animation (#432 leaves it out): the hero is static. */
   animated?: boolean;
 }
-
-// The base canvas every coordinate below is drawn on, scaled to the hero's width.
-const WIDTH = 340;
-const HEIGHT = 316;
-const CENTER_X = 170;
-const PLANT_Y = 52;
-const SUPPLY_Y = 250;
-const NODE_RADIUS = 28;
-const GAP = 6;
-const CONDUIT_START = PLANT_Y + NODE_RADIUS + GAP;
-const CONDUIT_END = SUPPLY_Y - NODE_RADIUS - GAP;
-const CHEVRON_SPACING = 26;
-const CHEVRON_MIN_THICKNESS = 7;
-const DASHED_WIDTH = 2;
-const DASH = "4 6";
 
 /** A position on the base canvas, as a percentage of the hero's box. */
 const left = (x: number) => `${(x / WIDTH) * 100}%`;
@@ -129,22 +132,17 @@ export const EnergyFlowHero: FC<EnergyFlowHeroProps> = ({ mode, powerKW, plantPo
 /** The solid conduit: thickness from the power, white chevrons from 7 px, and the arrowhead at "Tu punto". */
 const FlowingConduit: FC<{ powerKW: number }> = ({ powerKW }) => {
   const thickness = conduitThickness(powerKW);
-  const arrowLength = Math.max(9, 1.2 * thickness);
-  const arrowHalfWidth = Math.max(6, 0.9 * thickness);
-  const lineEnd = CONDUIT_END - arrowLength;
-  const chevronHalfWidth = Math.min(4.5, Math.max(2.5, 0.32 * thickness));
-  const chevrons: number[] = [];
-  if (thickness >= CHEVRON_MIN_THICKNESS) {
-    for (let y = CONDUIT_START + CHEVRON_SPACING / 2; y <= lineEnd - chevronHalfWidth; y += CHEVRON_SPACING) chevrons.push(y);
-  }
+  const arrow = arrowheadSize(thickness);
+  const lineEnd = conduitLineEnd(thickness);
+  const halfWidth = chevronHalfWidth(thickness);
   return (
     <g data-testid="conduit" data-style="solid" data-thickness={thickness}>
       <line x1={CENTER_X} y1={CONDUIT_START} x2={CENTER_X} y2={lineEnd} stroke={ENERGY_COLORS.assigned} strokeWidth={thickness} />
-      {chevrons.map((y) => (
+      {chevronPositions(thickness).map((y) => (
         <polyline
           key={y}
           data-testid="chevron"
-          points={`${CENTER_X - chevronHalfWidth},${y - chevronHalfWidth} ${CENTER_X},${y} ${CENTER_X + chevronHalfWidth},${y - chevronHalfWidth}`}
+          points={`${CENTER_X - halfWidth},${y - halfWidth} ${CENTER_X},${y} ${CENTER_X + halfWidth},${y - halfWidth}`}
           fill="none"
           stroke={colors.background.paper}
           strokeWidth={1.5}
@@ -152,7 +150,7 @@ const FlowingConduit: FC<{ powerKW: number }> = ({ powerKW }) => {
           strokeLinejoin="round"
         />
       ))}
-      <Arrowhead length={arrowLength} halfWidth={arrowHalfWidth} color={ENERGY_COLORS.assigned} />
+      <Arrowhead {...arrow} color={ENERGY_COLORS.assigned} />
     </g>
   );
 };
@@ -164,20 +162,17 @@ const DashedConduit: FC = () => (
       x1={CENTER_X}
       y1={CONDUIT_START}
       x2={CENTER_X}
-      y2={CONDUIT_END - 7}
+      y2={CONDUIT_END - DASHED_ARROWHEAD.length}
       stroke={colors.border.inactive}
       strokeWidth={DASHED_WIDTH}
       strokeDasharray={DASH}
     />
-    <Arrowhead length={7} halfWidth={4.5} color={colors.border.inactive} />
+    <Arrowhead {...DASHED_ARROWHEAD} color={colors.border.inactive} />
   </g>
 );
 
 const Arrowhead: FC<{ length: number; halfWidth: number; color: string }> = ({ length, halfWidth, color }) => (
-  <polygon
-    points={`${CENTER_X - halfWidth},${CONDUIT_END - length} ${CENTER_X + halfWidth},${CONDUIT_END - length} ${CENTER_X},${CONDUIT_END}`}
-    fill={color}
-  />
+  <polygon points={arrowheadPoints(length, halfWidth)} fill={color} />
 );
 
 const NodeIcon: FC<{ y: number; color: string; children: ReactNode }> = ({ y, color, children }) => (
