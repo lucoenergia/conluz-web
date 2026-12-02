@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, TextField, Typography } from "@mui/material";
 import { BENIMACLET_COMMUNITY } from "../../design-system/fixtures/communities";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import { alphas } from "../../theme/tokens";
 import { CommunityScopeHeader } from "../CommunityScopeHeader/CommunityScopeHeader";
 import { AppModal } from "./AppModal";

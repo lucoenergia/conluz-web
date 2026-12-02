@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "@mui/material";
 import { SEPTEMBER_2026_DAILY_VIEW } from "../../design-system/fixtures/consumptionViews";
 import { CONSUMPTION_EVOLUTION_COPY, CONSUMPTION_LOOK } from "./consumptionSeries";
-import { SavingsEvolutionRows } from "./EvolutionRows";
+import { SavingsEvolutionRows } from "./SavingsEvolutionRows";
 
 /** A day of the consumption view. */
 type Slot = (typeof SEPTEMBER_2026_DAILY_VIEW.slots)[number];

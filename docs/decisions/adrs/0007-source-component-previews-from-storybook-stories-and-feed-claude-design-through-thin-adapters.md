@@ -207,3 +207,33 @@ The migration adds a check that enforces exactly this list. It fails when a stor
 - The stories from #440 that reproduce a state of the matching preview carry the tag.
 
 **Why.** Under a module-level rule, a Claude Design limitation would restrict every story of a synced component. One interaction test (`play`) in a component's story file would block that component's adapter, so interaction tests would be impossible on any component published to Claude Design. A per-story tag keeps the restriction where the limitation is: in the stories the sync renders.
+
+## Amendment (2026-12-02)
+
+**What changed.** Three rules that landed with the adapters (#448).
+
+- **Icons.** `Icons` lives in the vendor-neutral `src/design-system/icons.ts`, and stories import it
+  from there. The sync shims that module (`storyImports.shim: ["src/design-system/icons"]` in
+  `.design-sync/config.json`, next to `extraEntries: ["@mui/material"]`), so an adapter resolves it
+  to the shipped `Icons` on the design system's global. `src/design-system/primitives.ts`
+  re-exports `Icons` and remains Claude Design–only, so its overlay exception keeps its expiry: it
+  goes when the Claude Design sync is removed.
+- **One component per file.** Every component under `src/components/` lives alone in a file named
+  after it, `<Name>.tsx`. Private parts two components share go in a module listed in
+  `SHARED_PARTS` in `src/contracts/designSystemSync.spec.ts`, with a reason; that test spec enforces
+  the rule.
+- **Adapter hash scope.** Each generated adapter carries a sha of its story module,
+  `.design-sync/previews/composeStory.ts` and its entry in
+  `.design-sync/scripts/capture-overrides.json`. The sync keys a card's grade on the adapter's
+  bytes, so a change to the component alone does not re-key its card's grade.
+
+**Why.**
+
+- With per-icon `@mui/icons-material` imports, or `Icons` taken from `primitives`, each adapter
+  bundled a second, unthemed MUI. This was measured in #447 and #448. A shimmed module named after
+  no vendor keeps the stories free of Claude Design concerns.
+- The sync resolves a story's component to the shipped bundle only when its file is named after the
+  component; any other file is bundled into each adapter as a copy of the source. Shims per
+  misnamed file were rejected, to keep the vendor configuration minimal.
+- Hashing the component too would re-key a card on every component edit, whatever its stories show;
+  the hash covers what the adapter itself is made of.

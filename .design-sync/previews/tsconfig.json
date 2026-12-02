@@ -8,5 +8,5 @@
     "baseUrl": ".",
     "paths": { "conluz-web": ["../pkg/index.ts"] }
   },
-  "include": ["*.tsx", "../../src/vite-env.d.ts"]
+  "include": ["*.ts", "*.tsx", "../../src/vite-env.d.ts"]
 }

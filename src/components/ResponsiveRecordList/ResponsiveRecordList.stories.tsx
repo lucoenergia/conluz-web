@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Avatar } from "@mui/material";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import type { MemberResponse } from "../../api/models";
 import { CARMEN_MEMBER, JOAN_MEMBER, LUCIA_MEMBER } from "../../design-system/fixtures/members";
 import { fontSizes } from "../../theme/tokens";
@@ -53,10 +53,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The last page of a long list: its three rows and the pagination under them. */
 export const Members: Story = {
   tags: ["design-sync"],
   args: {
-    footer: <ListPagination page={1} pageCount={3} total={63} noun={{ one: "miembro", other: "miembros" }} onChange={noop} />,
+    footer: <ListPagination page={3} pageCount={3} total={53} noun={{ one: "miembro", other: "miembros" }} onChange={noop} />,
   },
 };
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Box, Typography, type SxProps, type Theme } from "@mui/material";
 import { colors, radii } from "../theme/tokens";
-import { Icons } from "./primitives";
+import { Icons } from "./icons";
 
 /**
  * Story-only helpers. Nothing in the app imports them (the design-system import

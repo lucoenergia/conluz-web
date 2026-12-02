@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "@mui/material";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import { AttentionPanel } from "./AttentionPanel";
 
 const meta = {

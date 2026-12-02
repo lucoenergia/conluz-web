@@ -3,7 +3,8 @@
 Conluz is the web app of Spanish renewable-energy communities: supplies (puntos de suministro),
 plants, sharing agreements (acuerdos de reparto) and their coefficients. UI copy is **Spanish**:
 numbers use a decimal comma (`182,4 kWh`, `45,6 kW`, `62 %`); supplies have CUPS codes like
-`ES0031406912345678JN0F`.
+`ES0000460110000134AN0F` (in designs, keep the distributor code `0000`, which no distributor holds,
+so a mock-up never shows a real supply's code).
 
 ## Setup: always wrap in `ConluzProvider`
 
@@ -26,6 +27,9 @@ community context the dialogs read. There is no signed-in user, so community-sco
   `Mui.Typography`, `Mui.Button`, `Mui.Chip`, `Mui.Avatar`, `Mui.Paper`, `Mui.TextField`,
   `Mui.Table…`, `Mui.Alert`, `Mui.Divider`…). Never import your own MUI: only this instance shares
   the Conluz theme.
+- **Each component card shows the component's Storybook stories**, rendered as the app's own
+  Storybook renders them; copy a card's usage, not its scaffolding (a "Lector de pantalla" transcript
+  beside a live region, or a narrow frame around the mobile rows, belongs to the story).
 - **Icons come from `ConluzWeb.Icons`** — Material icons by name: `Icons.Bolt`, `Icons.SolarPower`,
   `Icons.LocationOn`, `Icons.MoreVert`, `Icons.EditOutlined`, `Icons.DeleteOutline`, `Icons.History`…
 - **Colours**: theme shorthands in `sx` (`color: "primary.main"`, `bgcolor: "background.default"`,
@@ -111,7 +115,7 @@ const { ConluzProvider, Mui, Icons, RecordList } = window.ConluzWeb;
           title: "Casa de Lucía",
           status: <Mui.Chip label="Activo" color="success" size="small" />,
           fields: [
-            { label: "CUPS", value: "ES0031406912345678JN0F" },
+            { label: "CUPS", value: "ES0000460110000134AN0F" },
             { label: "Dirección", value: "Calle del Sol 14, 46900 Torrent, Valencia" },
           ],
         },

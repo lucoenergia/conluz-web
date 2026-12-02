@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "@mui/material";
-import { TagComponent } from "./Tag";
+import { TagComponent } from "./TagComponent";
 
 const meta = {
   title: "Data display/TagComponent",

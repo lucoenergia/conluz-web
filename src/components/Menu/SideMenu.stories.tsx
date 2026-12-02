@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "@mui/material";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import type { MenuItem, MenuSection } from "../../utils/constants";
 import { CommunityScopeHeader } from "../CommunityScopeHeader/CommunityScopeHeader";
 import { SideMenu } from "./SideMenu";

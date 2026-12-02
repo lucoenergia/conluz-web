@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { TORRENT_HOME_SUPPLY } from "../../design-system/fixtures/supplies";
-import { EnableSuccessModal } from "./EnableSuccesModal";
+import { EnableSuccessModal } from "./EnableSuccessModal";
 
 const meta = {
   title: "Dialogs/EnableSuccessModal",

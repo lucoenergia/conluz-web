@@ -80,7 +80,6 @@ const ALLOW_LIST: AllowListEntry[] = [
   { file: "src/pages/platform-admins/ConfirmationCodePanel.tsx", line: "<li>Dáselo por teléfono o en persona, nunca por email.</li>", reason: IN_PERSON },
   { file: "src/pages/platform-admins/PlatformAdminsPage.invitations.spec.tsx", line: 'expect(within(dialog).getByText("Dáselo por teléfono o en persona, nunca por email.")).toBeInTheDocument();', reason: IN_PERSON },
 
-  { file: ".design-sync/previews/PlatformKpiCard.tsx", line: '<PlatformKpiCard label="Usuarios" value="326" sublabel="personas distintas" />', reason: DISTINCT_USERS },
   { file: "src/components/PlatformKpiCard/PlatformKpiCard.spec.tsx", line: 'render(<PlatformKpiCard label="Usuarios" value="326" sublabel="personas distintas" />);', reason: DISTINCT_USERS },
   { file: "src/components/PlatformKpiCard/PlatformKpiCard.stories.tsx", line: '<PlatformKpiCard label="Usuarios" value="326" sublabel="personas distintas" />', reason: DISTINCT_USERS },
 ];

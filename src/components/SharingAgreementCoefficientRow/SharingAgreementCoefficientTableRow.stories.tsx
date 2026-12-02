@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Checkbox, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import { DRAFT_ROWS, PUBLISHED_APPLYING_ROWS, SUPERSEDED_ROWS } from "../../design-system/fixtures/sharingAgreements";
 import { colors } from "../../theme/tokens";
-import { SharingAgreementCoefficientTableRow } from "./SharingAgreementCoefficientRow";
+import { SharingAgreementCoefficientTableRow } from "./SharingAgreementCoefficientTableRow";
 
 const NOMINAL_KW = 45.6;
 const noop = () => {};

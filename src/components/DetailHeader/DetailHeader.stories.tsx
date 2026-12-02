@@ -1,6 +1,6 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { Box, Button, Chip, IconButton } from "@mui/material";
-import { Icons } from "../../design-system/primitives";
+import { Icons } from "../../design-system/icons";
 import { TORRENT_HOME_SUPPLY } from "../../design-system/fixtures/supplies";
 import { OpenedOnMount } from "../../design-system/storyHelpers";
 import { colors } from "../../theme/tokens";

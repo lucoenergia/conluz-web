@@ -437,12 +437,12 @@ const DATE_PICKER_ALLOWLIST = [
 // ─── Design-system guard rail ─────────────────────────────────────────────────
 // src/design-system/ holds what the Storybook catalogue and the Claude Design
 // sync render with: ConluzProvider (an in-memory router and an inert query
-// client), the Mui and Icons primitives, and the story fixtures (#446). The app
-// never imports it. Inside the app, ConluzProvider would replace the real
-// providers silently, and `Mui.Drawer` would bypass the overlay guard rail, which
-// the primitives are allowlisted from. The fourth guard rail on the shared
-// typescript-eslint rule; src/contracts/designSystemImports.spec.ts lints probes
-// against it.
+// client), the Mui primitives, the icons module, and the story fixtures and
+// helpers (#446). The app never imports it. Inside the app, ConluzProvider
+// would replace the real providers silently, and `Mui.Drawer` would bypass the
+// overlay guard rail, which the primitives are allowlisted from. The fourth
+// guard rail on the shared typescript-eslint rule;
+// src/contracts/designSystemImports.spec.ts lints probes against it.
 const DESIGN_SYSTEM_MESSAGE =
   "src/design-system/ serves only Storybook stories (*.stories.tsx), .storybook/ and the Claude Design sync (.design-sync/). The app never imports it (#446).";
 

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
 import { TORRENT_HOME_SUPPLY } from "../../design-system/fixtures/supplies";
-import { ListTableHeaderText } from "./ListTable";
+import { ListTableHeaderText } from "./ListTableHeaderText";
 
 const meta = {
   title: "Data display/ListTableHeaderText",

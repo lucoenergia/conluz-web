@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "@mui/material";
 import { PENDING_COEFFICIENTS } from "../../design-system/fixtures/coefficients";
-import { CoefficientTargetSummary } from "./coefficientLifecycleDialogHelpers";
+import { CoefficientTargetSummary } from "./CoefficientTargetSummary";
 
 const meta = {
   title: "Dialogs/CoefficientTargetSummary",

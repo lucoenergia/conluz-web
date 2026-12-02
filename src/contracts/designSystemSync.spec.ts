@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import ts from "typescript";
 
 /**
@@ -63,6 +63,28 @@ const NOT_SYNCED: NotSynced[] = [
   { file: "period/HistoricalPeriodContext.tsx", component: "HistoricalPeriodContext", reason: "A React context, not a component." },
 ];
 
+interface SharedParts {
+  file: string;
+  reason: string;
+}
+
+/**
+ * Modules that hold the private parts two public components share. Their
+ * exports are building blocks, not components anyone composes, so they are
+ * neither synced nor listed in NOT_SYNCED; each public component lives in a
+ * file of its own.
+ */
+const SHARED_PARTS: SharedParts[] = [
+  {
+    file: "evolution/evolutionRowParts.tsx",
+    reason: "The row frame, bars, scale and detail EnergyEvolutionRows and SavingsEvolutionRows both draw.",
+  },
+  {
+    file: "SharingAgreementCoefficientRow/coefficientRowParts.tsx",
+    reason: "The props, input, comparison lines and revert slot SharingAgreementCoefficientTableRow and SharingAgreementCoefficientCard both render.",
+  },
+];
+
 const key = (file: string, component: string) => `${file}#${component}`;
 
 function componentFiles(dir: string): string[] {
@@ -113,8 +135,10 @@ function syncedComponents(): Map<string, string> {
   return synced;
 }
 
-const inventory = componentFiles(COMPONENTS_DIR).flatMap((path) =>
-  exportedComponents(path).map((component) => ({ file: relative(COMPONENTS_DIR, path), component })),
+const sharedParts = new Set(SHARED_PARTS.map((entry) => entry.file));
+const allComponentFiles = componentFiles(COMPONENTS_DIR).map((path) => relative(COMPONENTS_DIR, path));
+const inventory = allComponentFiles.filter((file) => !sharedParts.has(file)).flatMap((file) =>
+  exportedComponents(join(COMPONENTS_DIR, file)).map((component) => ({ file, component })),
 );
 const synced = syncedComponents();
 const notSynced = new Map(NOT_SYNCED.map((entry) => [key(entry.file, entry.component), entry]));
@@ -152,6 +176,27 @@ describe("design-system sync covers src/components", () => {
 
   it("gives every entry a reason", () => {
     expect(NOT_SYNCED.filter((entry) => entry.reason.trim() === "").map((entry) => key(entry.file, entry.component))).toEqual([]);
+  });
+
+  it("keeps no shared-parts entry for a file that is gone, and gives each a reason", () => {
+    expect(SHARED_PARTS.filter((entry) => !allComponentFiles.includes(entry.file)).map((entry) => entry.file), "No such file: remove these SHARED_PARTS entries").toEqual([]);
+    expect(SHARED_PARTS.filter((entry) => entry.reason.trim() === "").map((entry) => entry.file)).toEqual([]);
+  });
+
+  it("finds each component in a file of its own, named after it", () => {
+    // One component per file: the design-system sync resolves a story's import
+    // to the shipped bundle only when the file is named after the component it
+    // exports, and bundles any other file into the preview as a source copy.
+    const misplaced = allComponentFiles
+      .filter((file) => !sharedParts.has(file))
+      .map((file) => ({ file, components: exportedComponents(join(COMPONENTS_DIR, file)) }))
+      .filter(({ file, components }) => components.length > 1 || components.some((name) => name !== basename(file, ".tsx")))
+      .map(({ file, components }) => `${file} exports ${components.join(", ")}`);
+
+    expect(
+      misplaced,
+      "Give each component a <Name>.tsx of its own. Parts two components share go in one module listed in SHARED_PARTS, with the reason.",
+    ).toEqual([]);
   });
 
   it("gives every synced component a preview and a docsMap group", () => {

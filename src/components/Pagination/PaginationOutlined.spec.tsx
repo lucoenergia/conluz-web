@@ -2,7 +2,7 @@ import type { ChangeEvent } from "react";
 import { screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { renderWithProviders } from "../../test/renderWithProviders";
-import { PaginationOutlined } from "./Pagination";
+import { PaginationOutlined } from "./PaginationOutlined";
 
 describe("PaginationOutlined (unit)", () => {
   it("renders pagination and starts on page 1", () => {

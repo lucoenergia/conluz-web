@@ -8,7 +8,8 @@ import type { SharingAgreementPartitionCoefficientResponse } from "../../api/mod
 import { getCoefficientCupsLabel } from "../../pages/production/sharingAgreementCoefficientState";
 import { dateChanged, getCoefficientDateDisabledReason } from "../../pages/production/coefficientDateValidation";
 import { formatCalendarDate } from "../../utils/formatCalendarDate";
-import { CoefficientDialogErrorPanel, CoefficientTargetSummary } from "./coefficientLifecycleDialogHelpers";
+import { CoefficientDialogErrorPanel } from "./CoefficientDialogErrorPanel";
+import { CoefficientTargetSummary } from "./CoefficientTargetSummary";
 import { CommunityScopeHeader } from "../CommunityScopeHeader";
 import { communityLabel, useActiveCommunityName } from "../../hooks/useActiveCommunityName";
 import { localDateAt } from "../../utils/zonedTime";

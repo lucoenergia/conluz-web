@@ -5,7 +5,8 @@ import { ConfirmationModal } from "./ConfirmationModal";
 import { alphas, fontSizes, radii } from "../../theme/tokens";
 import type { SharingAgreementPartitionCoefficientResponse } from "../../api/models";
 import { getCoefficientCupsLabel } from "../../pages/production/sharingAgreementCoefficientState";
-import { CoefficientDialogErrorPanel, CoefficientTargetSummary } from "./coefficientLifecycleDialogHelpers";
+import { CoefficientDialogErrorPanel } from "./CoefficientDialogErrorPanel";
+import { CoefficientTargetSummary } from "./CoefficientTargetSummary";
 import { CommunityScopeHeader } from "../CommunityScopeHeader";
 import { communityLabel, useActiveCommunityName } from "../../hooks/useActiveCommunityName";
 

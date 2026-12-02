@@ -3,7 +3,7 @@ import { Box, IconButton, Typography } from "@mui/material";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { sxStyles } from "../../theme/sx";
-import { PaginationOutlined } from "../Pagination/Pagination";
+import { PaginationOutlined } from "../Pagination/PaginationOutlined";
 import { useListLayout } from "../ResponsiveRecordList/useListLayout";
 import { LIST_PAGE_SIZE } from "./paging";
 

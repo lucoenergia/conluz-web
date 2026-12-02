@@ -25,7 +25,7 @@ import {
   type HourlyProfileView,
 } from "./hourlyProfile";
 import { SeriesLegend } from "../../../components/evolution/SeriesLegend";
-import { EnergyEvolutionRows } from "../../../components/evolution/EvolutionRows";
+import { EnergyEvolutionRows } from "../../../components/evolution/EnergyEvolutionRows";
 import { useHourlyProfile } from "./useHourlyProfile";
 
 /** The heading says what the hours are best for; it also names the block's region. */

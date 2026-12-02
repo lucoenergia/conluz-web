@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "@mui/material";
 import { DRAFT_ROWS, PUBLISHED_APPLYING_ROWS, SUPERSEDED_ROWS } from "../../design-system/fixtures/sharingAgreements";
-import { SharingAgreementCoefficientCard } from "./SharingAgreementCoefficientRow";
+import { SharingAgreementCoefficientCard } from "./SharingAgreementCoefficientCard";
 
 const NOMINAL_KW = 45.6;
 const noop = () => {};

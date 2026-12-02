@@ -18,7 +18,7 @@ import { useListPage } from "../../components/ListPagination/useListPage";
 import { DisableConfirmationModal } from "../../components/Modals/DisableConfirmationModal";
 import { DisableSuccessModal } from "../../components/Modals/DisableSuccessModal";
 import { EnableConfirmationModal } from "../../components/Modals/EnableConfirmationModal";
-import { EnableSuccessModal } from "../../components/Modals/EnableSuccesModal";
+import { EnableSuccessModal } from "../../components/Modals/EnableSuccessModal";
 import { EmptyState } from "../../components/EmptyState";
 import { useSearchParams } from "react-router";
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
