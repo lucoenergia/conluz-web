@@ -1,6 +1,6 @@
 import type { RestErrorDetailCode } from "../../api/models";
-import { getFirstApiErrorCode, getFirstApiErrorMessage } from "../../errors/apiErrorCatalogue";
 import { membershipStatusOf, STATUS_LABELS, type MembershipStatusFields } from "../members/membershipStatus";
+import { fieldRefusalOf, type FieldRefusal } from "./supplyDateAction";
 
 /** What a transfer changes, said before it is sent (UI-SUP-026). */
 export const TRANSFER_CONSEQUENCES = [
@@ -13,7 +13,7 @@ export const TRANSFER_CONSEQUENCES = [
 /** The transfer's inputs an API refusal can name. */
 export type SupplyTransferField = "owner" | "date";
 
-export type SupplyTransferRefusal = { field: SupplyTransferField; message: string } | { form: string };
+export type SupplyTransferRefusal = FieldRefusal<SupplyTransferField>;
 
 /** The refusals about the date the holder changed (lucoenergia/conluz#585). */
 const DATE_CODES: readonly RestErrorDetailCode[] = [
@@ -30,10 +30,7 @@ const OWNER_CODES: readonly RestErrorDetailCode[] = ["SUPPLY_ALREADY_OWNED_BY_US
  * other refusal keeps `generic`.
  */
 export function supplyTransferRefusalOf(error: unknown, generic: string): SupplyTransferRefusal {
-  const code = getFirstApiErrorCode(error);
-  if (code && DATE_CODES.includes(code)) return { field: "date", message: getFirstApiErrorMessage(error, generic) };
-  if (code && OWNER_CODES.includes(code)) return { field: "owner", message: getFirstApiErrorMessage(error, generic) };
-  return { form: generic };
+  return fieldRefusalOf<SupplyTransferField>(error, { date: DATE_CODES, owner: OWNER_CODES }, generic);
 }
 
 /**

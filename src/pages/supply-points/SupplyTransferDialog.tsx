@@ -20,18 +20,15 @@ import {
   transferStateLabel,
   type SupplyTransferField,
 } from "./supplyTransfer";
+import { dateProblemOf, focusDateField } from "./supplyDateAction";
 import { useSupplyInActiveCommunity } from "./useSupplyInActiveCommunity";
 import { useSupplyOwnerOptions } from "./useSupplyOwnerOptions";
 
 const GENERIC =
   "Ha habido un problema al cambiar el titular del punto de suministro. Por favor, inténtalo más tarde";
 
-/** Why the date cannot be sent, or null when it can (UI-SUP-027). */
-function dateProblemOf(date: string | null, today: string): string | null {
-  if (date === null) return "Indica una fecha válida.";
-  if (date > today) return "La fecha del cambio no puede ser posterior a hoy.";
-  return null;
-}
+/** Said on the date input for a later day than today (UI-SUP-027). */
+const LATER_DATE = "La fecha del cambio no puede ser posterior a hoy.";
 
 interface SupplyTransferDialogProps {
   supplyId: string;
@@ -70,16 +67,14 @@ export const SupplyTransferDialog: FC<SupplyTransferDialogProps> = ({ supplyId, 
   const exclude = (membership: MembershipResponse) => membership.user.id === currentOwnerId;
   const offered = memberPickerOptions(roster.options, exclude);
   const newOwner = offered.find((membership) => membership.id === newOwnerId);
-  const dateProblem = dateProblemOf(date, today);
+  const dateProblem = dateProblemOf(date, today, LATER_DATE);
   const dirty = newOwnerId !== null || date !== today;
 
   // Once the inputs are editable again, the refused one takes focus.
   useEffect(() => {
     if (sending || !refusedField) return;
     if (refusedField === "owner") ownerRef.current?.focus();
-    // The picker's field is a row of spinbuttons, one per section; the first
-    // is where typing a date starts.
-    else dateRef.current?.querySelector<HTMLElement>('[role="spinbutton"]')?.focus();
+    else focusDateField(dateRef.current);
     setRefusedField(null);
   }, [sending, refusedField]);
 
