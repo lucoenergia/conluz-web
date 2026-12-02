@@ -150,6 +150,7 @@ const AvailableToday: FC<{
                 plantPowerKW={view.plantPowerKW}
                 supplyLabel={supplyLabel}
                 staleAt={view.staleAt ?? undefined}
+                animated
               />
               <Typography variant="body1" aria-live="polite" sx={{ color: colors.text.body }}>
                 {view.statusSentence}

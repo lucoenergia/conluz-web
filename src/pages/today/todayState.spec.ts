@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { conduitThickness, todayView, type AvailableView } from "./todayState";
+import {
+  conduitThickness,
+  easeOut,
+  heroMotion,
+  interpolate,
+  particleDiameter,
+  particleSpeed,
+  todayView,
+  type AvailableView,
+  type HeroMode,
+} from "./todayState";
 import { available, slot, slots, withoutData } from "./todayEnergy.testData";
 
 const asAvailable = (view: ReturnType<typeof todayView>): AvailableView => {
@@ -24,6 +34,100 @@ describe("conduitThickness", () => {
     expect(conduitThickness(4)).toBe(14);
     expect(conduitThickness(12.5)).toBe(14);
     expect(conduitThickness(250)).toBe(14);
+  });
+});
+
+describe("particleSpeed", () => {
+  it("UI-TDY-009 moves particles at about 85 px/s for 1.05 kW", () => {
+    expect(particleSpeed(1.05)).toBeCloseTo(85.36, 1);
+  });
+
+  it("UI-TDY-009 is clamped to 14 px/s at and below 0 kW, and to 120 px/s for a very large power", () => {
+    expect(particleSpeed(0)).toBe(14);
+    expect(particleSpeed(-1)).toBe(14);
+    expect(particleSpeed(1000)).toBe(120);
+    expect(particleSpeed(12.5)).toBe(120);
+  });
+
+  it("UI-TDY-009 grows with the power on one absolute scale, so 0.2 kW never moves like 2 kW", () => {
+    const powers = [0.05, 0.2, 0.5, 1, 2, 3];
+    const speeds = powers.map(particleSpeed);
+    speeds.slice(1).forEach((speed, index) => expect(speed).toBeGreaterThan(speeds[index]));
+    expect(particleSpeed(2) - particleSpeed(0.2)).toBeGreaterThan(50);
+  });
+});
+
+describe("interpolate", () => {
+  it("UI-TDY-009 starts at the current value and reaches the new one at 600 ms, then stays there", () => {
+    expect(interpolate(4, 10, 0)).toBe(4);
+    expect(interpolate(4, 10, 600)).toBe(10);
+    expect(interpolate(4, 10, 900)).toBe(10);
+  });
+
+  it("UI-TDY-009 moves monotonically towards the target, up and down", () => {
+    const times = [0, 50, 150, 300, 450, 599, 600];
+    const rising = times.map((ms) => interpolate(3, 14, ms));
+    const falling = times.map((ms) => interpolate(14, 3, ms));
+    rising.slice(1).forEach((value, index) => expect(value).toBeGreaterThan(rising[index]));
+    falling.slice(1).forEach((value, index) => expect(value).toBeLessThan(falling[index]));
+  });
+
+  it("UI-TDY-009 eases out: past halfway at half the time, and the curve is clamped to [0, 1]", () => {
+    expect(interpolate(0, 10, 300)).toBeGreaterThan(5);
+    expect(easeOut(0.5)).toBeGreaterThan(0.5);
+    expect(easeOut(-1)).toBe(0);
+    expect(easeOut(2)).toBe(1);
+  });
+});
+
+describe("particleDiameter", () => {
+  it("UI-TDY-009 is 0.42 of the thickness, never under 2.5 px", () => {
+    expect(particleDiameter(3)).toBe(2.5);
+    expect(particleDiameter(14)).toBeCloseTo(5.88, 10);
+  });
+});
+
+describe("heroMotion", () => {
+  const base = { animated: true, mode: "flowing" as HeroMode, powerKW: 1.2, stale: false, reducedMotion: false, visible: true };
+
+  it("UI-TDY-010 runs particles only while power flows, fresh, animated, without reduced motion and visible", () => {
+    expect(heroMotion(base)).toBe("run");
+  });
+
+  it("UI-TDY-010 drains, never runs, at 0 kW, with no current power or in any mode that is not flowing", () => {
+    for (const input of [
+      { powerKW: 0 },
+      { powerKW: null },
+      { mode: "idle" as HeroMode, powerKW: 0 },
+      { mode: "idle" as HeroMode, powerKW: null },
+      { mode: "waiting" as HeroMode, powerKW: null },
+      { mode: "unavailable" as HeroMode, powerKW: null },
+    ]) {
+      expect(heroMotion({ ...base, ...input })).toBe("drain");
+    }
+  });
+
+  it("UI-TDY-010 freezes on stale data, whether power flows or not", () => {
+    for (const powerKW of [1.2, 0, null]) {
+      expect(heroMotion({ ...base, powerKW, stale: true })).toBe("frozen");
+      expect(heroMotion({ ...base, powerKW, stale: true, visible: false })).toBe("frozen");
+    }
+  });
+
+  it("UI-TDY-011 freezes under reduced motion and when the hero is not animated, in every mode", () => {
+    for (const mode of ["flowing", "idle", "waiting", "unavailable"] as HeroMode[]) {
+      for (const powerKW of [1.2, 0, null]) {
+        expect(heroMotion({ ...base, mode, powerKW, reducedMotion: true })).toBe("frozen");
+        expect(heroMotion({ ...base, mode, powerKW, animated: false })).toBe("frozen");
+        expect(heroMotion({ ...base, mode, powerKW, reducedMotion: true, visible: false })).toBe("frozen");
+      }
+    }
+  });
+
+  it("UI-TDY-011 pauses while the page is hidden, whether it would run or drain", () => {
+    expect(heroMotion({ ...base, visible: false })).toBe("paused");
+    expect(heroMotion({ ...base, powerKW: 0, visible: false })).toBe("paused");
+    expect(heroMotion({ ...base, mode: "idle", powerKW: null, visible: false })).toBe("paused");
   });
 });
 

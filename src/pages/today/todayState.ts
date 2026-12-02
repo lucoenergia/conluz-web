@@ -26,7 +26,8 @@ import {
 /** How the energy-flow hero draws the plant, the conduit and the supply. */
 export type HeroMode = "flowing" | "idle" | "waiting" | "unavailable";
 
-const MIN_THICKNESS = 3;
+/** The thinnest solid conduit, in px; a drain thins the conduit to it before it turns dashed. */
+export const MIN_THICKNESS = 3;
 const MAX_THICKNESS = 14;
 
 /**
@@ -36,6 +37,63 @@ const MAX_THICKNESS = 14;
 export function conduitThickness(powerKW: number): number {
   const raw = MIN_THICKNESS + 3.2 * Math.log2(1 + Math.max(0, powerKW) / 0.25);
   return Math.min(MAX_THICKNESS, Math.max(MIN_THICKNESS, raw));
+}
+
+const MIN_SPEED = 14;
+const MAX_SPEED = 120;
+
+/** Particles run one every 16 px along the conduit. */
+export const PARTICLE_SPACING = 16;
+/** How long thickness and speed take to reach a new data point's values (UI-TDY-009). */
+export const TRANSITION_MS = 600;
+/** How long particles in flight take to fade out once power stops (UI-TDY-010). */
+export const DRAIN_MS = 600;
+
+/**
+ * The particles' speed in px/s for a power in kW (UI-TDY-009): 14 + 30·log₂(1 + P/0.25),
+ * clamped to [14, 120]. Like the thickness, it is absolute: 0.2 kW never moves like 2 kW.
+ */
+export function particleSpeed(powerKW: number): number {
+  const raw = MIN_SPEED + 30 * Math.log2(1 + Math.max(0, powerKW) / 0.25);
+  return Math.min(MAX_SPEED, Math.max(MIN_SPEED, raw));
+}
+
+/** A cubic ease-out on a progress clamped to [0, 1]: fast at first, settling into the target. */
+export function easeOut(progress: number): number {
+  const p = Math.min(1, Math.max(0, progress));
+  return 1 - (1 - p) ** 3;
+}
+
+/** The value `elapsedMs` into a TRANSITION_MS ease-out from `from` to `to`; `to` from then on. */
+export function interpolate(from: number, to: number, elapsedMs: number): number {
+  return from + (to - from) * easeOut(elapsedMs / TRANSITION_MS);
+}
+
+/** A particle's diameter on a conduit `thickness` px thick: 0.42 of it, never under 2.5 px. */
+export function particleDiameter(thickness: number): number {
+  return Math.max(2.5, 0.42 * thickness);
+}
+
+/**
+ * What the hero's particles do (UI-TDY-010, UI-TDY-011):
+ * - `frozen`: the static rendering, with no particles: not animated, reduced motion, or stale data;
+ * - `paused`: the page is hidden, so no frame runs; it picks up where it was once visible;
+ * - `run`: power flows, so particles are emitted and move;
+ * - `drain`: nothing flows, so emission stops and a solid conduit still on screen fades to dashed.
+ */
+export type HeroMotion = "run" | "drain" | "frozen" | "paused";
+
+export function heroMotion(input: {
+  animated: boolean;
+  mode: HeroMode;
+  powerKW: number | null;
+  stale: boolean;
+  reducedMotion: boolean;
+  visible: boolean;
+}): HeroMotion {
+  if (!input.animated || input.reducedMotion || input.stale) return "frozen";
+  if (!input.visible) return "paused";
+  return input.mode === "flowing" && input.powerKW !== null && input.powerKW > 0 ? "run" : "drain";
 }
 
 /** A figure of the "Ahora" card: its label and its formatted value. */
