@@ -23,8 +23,6 @@ import { SharingAgreementFormDialog } from "../SharingAgreementFormDialog/Sharin
 import { SharingAgreementGenerateDialog } from "../SharingAgreementGenerateDialog/SharingAgreementGenerateDialog";
 import { SharingAgreementUploadDialog } from "../SharingAgreementUploadDialog/SharingAgreementUploadDialog";
 import { AddSupplyDialog } from "../AddSupplyDialog/AddSupplyDialog";
-import { DisableSuccessModal } from "./DisableSuccessModal";
-import { EnableSuccessModal } from "./EnableSuccessModal";
 
 /**
  * The confirmation and app modals on the shared overlay (#369): their size,
@@ -298,19 +296,6 @@ function Closable({ children }: { children: (isOpen: boolean, close: () => void)
   return children(isOpen, () => setOpen(false));
 }
 
-const SUPPLY_CODE = "ES0031406912345678JN0F";
-const SUCCESS_DIALOGS = [
-  [
-    "the supply disable success dialog",
-    (isOpen: boolean, close: () => void) => <DisableSuccessModal isOpen={isOpen} onClose={close} code={SUPPLY_CODE} />,
-    `El punto de suministro ${SUPPLY_CODE} ha sido deshabilitado`,
-  ],
-  [
-    "the supply enable success dialog",
-    (isOpen: boolean, close: () => void) => <EnableSuccessModal isOpen={isOpen} onClose={close} code={SUPPLY_CODE} />,
-    `El punto de suministro ${SUPPLY_CODE} ha sido rehabilitado`,
-  ],
-] as const;
 
 type User = ReturnType<typeof userEvent.setup>;
 const CLOSE_ATTEMPTS = [
@@ -350,39 +335,6 @@ async function showRejectedLines() {
 }
 
 describe("UI-OVL-010 one control named Cerrar", () => {
-  describe.each(SUCCESS_DIALOGS)("%s", (_, dialogOf, name) => {
-    it("UI-OVL-010 offers exactly one Cerrar, and is named by the sentence it shows", async () => {
-      await render(<Closable>{dialogOf}</Closable>);
-
-      const dialog = screen.getByRole("dialog", { name });
-      expect(within(dialog).getAllByRole("button", { name: "Cerrar" })).toHaveLength(1);
-      expect(within(dialog).getAllByRole("button").map((button) => button.textContent)).toEqual(["Cerrar"]);
-    });
-
-    it.each(CLOSE_ATTEMPTS)("UI-OVL-010 %s closes it", async (__, attempt) => {
-      const user = await render(<Closable>{dialogOf}</Closable>);
-      const dialog = screen.getByRole("dialog", { name });
-
-      await attempt(user, dialog);
-
-      await closed();
-    });
-
-    it("UI-OVL-010 as a sheet at 390 px, keeps its grab handle and shows no close icon", async () => {
-      await render(<Closable>{dialogOf}</Closable>);
-
-      const sheet = screen.getByRole("dialog", { name });
-      expect(sheet).toHaveClass("MuiDrawer-paperAnchorBottom");
-      // Structural: the handle is decorative, aria-hidden, with no role or name;
-      // it is told apart by its declared size, the one thing that makes it a handle.
-      const handles = [...sheet.querySelectorAll('div[aria-hidden="true"]')].filter((element) =>
-        /width:36px.*height:4px|height:4px.*width:36px/.test(declaredStyles(element)),
-      );
-      expect(handles).toHaveLength(1);
-      expect(within(sheet).getAllByRole("button").map((button) => button.textContent)).toEqual(["Cerrar"]);
-    });
-  });
-
   describe("the sharing agreement upload dialog", () => {
     it("UI-OVL-010 keeps its close icon before a file is rejected, beside its Cancelar", async () => {
       await render(<SharingAgreementUploadDialog isOpen uploadFile={{ run: vi.fn(), isPending: false }} regulatoryCode="CAU0001" onClose={vi.fn()} />);

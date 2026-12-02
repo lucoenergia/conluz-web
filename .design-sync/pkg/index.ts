@@ -75,8 +75,6 @@ export { AppModal } from "../../src/components/Modals/AppModal";
 export { ConfirmationModal } from "../../src/components/Modals/ConfirmationModal";
 export { CoefficientDialogErrorPanel } from "../../src/components/Modals/CoefficientDialogErrorPanel";
 export { CoefficientTargetSummary } from "../../src/components/Modals/CoefficientTargetSummary";
-export { DisableSuccessModal } from "../../src/components/Modals/DisableSuccessModal";
-export { EnableSuccessModal } from "../../src/components/Modals/EnableSuccessModal";
 export { ApplyCoefficientDateConfirmationModal } from "../../src/components/Modals/ApplyCoefficientDateConfirmationModal";
 export { CloseCoefficientConfirmationModal } from "../../src/components/Modals/CloseCoefficientConfirmationModal";
 export { CorrectCoefficientDateConfirmationModal } from "../../src/components/Modals/CorrectCoefficientDateConfirmationModal";
@@ -84,8 +82,6 @@ export { DeactivateOrReopenCoefficientConfirmationModal } from "../../src/compon
 export { DeleteConfirmationModal } from "../../src/components/Modals/DeleteConfirmationModal";
 export { DeleteSharingAgreementConfirmationModal } from "../../src/components/Modals/DeleteSharingAgreementConfirmationModal";
 export { DeleteSupplyConfirmationModal } from "../../src/components/Modals/DeleteSupplyConfirmationModal";
-export { DisableConfirmationModal } from "../../src/components/Modals/DisableConfirmationModal";
-export { EnableConfirmationModal } from "../../src/components/Modals/EnableConfirmationModal";
 export { PublishSharingAgreementConfirmationModal } from "../../src/components/Modals/PublishSharingAgreementConfirmationModal";
 export { RevertSharingAgreementToDraftConfirmationModal } from "../../src/components/Modals/RevertSharingAgreementToDraftConfirmationModal";
 export { NextStepBanner } from "../../src/components/NextStepBanner/NextStepBanner";

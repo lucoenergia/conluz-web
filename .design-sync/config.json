@@ -68,8 +68,6 @@
     "ContactChannelReorderList": "../groups/forms.md",
     "AppModal": "../groups/dialogs.md",
     "ConfirmationModal": "../groups/dialogs.md",
-    "DisableSuccessModal": "../groups/dialogs.md",
-    "EnableSuccessModal": "../groups/dialogs.md",
     "CoefficientDialogErrorPanel": "../groups/dialogs.md",
     "CoefficientTargetSummary": "../groups/dialogs.md",
     "SupplyDetailCard": "../groups/supplies-and-plants.md",
@@ -97,8 +95,6 @@
     "DeleteSharingAgreementConfirmationModal": "../groups/dialogs.md",
     "DeleteSupplyConfirmationModal": "../groups/dialogs.md",
     "SupplyStatusOverlay": "../groups/dialogs.md",
-    "DisableConfirmationModal": "../groups/dialogs.md",
-    "EnableConfirmationModal": "../groups/dialogs.md",
     "PublishSharingAgreementConfirmationModal": "../groups/dialogs.md",
     "RevertSharingAgreementToDraftConfirmationModal": "../groups/dialogs.md",
     "NextStepBanner": "../groups/layout.md",
@@ -164,22 +160,6 @@
     "ContactChannelEditor": {
       "cardMode": "single",
       "viewport": "720x960"
-    },
-    "DisableConfirmationModal": {
-      "cardMode": "single",
-      "viewport": "720x440"
-    },
-    "DisableSuccessModal": {
-      "cardMode": "single",
-      "viewport": "720x400"
-    },
-    "EnableConfirmationModal": {
-      "cardMode": "single",
-      "viewport": "720x420"
-    },
-    "EnableSuccessModal": {
-      "cardMode": "single",
-      "viewport": "720x400"
     },
     "RevertSharingAgreementToDraftConfirmationModal": {
       "cardMode": "single",

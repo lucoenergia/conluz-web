@@ -177,54 +177,6 @@ test.describe("Visual baselines", () => {
     await expect(dialog).toHaveScreenshot("import-supplies-modal.png", await hideAppBar(page));
   });
 
-  test("disable confirmation modal open", async ({ page }) => {
-    await injectAuthToken(page);
-    await seedActiveCommunity(page, FIXED_COMMUNITY_ADMIN_USER.id);
-    await mockAllApiRoutes(page, FIXED_COMMUNITY_ADMIN_USER);
-
-    await page.goto("/supply-points");
-    await stabilizePage(page);
-
-    // Open the three-dot menu on the enabled supply row (ES0021000000000000AA)
-    await page.getByRole("button", { name: `Más acciones para ${FIXED_SUPPLY_NAME}` }).click();
-
-    // Click "Deshabilitar" in the dropdown — opens DisableConfirmationModal
-    await page.getByRole("menuitem", { name: /Deshabilitar/i }).click();
-
-    await page.waitForSelector("text=Deshabilitar punto de suministro");
-    await stabilizePage(page);
-
-    await expect(page.getByRole("dialog", { name: /^Deshabilitar punto de suministro en / })).toHaveScreenshot(
-      "disable-confirmation-modal.png",
-      await hideAppBar(page),
-    );
-  });
-
-  test("disable success modal open", async ({ page }) => {
-    await injectAuthToken(page);
-    await seedActiveCommunity(page, FIXED_COMMUNITY_ADMIN_USER.id);
-    await mockAllApiRoutes(page, FIXED_COMMUNITY_ADMIN_USER);
-
-    await page.goto("/supply-points");
-    await stabilizePage(page);
-
-    // Open the dropdown and trigger the disable confirmation modal
-    await page.getByRole("button", { name: `Más acciones para ${FIXED_SUPPLY_NAME}` }).click();
-    await page.getByRole("menuitem", { name: /Deshabilitar/i }).click();
-    await page.waitForSelector("text=Deshabilitar punto de suministro");
-
-    // Confirm — fires POST /api/v1/supplies/{id}/disable (mocked → 200)
-    // then opens DisableSuccessModal
-    await page.getByRole("button", { name: /^Deshabilitar$/i }).click();
-
-    await page.waitForSelector("text=ha sido deshabilitado");
-    await stabilizePage(page);
-
-    await expect(
-      page.getByRole("dialog", { name: "El punto de suministro ES0021000000000000AA ha sido deshabilitado" }),
-    ).toHaveScreenshot("disable-success-modal.png", await hideAppBar(page));
-  });
-
   // The same list as a community admin. The member capture above shows the
   // read-only shape; this one is where create, import and the row menus live,
   // and nothing captured that layout before -- only its modals.

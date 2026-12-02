@@ -18,8 +18,6 @@ import {
 } from "../../api/communities/communities";
 import { useCreateSupply } from "../../api/supplies/supplies";
 import { useGetSuppliesByUserId } from "../../api/users/users";
-import { DisableConfirmationModal } from "../../components/Modals/DisableConfirmationModal";
-import { EnableConfirmationModal } from "../../components/Modals/EnableConfirmationModal";
 import { SupplyFormDialog } from "./SupplyFormDialog";
 import { SupplyStatusDialog } from "./SupplyStatusDialog";
 import { useSupplyInActiveCommunity } from "./useSupplyInActiveCommunity";
@@ -79,30 +77,6 @@ beforeEach(() => {
 });
 
 describe("supply point confirmations name the community (AC9)", () => {
-  test("disabling a supply point", () => {
-    renderWithProviders(
-      <DisableConfirmationModal isOpen code="ES0021000000000001AA" onCancel={vi.fn()} onDisable={vi.fn()} />,
-      { activeCommunityId: "c1" },
-    );
-
-    expect(
-      screen.getByRole("heading", { name: `Deshabilitar punto de suministro en ${COMMUNITY_NAME}` }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(HEADER_LINE)).toBeInTheDocument();
-  });
-
-  test("re-enabling a supply point", () => {
-    renderWithProviders(
-      <EnableConfirmationModal isOpen code="ES0021000000000001AA" onCancel={vi.fn()} onEnable={vi.fn()} />,
-      { activeCommunityId: "c1" },
-    );
-
-    expect(
-      screen.getByRole("heading", { name: `Rehabilitar punto de suministro en ${COMMUNITY_NAME}` }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(HEADER_LINE)).toBeInTheDocument();
-  });
-
   test.each([
     ["disable", "Dar de baja el punto de suministro"],
     ["enable", "Reactivar el punto de suministro"],
@@ -132,14 +106,13 @@ describe("supply point confirmations name the community (AC9)", () => {
 
   test("names the switched-to community after a switch, never a stale one", () => {
     const { switchActiveCommunity } = renderWithProviders(
-      <DisableConfirmationModal isOpen code="ES0021000000000001AA" onCancel={vi.fn()} onDisable={vi.fn()} />,
+      <SupplyFormDialog target={{ kind: "create" }} onClose={vi.fn()} />,
       { activeCommunityId: "c1" },
     );
 
     switchActiveCommunity("c2");
 
-    const heading = screen.getByRole("heading", { name: "Deshabilitar punto de suministro en Comunidad Sur" });
-    expect(heading).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Crear punto de suministro en Comunidad Sur" })).toBeInTheDocument();
     expect(screen.queryByText(HEADER_LINE)).not.toBeInTheDocument();
   });
 });
