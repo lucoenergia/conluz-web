@@ -43,7 +43,7 @@ directly. **Read the matching one before starting:**
 - **`conluz-web-design-system`** — before adding, removing, renaming or changing a component under
   `src/components/`, or changing `src/theme/`, the provider stack in `src/main.tsx`, or the icons the
   app imports. Holds the recipes for keeping the Claude Design design system in `.design-sync/` in
-  step with the code.
+  sync with the code.
 - Styling: `references/styling-conventions.md`, `references/theme-tokens.md`, `references/fonts.md`.
 - Decisions and their revisit conditions: `docs/decisions/adrs/`.
 - UI rules and their rationale: the spec documents under `docs/specs/`; conventions in
@@ -215,19 +215,31 @@ The presentational components are published to Claude Design from the inputs in 
 
 - **A component change carries its design-system change in the same PR.** This covers any new
   component under `src/components/`, including one moved or extracted from a page, as well as
-  removing or renaming a synced component or changing its props. Update `.design-sync/` as well:
+  removing or renaming a synced component or changing its props. Update, as well:
   - its export in `.design-sync/pkg/index.ts`;
   - its `docsMap` group, plus any `overrides` / `dtsPropsFor` entries, in `.design-sync/config.json`;
-  - its preview in `.design-sync/previews/<Name>.tsx`.
-- **A component with a colocated `*.stories.tsx` keeps its story and its `.design-sync/previews/<Name>.tsx` in step**: a change to one is made in the other, until the previews become adapters that render the stories (#439).
+  - its stories tagged `design-sync` in `<Name>.stories.tsx`, and the adapters they generate.
+- **A component change updates its story, then `npm run generate-previews`.** Each
+  `.design-sync/previews/<Name>.tsx` is an adapter generated from the `design-sync`-tagged stories of
+  `<Name>.stories.tsx` (ADR 0007): never edit one by hand. A capture-only setting goes in
+  `.design-sync/scripts/capture-overrides.json`, with its reason, never in a story.
+  `src/contracts/designSyncStories.spec.ts` fails on a stale, missing or hand-written adapter, and on
+  a tagged story that uses what a card cannot render (`play`, `parameters`, a value import from
+  Storybook, an `@mui/icons-material` import…).
+- **One component per file, named after it.** Each component under `src/components/` lives alone in
+  `<Name>.tsx`. Private parts two components share go in one module listed in `SHARED_PARTS` in
+  `src/contracts/designSystemSync.spec.ts`, with the reason. Why: the sync resolves a story's import
+  to the shipped component only from a file named after it, and bundles any other file into the
+  preview as a second copy of the source.
 - **Only components that render with `ConluzProvider` alone are synced.** A component that uses
   `src/hooks/actions/`, a generated query hook, auth/logged-user context or `useLogout` is never
   exported to the design system. One that starts depending on them is removed from it.
 - **Every component is classified.** `src/contracts/designSystemSync.spec.ts` fails on a component
   under `src/components/` that is neither exported from `.design-sync/pkg/index.ts` nor listed in
   its `NOT_SYNCED` with a reason. Sync an eligible component rather than listing it.
-- **Verify** with `npx tsc -p .design-sync/pkg/tsconfig.json` and
-  `npx tsc -p .design-sync/previews/tsconfig.json`. ESLint ignores `.design-sync/` on purpose.
+- **Verify** with `npm run generate-previews && git diff --exit-code -- .design-sync/previews/`,
+  `npx tsc -p .design-sync/pkg/tsconfig.json` and `npx tsc -p .design-sync/previews/tsconfig.json`.
+  ESLint ignores `.design-sync/` on purpose.
 - **Never run `/design-sync` or upload to Claude Design unless the user asks.** Say in the PR
   description that a re-sync is needed. Never edit `ds-bundle/`, `.ds-sync/` or `.design-sync/.cache/`.
 
