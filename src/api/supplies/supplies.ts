@@ -52,6 +52,7 @@ import type {
   RestError,
   SupplyConsumptionBucketResponse,
   SupplyDatadisConsumptionMonthResponse,
+  SupplyDeletionResponse,
   SupplyEnergyMetricsResponse,
   SupplyEnergyTodayResponse,
   SupplyHourlyConsumptionBucketResponse,
@@ -451,7 +452,9 @@ export const useCreateSupply = <TError = ErrorType<RestError>,
  *
  * A supply that a plant is attached to, or for which a sharing agreement holds partition coefficients, is not deleted: the request is answered 409 with `SUPPLY_HAS_PLANTS` or `SUPPLY_HAS_PARTITION_COEFFICIENTS`, and nothing is deleted. To stop using a supply that a plant is attached to, move the plant to another supply or delete it first; to stop using one with partition coefficients, disable it instead (`POST /api/v1/supplies/{supplyId}/disable`).
  *
- * The supply's consumption and production series are not deleted.
+ * Once the deletion has committed, the supply's measurements are deleted too: its Datadis consumption and production, and its Shelly consumption when it has a Shelly device. This cannot be undone: Datadis data can only be synced again within Datadis's two-year window, and Shelly data cannot be recovered. Measurements that another supply also uses are kept.
+ *
+ * The supply is deleted whatever happens to its measurements, and the response says what happened to them: `COMPLETE` if nothing that had to be deleted remains, `PARTIAL` if some data sources (`failedSources`) could not be deleted and others were, and `FAILED` if none could. After `PARTIAL` or `FAILED`, the remaining data has to be removed by the platform operator, who should be contacted. The deletion is not retried.
  * @summary Removes a supply by ID
  */
 export const deleteSupply = (
@@ -460,7 +463,7 @@ export const deleteSupply = (
 ) => {
 
 
-      return customInstance<void>(
+      return customInstance<SupplyDeletionResponse>(
       {url: `/api/v1/supplies/${supplyId}`, method: 'DELETE', signal
     },
       );
