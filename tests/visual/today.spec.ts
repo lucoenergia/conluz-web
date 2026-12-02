@@ -9,6 +9,12 @@
  * these captures guard only the drawing. The rest of the page (figures,
  * sentence, notes, states) is behaviour, asserted there and not pictured here.
  *
+ * The hero moves particles along a flowing conduit (#433). A requestAnimationFrame
+ * loop is not stopped by the stylesheet stabilizePage() injects, so the page is
+ * opened with reduced motion emulated: the hero is then the static drawing these
+ * captures guard. The motion is behaviour, asserted in Vitest (UI-TDY-009 to
+ * UI-TDY-011), which a screenshot cannot judge.
+ *
  * The page is the member's own, so it is captured as a member.
  */
 
@@ -38,6 +44,8 @@ async function openToday(page: Page, production: SupplyProductionTodayResponse) 
   await seedActiveCommunity(page, FIXED_MEMBER_USER.id);
   await mockAllApiRoutes(page, FIXED_MEMBER_USER);
   await mockSupplyEnergyToday(page, production);
+  // The static drawing, without particles (UI-TDY-011).
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/today");
 }
 
