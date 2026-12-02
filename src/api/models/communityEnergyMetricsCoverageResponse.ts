@@ -7,8 +7,8 @@
  */
 
 export interface CommunityEnergyMetricsCoverageResponse {
-  /** Number of those supplies with data for the period: whose hourly records carrying self-consumed energy cover at least 90% of the hours the period spans. Measured against a threshold, whereas the energy metrics of a membership count a supply with at least one hourly record, so the two figures are not comparable across endpoints. 0 when no period could be resolved. */
+  /** Number of those supplies with data for the period: whose hourly records carrying self-consumed energy cover at least 90% of the hours of the period they were in the community. Measured against a threshold, whereas the energy metrics of a membership count a supply with at least one hourly record, so the two figures are not comparable across endpoints. 0 when no period could be resolved. */
   suppliesWithData: number;
-  /** Number of enabled supplies of the community, whatever the membership status of their owners */
+  /** Number of supplies that were in the community during at least one hour of the period, whatever their status today and the membership status of their owners. When no period could be resolved, the supplies in the community during at least one hour of the range searched for one. */
   supplyCount: number;
 }

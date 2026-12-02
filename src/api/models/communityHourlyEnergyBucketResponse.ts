@@ -18,7 +18,7 @@ export interface CommunityHourlyEnergyBucketResponse {
   startsAt: string;
   /** Number of those supplies with data that hour: whose record of that hour carries self-consumed energy, zero included. Below supplyCount, the hour is incomplete. */
   suppliesWithData: number;
-  /** Number of enabled supplies of the community, whatever the membership status of their owners. The model records no date a supply joined, so the same count applies to every hour. */
+  /** Number of supplies that were in the community that hour, whatever their status today and the membership status of their owners. A supply counts only while it is in its community, so the count can differ from one hour to the next. */
   supplyCount: number;
   /**
      * Energy assigned to every supply of the community with data and fed back to the grid over the hour. In kWh, rounded to 3 decimals. Null when no supply had data that hour, which is not a measured zero.

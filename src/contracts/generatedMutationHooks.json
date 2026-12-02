@@ -122,6 +122,7 @@
       "tag": "Supplies",
       "module": "src/api/supplies/supplies",
       "hooks": [
+        "useCorrectSupplyStatusDate",
         "useCreateSupply",
         "useDeleteSupply",
         "useDisableSupply",

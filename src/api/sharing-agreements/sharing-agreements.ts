@@ -1390,6 +1390,14 @@ export const useReplacePartitionCoefficients = <TError = ErrorType<RestError>,
  * same (plant, supply) already starts on that date, or a correction's date is not before
  * the close set on the coefficient itself.
  *
+ * Once every other item is valid, each coefficient above 0 whose period the request places or
+ * extends, named in it or not (such as a predecessor a join extends, or a leaving closure), is
+ * refused with the per-item error `SUPPLY_OUT_OF_COMMUNITY` when that period overlaps a period
+ * during which its supply is out of its community. Its params are `coefficientId`, `cups`,
+ * `outFrom` and `outTo`: the out period's first day, null when the supply was out from the start
+ * of its history, and the day it rejoined, null while it is still out. A write that only shortens
+ * a period, and a coefficient of 0, are never refused for this.
+ *
  * Authentication is required using a Bearer token.
  * @summary Records or corrects the date the distributor applied a batch of coefficients
  */
@@ -1477,6 +1485,14 @@ export const useActivatePartitionCoefficients = <TError = ErrorType<RestError>,
  * Returns 404 if the plant or the agreement does not exist, does not belong to this
  * plant, or the caller is not a member of its community, to avoid leaking existence.
  * Returns 409 if the agreement is DRAFT, or if any coefficient fails validation.
+ *
+ * Once every other item is valid, each coefficient above 0 whose period the request places or
+ * extends, named in it or not (such as a predecessor a join extends, or a leaving closure), is
+ * refused with the per-item error `SUPPLY_OUT_OF_COMMUNITY` when that period overlaps a period
+ * during which its supply is out of its community. Its params are `coefficientId`, `cups`,
+ * `outFrom` and `outTo`: the out period's first day, null when the supply was out from the start
+ * of its history, and the day it rejoined, null while it is still out. A write that only shortens
+ * a period, and a coefficient of 0, are never refused for this.
  *
  * Authentication is required using a Bearer token.
  * @summary Records or corrects when a batch of coefficients' coverage explicitly ends
@@ -1566,6 +1582,14 @@ export const useClosePartitionCoefficients = <TError = ErrorType<RestError>,
  * Returns 404 if the plant or the agreement does not exist, does not belong to this
  * plant, or the caller is not a member of its community, to avoid leaking existence.
  * Returns 409 if the agreement is DRAFT, or if any coefficient does not belong to it.
+ *
+ * Once every other item is valid, each coefficient above 0 whose period the request places or
+ * extends, named in it or not (such as a predecessor a join extends, or a leaving closure), is
+ * refused with the per-item error `SUPPLY_OUT_OF_COMMUNITY` when that period overlaps a period
+ * during which its supply is out of its community. Its params are `coefficientId`, `cups`,
+ * `outFrom` and `outTo`: the out period's first day, null when the supply was out from the start
+ * of its history, and the day it rejoined, null while it is still out. A write that only shortens
+ * a period, and a coefficient of 0, are never refused for this.
  *
  * Authentication is required using a Bearer token.
  * @summary Reverts a batch of coefficients to pending
@@ -1675,6 +1699,14 @@ export const useDeactivatePartitionCoefficients = <TError = ErrorType<RestError>
  * listed supply with no coefficient to close, or a closing date not after the closed coefficient's
  * start.
  *
+ * Once every other item is valid, each coefficient above 0 whose period the request places or
+ * extends, named in it or not (such as a predecessor a join extends, or a leaving closure), is
+ * refused with the per-item error `SUPPLY_OUT_OF_COMMUNITY` when that period overlaps a period
+ * during which its supply is out of its community. Its params are `coefficientId`, `cups`,
+ * `outFrom` and `outTo`: the out period's first day, null when the supply was out from the start
+ * of its history, and the day it rejoined, null while it is still out. A write that only shortens
+ * a period, and a coefficient of 0, are never refused for this.
+ *
  * Authentication is required using a Bearer token.
  * @summary Previews every effect of setting the dates of an agreement's coefficients and leaving closures
  */
@@ -1759,6 +1791,14 @@ export const usePreviewPartitionCoefficientDates = <TError = ErrorType<RestError
  * Returns 404 if the plant or the agreement does not exist, does not belong to this
  * plant, or the caller is not a member of its community, to avoid leaking existence.
  * Returns 409 if the agreement is DRAFT, or if any coefficient fails validation.
+ *
+ * Once every other item is valid, each coefficient above 0 whose period the request places or
+ * extends, named in it or not (such as a predecessor a join extends, or a leaving closure), is
+ * refused with the per-item error `SUPPLY_OUT_OF_COMMUNITY` when that period overlaps a period
+ * during which its supply is out of its community. Its params are `coefficientId`, `cups`,
+ * `outFrom` and `outTo`: the out period's first day, null when the supply was out from the start
+ * of its history, and the day it rejoined, null while it is still out. A write that only shortens
+ * a period, and a coefficient of 0, are never refused for this.
  *
  * Authentication is required using a Bearer token.
  * @summary Retracts an authored close on a batch of coefficients
@@ -1870,6 +1910,14 @@ export const useReopenPartitionCoefficients = <TError = ErrorType<RestError>,
  * before the coefficient's own close, a listed supply holding a coefficient in this agreement, a
  * listed supply with no coefficient to close, or a closing date not after the closed coefficient's
  * start.
+ *
+ * Once every other item is valid, each coefficient above 0 whose period the request places or
+ * extends, named in it or not (such as a predecessor a join extends, or a leaving closure), is
+ * refused with the per-item error `SUPPLY_OUT_OF_COMMUNITY` when that period overlaps a period
+ * during which its supply is out of its community. Its params are `coefficientId`, `cups`,
+ * `outFrom` and `outTo`: the out period's first day, null when the supply was out from the start
+ * of its history, and the day it rejoined, null while it is still out. A write that only shortens
+ * a period, and a coefficient of 0, are never refused for this.
  *
  * Authentication is required using a Bearer token.
  * @summary Sets the application date of each coefficient of an agreement and the closing date of each supply leaving it

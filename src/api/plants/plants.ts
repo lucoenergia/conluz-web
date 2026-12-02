@@ -185,6 +185,9 @@ export function useGetAllPlants<TData = Awaited<ReturnType<typeof getAllPlants>>
  * A supply is the supply of at most one plant: when the supply already has one, the request is
  * answered 409 with `SUPPLY_ALREADY_HAS_PLANT`, and nothing is created.
  *
+ * A supply disabled today cannot have a plant: the request is answered 409 with `SUPPLY_DISABLED`, and
+ * nothing is created. A supply that was out of its community in the past and is enabled today is accepted.
+ *
  * The CIL is optional. It is upper-cased and stripped of all whitespace, and empty after that means
  * no CIL. A CIL that is not then exactly 25 ASCII alphanumeric characters is answered 400 with
  * `PLANT_CIL_INVALID`. A CIL identifies at most one plant across the platform: a CIL another plant
@@ -447,6 +450,9 @@ export function useGetPlantById<TData = Awaited<ReturnType<typeof getPlantById>>
  *
  * A supply is the supply of at most one plant: moving the plant to a supply that already has one is
  * answered 409 with `SUPPLY_ALREADY_HAS_PLANT`, and nothing is updated.
+ *
+ * A supply disabled today cannot have a plant: moving the plant to one is answered 409 with
+ * `SUPPLY_DISABLED`, and nothing is updated.
  *
  * The CIL is replaced like every other field, so omitting it clears it. It is upper-cased and stripped
  * of all whitespace, and empty after that means no CIL. A CIL that is not then exactly 25 ASCII

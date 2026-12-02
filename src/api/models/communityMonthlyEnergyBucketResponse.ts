@@ -14,9 +14,9 @@ export interface CommunityMonthlyEnergyBucketResponse {
      * @nullable
      */
   selfConsumptionKWh: number | null;
-  /** Number of those supplies with data that month: whose hourly records carrying self-consumed energy, zero included, cover at least 90% of the month's hours inside the period. The same threshold as the energy metrics' suppliesWithData, so for a whole month the two agree. Below supplyCount, the month is incomplete. */
+  /** Number of those supplies with data that month: whose hourly records carrying self-consumed energy, zero included, cover at least 90% of the month's hours inside the period that it was in the community. The same threshold as the energy metrics' suppliesWithData, so for a whole month the two agree. Below supplyCount, the month is incomplete. */
   suppliesWithData: number;
-  /** Number of enabled supplies of the community, whatever the membership status of their owners. The model records no date a supply joined, so the same count applies to every month. */
+  /** Number of supplies that were in the community during at least one day of that month, whatever their status today and the membership status of their owners. A supply counts only while it is in its community, so the count can differ from one month to the next. */
   supplyCount: number;
   /**
      * Energy assigned to every supply of the community with data and fed back to the grid over the month. In kWh, rounded to 3 decimals. Null when no supply had data that month, which is not a measured zero.

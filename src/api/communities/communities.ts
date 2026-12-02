@@ -712,10 +712,10 @@ export const useEnableCommunity = <TError = ErrorType<RestError>,
  *
  * - `energy.productionKWh`: what every plant of the community produced, as reported for
  *   the plant's own supply.
- * - `energy.selfConsumptionKWh` and `energy.surplusKWh`: summed over every **enabled**
- *   supply of the community, whatever the membership status of its owner. A plant's own
- *   supply counts with its self-consumption; its surplus is stored as 0, since it is
- *   reported as production.
+ * - `energy.selfConsumptionKWh` and `energy.surplusKWh`: summed over every supply of the
+ *   community during the hours it was in the community, whatever its status today and the
+ *   membership status of its owner. A plant's own supply counts with its
+ *   self-consumption; its surplus is stored as 0, since it is reported as production.
  * - `selfConsumptionRatio` and `surplusRatio`: the shares of the assigned energy that
  *   was used in the community and that went to the grid, on a 0-1 scale, computed
  *   **once** from the summed self-consumption and surplus, so they add up to 1. Both
@@ -758,12 +758,15 @@ export const useEnableCommunity = <TError = ErrorType<RestError>,
  *   community, exactly as a membership's latest published month is resolved over the
  *   member's supplies. An hourly record is published when it carries self-consumed
  *   energy, zero included, and a month is published for a supply when at least
- *   90% of the hours it could have published carry it. The search goes backwards
- *   through the 24 complete months before the current one; the current month is never
- *   a candidate. When no month in the search window is published, no period is
- *   resolved. Combining it with `startDate` or `endDate` is a bad request.
+ *   90% of the hours it could have published carry it: its hours of the month in the
+ *   community. A month only a supply out of the community published is not published.
+ *   The search goes backwards through the 24 complete months before the current one;
+ *   the current month is never a candidate. When no month in the search window is
+ *   published, no period is resolved. Combining it with `startDate` or `endDate` is a
+ *   bad request.
  * - Neither: from the earliest record stored for any supply of the community to the end
- *   of the hour of the latest.
+ *   of the hour of the latest, each supply's records read only in the hours it was in
+ *   the community.
  *
  * When no period can be resolved, the response is still successful, with null period
  * bounds, null figures and ratios, no supply with data, and every plant listed with
@@ -800,10 +803,16 @@ export const useEnableCommunity = <TError = ErrorType<RestError>,
  * emits no bucket starting at or after it.
  *
  * **Coverage:**
- * `coverage.supplyCount` is the number of enabled supplies of the community, and
+ * `coverage.supplyCount` is the number of supplies that were in the community during at
+ * least one hour of the period, whatever their status today, and
  * `coverage.suppliesWithData` how many of them have data for the period: their hourly
- * records carrying self-consumed energy cover at least 90% of the hours the period
- * spans, the same threshold a month is published by.
+ * records carrying self-consumed energy cover at least 90% of the hours of the period
+ * they were in the community, the same threshold a month is published by.
+ *
+ * A supply counts only while it is in its community: the hours from the day it left to
+ * the day it rejoined are not part of any figure, including the surplus income, and its
+ * records stored in them are ignored. A closed month therefore keeps the supplies that
+ * were in the community then, even after one of them is disabled.
  *
  * Readable by any active member of the community, whatever their role. A platform
  * admin who is not a member is answered 403, and every other caller who may not read
@@ -908,11 +917,11 @@ export function useGetCommunityEnergyMetrics<TData = Awaited<ReturnType<typeof g
 
 
 /**
- * For each day of the requested period, the self-consumption and surplus of every
- * **enabled** supply of the community with data in it, whatever the membership status
- * of its owner, added up. Only community totals are reported: no figure, identifier or
- * code of a single supply or member. Each energy figure sums the unrounded figures and
- * is rounded once, to 3 decimals, on the result.
+ * For each day of the requested period, the self-consumption and surplus of every supply
+ * that was in the community during the day and has data in it, whatever its status today
+ * and the membership status of its owner, added up. Only community totals are reported: no
+ * figure, identifier or code of a single supply or member. Each energy figure sums the
+ * unrounded figures and is rounded once, to 3 decimals, on the result.
  *
  * **Range bounds:** the period is half-open, `[startDate, endDate)`: `startDate` is
  * included and `endDate` is not, so a record stamped exactly at `endDate` belongs to the
@@ -950,14 +959,18 @@ export function useGetCommunityEnergyMetrics<TData = Awaited<ReturnType<typeof g
  * day the period starts or ends inside counts only its part inside the period.
  *
  * **Completeness:**
- * `supplyCount` is the number of enabled supplies of the community, the same in every
- * bucket, and `suppliesWithData` how many of them have data in the day. A day with
- * `suppliesWithData` below `supplyCount` is incomplete.
+ * `supplyCount` is the number of supplies that were in the community during that day, so
+ * it can differ from one bucket to the next, and `suppliesWithData` how many of them have
+ * data in the day. A day with `suppliesWithData` below `supplyCount` is incomplete. A
+ * supply counts only while it is in its community: in a day after it left and before it
+ * rejoined it is neither counted nor with data, and its records stored then are ignored; a
+ * supply that is not in its community during any day of the period is not counted in any
+ * bucket.
  *
  * **Gaps and measured zeros:**
- * A supply has data on a day when its hourly records carrying self-consumed
- * energy, zero included, cover at least 90% of the day's hours inside the period, the
- * same threshold a month is published by. Only those supplies are added up. A day in
+ * A supply has data on a day when its hourly records carrying self-consumed energy, zero
+ * included, cover at least 90% of the day's hours inside the period that it was in its
+ * community, the same threshold a month is published by. Only those supplies are added up. A day in
  * which no supply has data has `null` energy figures and a `suppliesWithData` of 0,
  * never zeros; a day whose supplies with data carry no energy is a measured zero, `0`.
  *
@@ -1064,11 +1077,11 @@ export function useGetCommunityDailyEnergySeries<TData = Awaited<ReturnType<type
 
 
 /**
- * For each hour of the requested period, the self-consumption and surplus of every
- * **enabled** supply of the community with data in it, whatever the membership status
- * of its owner, added up. Only community totals are reported: no figure, identifier or
- * code of a single supply or member. Each energy figure sums the unrounded figures and
- * is rounded once, to 3 decimals, on the result.
+ * For each hour of the requested period, the self-consumption and surplus of every supply
+ * that was in the community during the hour and has data in it, whatever its status today
+ * and the membership status of its owner, added up. Only community totals are reported: no
+ * figure, identifier or code of a single supply or member. Each energy figure sums the
+ * unrounded figures and is rounded once, to 3 decimals, on the result.
  *
  * **Range bounds:** the period is half-open, `[startDate, endDate)`: `startDate` is
  * included and `endDate` is not, so a record stamped exactly at `endDate` belongs to the
@@ -1115,9 +1128,13 @@ export function useGetCommunityDailyEnergySeries<TData = Awaited<ReturnType<type
  * consecutive hours share on the day the clocks go back.
  *
  * **Completeness:**
- * `supplyCount` is the number of enabled supplies of the community, the same in every
- * bucket, and `suppliesWithData` how many of them have data in the hour. A hour with
- * `suppliesWithData` below `supplyCount` is incomplete.
+ * `supplyCount` is the number of supplies that were in the community that hour, so it can
+ * differ from one bucket to the next, and `suppliesWithData` how many of them have data in
+ * the hour. A hour with `suppliesWithData` below `supplyCount` is incomplete. A supply
+ * counts only while it is in its community: in an hour after it left and before it
+ * rejoined it is neither counted nor with data, and its records stored then are ignored; a
+ * supply that is not in its community during any hour of the period is not counted in any
+ * bucket.
  *
  * **Gaps and measured zeros:**
  * A supply has data in an hour when its record of that hour carries
@@ -1228,11 +1245,11 @@ export function useGetCommunityHourlyEnergySeries<TData = Awaited<ReturnType<typ
 
 
 /**
- * For each month of the requested period, the self-consumption and surplus of every
- * **enabled** supply of the community with data in it, whatever the membership status
- * of its owner, added up. Only community totals are reported: no figure, identifier or
- * code of a single supply or member. Each energy figure sums the unrounded figures and
- * is rounded once, to 3 decimals, on the result.
+ * For each month of the requested period, the self-consumption and surplus of every supply
+ * that was in the community during the month and has data in it, whatever its status today
+ * and the membership status of its owner, added up. Only community totals are reported: no
+ * figure, identifier or code of a single supply or member. Each energy figure sums the
+ * unrounded figures and is rounded once, to 3 decimals, on the result.
  *
  * **Range bounds:** the period is half-open, `[startDate, endDate)`: `startDate` is
  * included and `endDate` is not, so a record stamped exactly at `endDate` belongs to the
@@ -1271,15 +1288,19 @@ export function useGetCommunityHourlyEnergySeries<TData = Awaited<ReturnType<typ
  * totalled from the hourly records, not from the monthly pre-aggregates.
  *
  * **Completeness:**
- * `supplyCount` is the number of enabled supplies of the community, the same in every
- * bucket, and `suppliesWithData` how many of them have data in the month. A month with
- * `suppliesWithData` below `supplyCount` is incomplete.
+ * `supplyCount` is the number of supplies that were in the community during at least one
+ * day of that month, so it can differ from one bucket to the next, and `suppliesWithData`
+ * how many of them have data in the month. A month with `suppliesWithData` below
+ * `supplyCount` is incomplete. A supply counts only while it is in its community: in a
+ * month after it left and before it rejoined it is neither counted nor with data, and its
+ * records stored then are ignored; a supply that is not in its community during any day of
+ * the period is not counted in any bucket.
  *
  * **Gaps and measured zeros:**
- * A supply has data in a month when its hourly records carrying self-consumed
- * energy, zero included, cover at least 90% of the month's hours inside the period,
- * the same threshold the community energy metrics count `suppliesWithData` by, so the
- * two agree for the same month. Only those supplies are added up. A month in which no
+ * A supply has data in a month when its hourly records carrying self-consumed energy, zero
+ * included, cover at least 90% of the month's hours inside the period that it was in its
+ * community, the same threshold the community energy metrics count `suppliesWithData` by,
+ * so the two agree for the same month. Only those supplies are added up. A month in which no
  * supply has data has `null` energy figures and a `suppliesWithData` of 0, never zeros;
  * a month whose supplies with data carry no energy is a measured zero, `0`.
  *

@@ -14,9 +14,9 @@ export interface CommunityDailyEnergyBucketResponse {
      * @nullable
      */
   selfConsumptionKWh: number | null;
-  /** Number of those supplies with data that day: whose hourly records carrying self-consumed energy, zero included, cover at least 90% of the day's hours inside the period. Below supplyCount, the day is incomplete. */
+  /** Number of those supplies with data that day: whose hourly records carrying self-consumed energy, zero included, cover at least 90% of the day's hours inside the period that it was in the community. Below supplyCount, the day is incomplete. */
   suppliesWithData: number;
-  /** Number of enabled supplies of the community, whatever the membership status of their owners. The model records no date a supply joined, so the same count applies to every day. */
+  /** Number of supplies that were in the community during that day, whatever their status today and the membership status of their owners. A supply counts only while it is in its community, so the count can differ from one day to the next. */
   supplyCount: number;
   /**
      * Energy assigned to every supply of the community with data and fed back to the grid over the day. In kWh, rounded to 3 decimals. Null when no supply had data that day, which is not a measured zero.
