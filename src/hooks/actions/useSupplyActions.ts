@@ -42,6 +42,7 @@ import {
   type MembershipResponse,
   type PlantResponse,
   type SupplyResponse,
+  type SupplyTimeSeriesPurgeResponse,
   type UpdateSupplyBody,
 } from "../../api/models";
 import { useActiveCommunity } from "../../context/community.context";
@@ -73,7 +74,8 @@ import { triggerBrowserDownload } from "../../utils/triggerBrowserDownload";
  * `remove` gates on the supply's own `canDelete` (lucoenergia/conluz#412). It
  * hands back the refusal rather than `false`: a supply with a plant or a
  * sharing agreement's coefficients is refused with a code the screen words on
- * its own (#290).
+ * its own (#290). A deletion hands back how the purge of the supply's data
+ * went (lucoenergia/conluz#656): the supply is gone whatever it says.
  *
  * `transferOwnership` gates on the supply's own `canTransferOwnership`
  * (lucoenergia/conluz#585), which only a community admin of the supply's
@@ -88,7 +90,7 @@ import { triggerBrowserDownload } from "../../utils/triggerBrowserDownload";
  * (lucoenergia/conluz#643), which only a community admin of the supply's
  * community holds -- never its owner (#463).
  */
-export type SupplyDeleteResult = { ok: true } | { error: unknown };
+export type SupplyDeleteResult = { ok: true; purge: SupplyTimeSeriesPurgeResponse } | { error: unknown };
 
 /**
  * Editing a supply: success, or the refusal itself rather than `false`. A
@@ -361,9 +363,9 @@ export function useSupplyActions(): SupplyActions {
             remove,
             async (): Promise<SupplyDeleteResult> => {
               try {
-                await deleteMutation.mutateAsync({ supplyId });
+                const { purge } = await deleteMutation.mutateAsync({ supplyId });
                 forgetSupply(supplyId, ownerId);
-                return { ok: true };
+                return { ok: true, purge };
               } catch (error) {
                 // A 404 is a supply somebody else already deleted: the reads
                 // that show it are as stale as after a successful delete.

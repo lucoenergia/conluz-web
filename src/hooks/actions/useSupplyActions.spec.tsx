@@ -374,14 +374,17 @@ describe("useSupplyActions", () => {
       expect(result.current.outcomes.remove).toEqual({ state: "denied" });
     });
 
-    it("sends the supply's id", async () => {
+    it("sends the supply's id, and hands back how the purge of its data went", async () => {
+      const purge = { outcome: "PARTIAL", failedSources: ["SHELLY"] } as const;
+      mutateAsync.mockResolvedValue({ purge });
       const { result } = render(supplyWith({ canDelete: true }));
 
-      await expect(result.current.actions.remove?.run()).resolves.toEqual({ ok: true });
+      await expect(result.current.actions.remove?.run()).resolves.toEqual({ ok: true, purge });
       expect(mutateAsync).toHaveBeenCalledWith({ supplyId: SUPPLY_ID });
     });
 
     it("UI-SUP-003 removes the supply and refreshes every read that names or counts it", async () => {
+      mutateAsync.mockResolvedValue({ purge: { outcome: "COMPLETE", failedSources: [] } });
       const { result, queryClient } = render(supplyWith({ canDelete: true }));
       const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
       const removeQueries = vi.spyOn(queryClient, "removeQueries");

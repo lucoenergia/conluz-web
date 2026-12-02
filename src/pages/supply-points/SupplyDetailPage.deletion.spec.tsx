@@ -83,7 +83,7 @@ describe("deleting a supply from its detail page", () => {
 
   it("UI-SUP-003 returns to the supply list, without reading the deleted supply again", async () => {
     const user = userEvent.setup();
-    const router = renderDetail(() => undefined);
+    const router = renderDetail(() => ({ purge: { outcome: "COMPLETE", failedSources: [] } }));
 
     await confirmDeletion(user);
 

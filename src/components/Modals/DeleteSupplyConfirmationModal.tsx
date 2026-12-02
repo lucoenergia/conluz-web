@@ -22,8 +22,8 @@ interface DeleteSupplyConfirmationModalProps {
 
 /**
  * Confirms deleting a supply (#290). It names the supply and its owner, the
- * person an admin is usually acting for (UI-MBR-015), and says the deletion
- * cannot be undone.
+ * person an admin is usually acting for (UI-MBR-015), and says the deletion,
+ * its measurements included (#472), cannot be undone.
  */
 export const DeleteSupplyConfirmationModal: FC<DeleteSupplyConfirmationModalProps> = ({
   isOpen,
@@ -87,6 +87,12 @@ export const DeleteSupplyConfirmationModal: FC<DeleteSupplyConfirmationModalProp
         {isShellyEnabled()
           ? "Se eliminarán también su contrato, sus datos de distribuidora y su dispositivo Shelly. Esta acción no se puede deshacer."
           : "Se eliminarán también su contrato y sus datos de distribuidora. Esta acción no se puede deshacer."}
+      </Typography>
+      {/* Its measurements go too (lucoenergia/conluz#656), and only Datadis can give them back. */}
+      <Typography sx={{ fontSize: fontSizes.lg, color: "text.secondary", lineHeight: 1.6, mt: 2 }}>
+        {isShellyEnabled()
+          ? "También se borrarán sus datos de consumo y de producción (Datadis y Shelly). No se pueden recuperar: los de Datadis solo se pueden volver a sincronizar si tienen menos de dos años."
+          : "También se borrarán sus datos de consumo y de producción (Datadis). No se pueden recuperar: los de Datadis solo se pueden volver a sincronizar si tienen menos de dos años."}
       </Typography>
     </ConfirmationModal>
   );

@@ -104,7 +104,7 @@ describe("UI-OVL-004 deleting a supply from its detail page", () => {
         url: SUPPLY_URL,
         respond: () => {
           supplies = [OTHER];
-          return undefined;
+          return { purge: { outcome: "COMPLETE", failedSources: [] } };
         },
       },
     ]);

@@ -4,6 +4,7 @@ import { DeleteSupplyConfirmationModal } from "../../components/Modals/DeleteSup
 import { useErrorDispatch } from "../../context/error.context";
 import { useSuccessDispatch } from "../../context/success.context";
 import { supplyDeletionRefusal, supplyDeletionRefusalMessage } from "../../errors/supplyErrors";
+import { supplyPurgeMessage } from "../../errors/supplyPurge";
 import { useSupplyActions } from "../../hooks/actions";
 
 interface SupplyDeletionDialogProps {
@@ -36,7 +37,12 @@ export const SupplyDeletionDialog: FC<SupplyDeletionDialogProps> = ({ supply, on
     const result = await remove.run();
     onClose();
     if ("ok" in result) {
-      successDispatch(`Punto de suministro ${code} eliminado.`);
+      // Part of its data remained (lucoenergia/conluz#656): the supply is gone,
+      // but the admin must ask for the rest to be removed, so the message stays
+      // until they dismiss it, and replaces the success toast.
+      const purgeMessage = supplyPurgeMessage(code, result.purge);
+      if (purgeMessage) errorDispatch(purgeMessage, { persistent: true });
+      else successDispatch(`Punto de suministro ${code} eliminado.`);
       onGone?.();
       return;
     }

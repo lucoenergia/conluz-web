@@ -5,6 +5,7 @@ import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { useQuery } from "@tanstack/react-query";
 import { renderWithProviders } from "../test/renderWithProviders";
 import { ErrorProvider, useError, useErrorDispatch } from "./error.context";
+import { ErrorDisplay } from "../components/Errors/ErrorDisplay";
 
 const MESSAGE = "No se pudo cargar la información.";
 
@@ -33,7 +34,7 @@ function FailingScreen() {
 
   return (
     <ul aria-label="Errores">
-      {errors?.map((message, index) => <li key={index}>{message}</li>)}
+      {errors?.map(({ id, message }) => <li key={id}>{message}</li>)}
     </ul>
   );
 }
@@ -65,6 +66,38 @@ describe("ErrorProvider", () => {
       unmount();
 
       expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("UI-SUP-040 keeps a persistent message past the auto-hide time, until it is dismissed", () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useErrorDispatch(), {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <ErrorProvider>
+            {children}
+            <ErrorDisplay />
+          </ErrorProvider>
+        ),
+      });
+      act(() => {
+        result.current("TEST-PERSISTENT", { persistent: true });
+        result.current("TEST-TRANSIENT");
+      });
+
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+
+      expect(screen.queryByText("TEST-TRANSIENT")).not.toBeInTheDocument();
+      const warning = screen.getByText("TEST-PERSISTENT").closest('[role="alert"]') as HTMLElement;
+      expect(warning).toHaveClass("MuiAlert-standardWarning");
+      act(() => {
+        screen.getByRole("button", { name: "Cerrar" }).click();
+      });
+      expect(screen.queryByText("TEST-PERSISTENT")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

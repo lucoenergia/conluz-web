@@ -1,16 +1,36 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FC, type ReactNode } from "react";
 
-type Dispatch = (error: string) => void;
+/**
+ * One message on screen. A persistent one is an action the user must take
+ * (#472): it stays until they dismiss it, and it is a warning, not an error.
+ */
+export interface ErrorEntry {
+  id: number;
+  message: string;
+  persistent: boolean;
+}
+
+export interface ErrorDispatchOptions {
+  /** Kept until the user dismisses it, rather than removed after a few seconds. */
+  persistent?: boolean;
+}
+
+type Dispatch = (error: string, options?: ErrorDispatchOptions) => void;
+type Dismiss = (id: number) => void;
 
 interface ErrorProviderProps {
   children: ReactNode;
 }
 
-const ErrorContext = createContext<string[] | null>(null);
+const ErrorContext = createContext<ErrorEntry[] | null>(null);
 const ErrorDispatchContext = createContext<Dispatch | null>(null);
+const ErrorDismissContext = createContext<Dismiss | null>(null);
+
+const AUTO_REMOVE_MS = 5000;
 
 const ErrorProvider: FC<ErrorProviderProps> = ({ children }) => {
-  const [errors, setErrors] = useState<string[]>([]);
+  const [errors, setErrors] = useState<ErrorEntry[]>([]);
+  const nextId = useRef(0);
 
   // The pending removals, cleared on unmount so none fires on a provider that
   // is gone.
@@ -24,30 +44,41 @@ const ErrorProvider: FC<ErrorProviderProps> = ({ children }) => {
     };
   }, []);
 
+  const dismiss: Dismiss = useCallback((id: number) => {
+    setErrors((current) => current.filter((entry) => entry.id !== id));
+  }, []);
+
   // Stable across renders: screens report a failed read from an effect that
   // depends on this dispatch, so a new function on every render made each
   // report trigger the next one. It reads the errors through the updater, never
   // from this render.
-  const addError: Dispatch = useCallback((error: string) => {
-    setErrors((current) => [...current, error]);
+  const addError: Dispatch = useCallback(
+    (error: string, options?: ErrorDispatchOptions) => {
+      const persistent = options?.persistent ?? false;
+      const id = nextId.current++;
+      setErrors((current) => [...current, { id, message: error, persistent }]);
+      if (persistent) return;
 
-    // AUTO REMOVE ERROR AFTER 5 SECONDS
-    const removal = setTimeout(() => {
-      removals.current.delete(removal);
-      setErrors((current) => current.filter((e) => e !== error));
-    }, 5000);
-    removals.current.add(removal);
-  }, []);
+      const removal = setTimeout(() => {
+        removals.current.delete(removal);
+        dismiss(id);
+      }, AUTO_REMOVE_MS);
+      removals.current.add(removal);
+    },
+    [dismiss],
+  );
 
   return (
     <ErrorContext.Provider value={errors}>
-      <ErrorDispatchContext.Provider value={addError}>{children}</ErrorDispatchContext.Provider>
+      <ErrorDismissContext.Provider value={dismiss}>
+        <ErrorDispatchContext.Provider value={addError}>{children}</ErrorDispatchContext.Provider>
+      </ErrorDismissContext.Provider>
     </ErrorContext.Provider>
   );
 };
 
-const useError = (): string[] | null => {
-  return useContext<string[] | null>(ErrorContext);
+const useError = (): ErrorEntry[] | null => {
+  return useContext<ErrorEntry[] | null>(ErrorContext);
 };
 
 const useErrorDispatch = (): Dispatch => {
@@ -59,5 +90,15 @@ const useErrorDispatch = (): Dispatch => {
   return context;
 };
 
+/** Removes a message, for the close button of a persistent one. */
+const useErrorDismiss = (): Dismiss => {
+  const context = useContext<Dismiss | null>(ErrorDismissContext);
+
+  if (context === null) {
+    throw new Error("useErrorDismiss must be used within an ErrorProvider");
+  }
+  return context;
+};
+
 // eslint-disable-next-line react-refresh/only-export-components
-export { ErrorProvider, useError, useErrorDispatch };
+export { ErrorProvider, useError, useErrorDismiss, useErrorDispatch };
