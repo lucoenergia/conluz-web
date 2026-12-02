@@ -260,7 +260,8 @@
       "cardMode": "column"
     },
     "SupplyDetailHeader": {
-      "cardMode": "column"
+      "cardMode": "single",
+      "primaryStory": "Active"
     },
     "NextStepBanner": {
       "cardMode": "column"

@@ -125,7 +125,11 @@
   grading a list or table, look at the grid card `ds-bundle/_screenshots/<group>__<Name>.png` too.
   SupplyStatsCard is column for the same reason: its stat bar clipped the last two percentages.
 - The per-story review sheets render narrower than a column card, so a column-mode component can look
-  squeezed there (SharingAgreementCoefficientTableRow, SupplyStatsCard): judge it on the grid card.
+  squeezed there (SharingAgreementCoefficientTableRow, SharingAgreementCoefficientCard, SupplyStatsCard,
+  PlantDetailHeader, ListTable): judge it on the grid card. They also cut tall cells at about 520 px
+  (PlantFormFields, Evolution); the card itself is whole.
+- Menus that open on mount (MenuTemplate, RowActionsMenu, CoefficientActionsMenuItems) can show closed
+  on the grid card's thumbnail; the per-story capture shows them open. Grade from the review sheet.
 - PeriodHeader is `cardMode: "column"`: in the 3-column grid its long titles wrapped under the
   calendar icon, which then stood alone on a line. PeriodUsageCard, PeriodTotals and DetailSection are
   column cards too (PeriodTotals shows its four tiles in one row only from `md`, which the 900px
