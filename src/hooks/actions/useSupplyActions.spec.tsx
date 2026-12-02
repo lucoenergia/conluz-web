@@ -144,11 +144,21 @@ describe("useSupplyActions", () => {
     expect(mutateAsync).toHaveBeenCalledWith({ supplyId: SUPPLY_ID, data: UPDATE_SUPPLY_BODY });
   });
 
+  it("sends the effective date the screen supplies when disabling or enabling", async () => {
+    const { result } = render(supplyWith({ canEdit: true }));
+
+    await result.current.actions.disable?.run("2026-07-01");
+    await result.current.actions.enable?.run("2026-08-01");
+
+    expect(mutateAsync).toHaveBeenCalledWith({ supplyId: SUPPLY_ID, data: { effectiveDate: "2026-07-01" } });
+    expect(mutateAsync).toHaveBeenCalledWith({ supplyId: SUPPLY_ID, data: { effectiveDate: "2026-08-01" } });
+  });
+
   it("invalidates the supply, the community's supply list and its owner's supplies", async () => {
     const { result, queryClient } = render(supplyWith({ canEdit: true }));
     const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
 
-    await result.current.actions.disable?.run();
+    await result.current.actions.disable?.run("2026-07-01");
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetSupplyQueryKey(SUPPLY_ID) });
     // No params, so the key is a prefix and every page and filter variant matches.
@@ -167,7 +177,7 @@ describe("useSupplyActions", () => {
     );
     const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
 
-    await result.current.actions.disable?.run();
+    await result.current.actions.disable?.run("2026-07-01");
 
     expect(invalidateQueries).toHaveBeenCalledTimes(2);
   });

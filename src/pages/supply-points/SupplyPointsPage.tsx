@@ -40,6 +40,7 @@ import { SupplyRowMenu } from "./SupplyRowMenu";
 import { SupplyFormDialog, type SupplyFormTarget } from "./SupplyFormDialog";
 import { SupplyTransferDialog } from "./SupplyTransferDialog";
 import { compareBy, sortedCopy } from "../../utils/recordOrder";
+import { todayInAppTimeZone } from "../../utils/zonedTime";
 
 /** By the title the row shows (UI-SUP-010), then CUPS (UI-LST-006). */
 const bySupplyOrder = compareBy<SupplyResponse>((s) => [supplyDisplayLabel(s), s.code], (s) => s.id);
@@ -197,7 +198,8 @@ export const SupplyPointsPage: FC = () => {
     setStatusChange(null);
     const action = forSupply(supplyById(supplyId)).actions[kind];
     if (!action) return;
-    if (await action.run()) setStatusChange({ supplyId, kind, step: "done" });
+    // The change starts today, in the community's time zone.
+    if (await action.run(todayInAppTimeZone())) setStatusChange({ supplyId, kind, step: "done" });
   };
 
   // Without an opener, the control holding focus.

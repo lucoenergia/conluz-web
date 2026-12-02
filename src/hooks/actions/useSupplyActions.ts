@@ -110,8 +110,9 @@ export type SupplyHourlyCurveImportResult = { ok: true; imported: ImportSupplyHo
 export interface SupplyRowActions {
   actions: {
     edit: MaybeAction<[UpdateSupplyBody], SupplyEditResult>;
-    enable: MaybeAction<[], boolean>;
-    disable: MaybeAction<[], boolean>;
+    /** The first day of the new status, YYYY-MM-DD (lucoenergia/conluz#647). */
+    enable: MaybeAction<[effectiveDate: string], boolean>;
+    disable: MaybeAction<[effectiveDate: string], boolean>;
     createPlant: MaybeAction<[CreatePlantBody], PlantResponse | undefined>;
     remove: MaybeAction<[], SupplyDeleteResult>;
     transferOwnership: MaybeAction<[SupplyTransferRequest], SupplyTransferResult>;
@@ -250,12 +251,14 @@ export function useSupplyActions(): SupplyActions {
           ),
           enable: grant(
             edit,
-            () => run(() => enableMutation.mutateAsync({ supplyId }), supplyId, ownerId),
+            (effectiveDate: string) =>
+              run(() => enableMutation.mutateAsync({ supplyId, data: { effectiveDate } }), supplyId, ownerId),
             enableMutation.isPending,
           ),
           disable: grant(
             edit,
-            () => run(() => disableMutation.mutateAsync({ supplyId }), supplyId, ownerId),
+            (effectiveDate: string) =>
+              run(() => disableMutation.mutateAsync({ supplyId, data: { effectiveDate } }), supplyId, ownerId),
             disableMutation.isPending,
           ),
           createPlant: grant(
