@@ -7,7 +7,7 @@
  */
 
 /**
- * Kind of anomaly. NOT_APPLIED: inside the applied window of the agreement it is attributed to, the supply does not receive its value there, although it holds a row in it never observed applied.
+ * Kind of anomaly. APPLIED_EARLY: a coefficient or a leaving observed applied before the legal activation date of the agreement it is attributed to. APPLIED_LATE: a coefficient or a leaving observed applied after that date, or not observed since it passed; it starts on that date. NOT_APPLIED: inside the applied window of the agreement it is attributed to, the supply does not receive its value there, although it holds a row in it never observed applied.
  */
 export type SharingAnomalyResponseType = typeof SharingAnomalyResponseType[keyof typeof SharingAnomalyResponseType];
 
@@ -17,6 +17,7 @@ export const SharingAnomalyResponseType = {
   ENERGY_OUTSIDE_AGREEMENT: 'ENERGY_OUTSIDE_AGREEMENT',
   NO_ENERGY_IN_AGREEMENT: 'NO_ENERGY_IN_AGREEMENT',
   REVERTED: 'REVERTED',
-  APPLIED_BEFORE_SENT: 'APPLIED_BEFORE_SENT',
+  APPLIED_EARLY: 'APPLIED_EARLY',
+  APPLIED_LATE: 'APPLIED_LATE',
   NOT_APPLIED: 'NOT_APPLIED',
 } as const;

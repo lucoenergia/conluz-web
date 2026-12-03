@@ -17,7 +17,7 @@ export interface SharingAnomalyResponse {
      */
   end: string | null;
   /**
-     * The supply's registered coefficient in the agreement the anomaly is attributed to, or 0 when the supply holds no row in it; for APPLIED_BEFORE_SENT, its value in the agreement sent late; for NOT_APPLIED, its value in the agreement applied to the plant. The value the supply should have received, to read next to observedBeta. On a 0-1 scale, rounded half-up to 6 decimals. Null when the anomaly is attributed to no agreement.
+     * The supply's registered coefficient in the agreement the anomaly is attributed to, or 0 when the supply holds no row in it; for APPLIED_EARLY and APPLIED_LATE, its value in the agreement applied early or late, 0 for a leaving; for NOT_APPLIED, its value in the agreement applied to the plant. The value the supply should have received, to read next to observedBeta. On a 0-1 scale, rounded half-up to 6 decimals. Null when the anomaly is attributed to no agreement.
      * @nullable
      */
   expectedBeta: number | null;
@@ -33,6 +33,6 @@ export interface SharingAnomalyResponse {
   supply: SupplyReferenceResponse;
   /** For NOT_APPLIED, the supply it is swapped with: in the same agreement, its coefficient is not applied either, over a common valid day, and each supply receives the other's value in it. Null for any other type, when no supply is reciprocal, or when several supplies would be. */
   swappedWith: SharingAnomalyResponseSwappedWith;
-  /** Kind of anomaly. NOT_APPLIED: inside the applied window of the agreement it is attributed to, the supply does not receive its value there, although it holds a row in it never observed applied. */
+  /** Kind of anomaly. APPLIED_EARLY: a coefficient or a leaving observed applied before the legal activation date of the agreement it is attributed to. APPLIED_LATE: a coefficient or a leaving observed applied after that date, or not observed since it passed; it starts on that date. NOT_APPLIED: inside the applied window of the agreement it is attributed to, the supply does not receive its value there, although it holds a row in it never observed applied. */
   type: SharingAnomalyResponseType;
 }

@@ -7,8 +7,10 @@
  */
 
 export interface SharingAnomalyCountsResponse {
-  /** Anomalies of type APPLIED_BEFORE_SENT */
-  appliedBeforeSent: number;
+  /** Anomalies of type APPLIED_EARLY */
+  appliedEarly: number;
+  /** Anomalies of type APPLIED_LATE */
+  appliedLate: number;
   /** Anomalies of type ENERGY_OUTSIDE_AGREEMENT */
   energyOutsideAgreement: number;
   /** Anomalies of type NO_ENERGY_IN_AGREEMENT */
