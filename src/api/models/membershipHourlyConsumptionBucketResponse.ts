@@ -25,7 +25,7 @@ export interface MembershipHourlyConsumptionBucketResponse {
   startsAt: string;
   /** Number of those supplies that stored a record that hour. Measured hour by hour, whereas the aggregated energy metrics measure their suppliesWithData over the whole period, so the two figures are not comparable across endpoints. Below supplyCount, the hour is incomplete. */
   suppliesWithData: number;
-  /** Number of supplies the member currently owns in the community. The model records no date a supply joined, so the same count applies to every hour, including hours before a supply started reporting. */
+  /** Number of supplies the member owns in the community that were in their community that hour: a supply after it left and before it rejoined is not counted. An hour before a supply started reporting still counts it. */
   supplyCount: number;
   /** Energy assigned to every supply of the membership and fed back to the grid over the hour. In kWh, rounded to 3 decimals. */
   surplusKWh: number;

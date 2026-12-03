@@ -16,7 +16,7 @@ import {
   buildSupplyCapabilities,
   buildUser,
 } from "../../test/fixtures";
-import type { SupplyResponse } from "../../api/models";
+import type { SupplyDeletionResponse, SupplyResponse } from "../../api/models";
 import { getGetAllSuppliesQueryKey, getGetSupplyQueryKey } from "../../api/supplies/supplies";
 import { getGetSuppliesByUserIdQueryKey } from "../../api/users/users";
 import { getGetAllCommunitiesQueryKey, getGetCommunityByIdQueryKey } from "../../api/communities/communities";
@@ -135,18 +135,26 @@ function server(onDelete: (state: ServerState) => unknown, supplies: SupplyRespo
         state.supplies = state.supplies.map((supply) =>
           supply.id === DELETABLE_ID ? { ...supply, enabled: false } : supply,
         );
-        return undefined;
+        return state.supplies.find((supply) => supply.id === DELETABLE_ID);
       },
     },
+    // The status overlay reads the supply it changes.
+    { method: "GET", url: DELETE_URL, respond: () => state.supplies.find((supply) => supply.id === DELETABLE_ID) },
   ];
   return { state, routes };
 }
 
-/** A successful delete: the supply is gone from every later read. */
-const deleted = (state: ServerState) => {
-  state.supplies = state.supplies.filter((supply) => supply.id !== DELETABLE_ID);
-  return undefined;
-};
+/**
+ * A successful delete: the supply is gone from every later read, and its data
+ * was purged as `purge` says (lucoenergia/conluz#656), completely by default.
+ */
+const deletedWith =
+  (purge: SupplyDeletionResponse["purge"]) =>
+  (state: ServerState): SupplyDeletionResponse => {
+    state.supplies = state.supplies.filter((supply) => supply.id !== DELETABLE_ID);
+    return { purge };
+  };
+const deleted = deletedWith({ outcome: "COMPLETE", failedSources: [] });
 
 /** A refused delete: nothing changes, and the request fails with `error`. */
 const refused = (error: unknown) => () => {
@@ -263,6 +271,58 @@ describe("deleting a supply from its row menu", () => {
     expect(dialog.getByText(/Esta acción no se puede deshacer\./)).toBeInTheDocument();
   });
 
+  it("UI-SUP-002 says the measurements are deleted too, and cannot be recovered", async () => {
+    const user = userEvent.setup();
+    renderPage("/supply-points", deleted);
+
+    await openDeletion(user);
+    const dialog = within(screen.getByRole("dialog", { name: /^Eliminar punto de suministro de / }));
+
+    // Shelly is named only when the build enables it (UI-INT-015); the specs run with it off.
+    expect(
+      dialog.getByText(
+        "También se borrarán sus datos de consumo y de producción (Datadis). No se pueden recuperar: los de Datadis solo se pueden volver a sincronizar si tienen menos de dos años.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  describe("UI-SUP-040 a deletion whose purge left data behind", () => {
+    it.each([
+      [
+        "PARTIAL",
+        ["DATADIS_CONSUMPTION"],
+        "Se ha eliminado el punto ES0031406912345678JN0F, pero no se han podido borrar sus datos de consumo de Datadis. Contacta con soporte para que los borren.",
+      ],
+      [
+        "FAILED",
+        ["DATADIS_CONSUMPTION", "DATADIS_PRODUCTION", "SHELLY"],
+        "Se ha eliminado el punto ES0031406912345678JN0F, pero no se han podido borrar sus datos de consumo de Datadis, producción de Datadis y Shelly. Contacta con soporte para que los borren.",
+      ],
+    ] as const)(
+      "UI-SUP-040 %s still removes the supply as UI-SUP-003, and names the sources whose data remains",
+      async (outcome, failedSources, message) => {
+        const user = userEvent.setup();
+        const { state } = renderPage("/supply-points", deletedWith({ outcome, failedSources: [...failedSources] }));
+        await screen.findByRole("link", { name: "Casa de Lucía" });
+
+        await openDeletion(user);
+        await user.click(screen.getByRole("button", { name: "Eliminar" }));
+
+        await waitFor(() => expect(state.communityListServed).toBe(2));
+        await waitFor(() => expect(screen.queryByRole("link", { name: "Casa de Lucía" })).not.toBeInTheDocument());
+        // A warning the admin must act on, closed only by its own button.
+        const warning = await screen.findByRole("alert");
+        expect(warning).toHaveTextContent(message);
+        expect(within(warning).getByRole("button", { name: "Cerrar" })).toBeInTheDocument();
+        // It replaces the success message, which would say all is well.
+        expect(screen.queryByText("Punto de suministro ES0031406912345678JN0F eliminado.")).not.toBeInTheDocument();
+
+        await user.click(within(warning).getByRole("button", { name: "Cerrar" }));
+        await waitFor(() => expect(warning).not.toBeInTheDocument());
+      },
+    );
+  });
+
   it("UI-SUP-005 names no owner when the owner has no record in the supply's community", async () => {
     const user = userEvent.setup();
     renderPage("/supply-points", deleted, [{ ...DELETABLE, ownerRecord: null }, KEPT]);
@@ -292,9 +352,13 @@ describe("deleting a supply from its row menu", () => {
   });
 
   it.each([
-    ["SUPPLY_HAS_PLANTS", "tiene una planta asociada"],
-    ["SUPPLY_HAS_PARTITION_COEFFICIENTS", "forma parte de un acuerdo de reparto"],
-  ] as const)("UI-SUP-004 a 409 %s recommends «Deshabilitar», and the supply stays", async (code, reason) => {
+    ["SUPPLY_HAS_PLANTS", "tiene una planta asociada", "Mueve la planta a otro punto o elimínala antes."],
+    [
+      "SUPPLY_HAS_PARTITION_COEFFICIENTS",
+      "forma parte de un acuerdo de reparto",
+      "Si quieres dejar de usarlo, dalo de baja con «Dar de baja» en su menú.",
+    ],
+  ] as const)("UI-SUP-004 a 409 %s says what to do instead, and the supply stays", async (code, reason, instead) => {
     const user = userEvent.setup();
     const { router, state } = renderPage("/supply-points", refused(apiError(409, { code })));
     await screen.findByRole("link", { name: "Casa de Lucía" });
@@ -303,7 +367,7 @@ describe("deleting a supply from its row menu", () => {
     await user.click(screen.getByRole("button", { name: "Eliminar" }));
 
     const alert = await screen.findByText(new RegExp(reason));
-    expect(alert).toHaveTextContent("Si quieres dejar de usarlo, deshabilítalo con «Deshabilitar»");
+    expect(alert).toHaveTextContent(instead);
     expect(deleteRequests(router)).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Casa de Lucía" })).toBeInTheDocument();
     // Nothing was deleted, so nothing was refetched.
@@ -348,16 +412,16 @@ describe("disabling a supply from a member's supplies", () => {
     mockCustomInstance.mockReset();
   });
 
-  // The refusals above recommend «Deshabilitar», which an admin may do from here.
+  // The refusals above recommend a status change, which an admin may make from here.
   it("refetches the member's supplies, and the row shows the new state", async () => {
     const user = userEvent.setup();
     const { state } = renderPage(`/supply-points?personId=${OWNER_ID}`, deleted);
     await screen.findByRole("link", { name: "Casa de Lucía" });
 
     await user.click(await screen.findByRole("button", { name: MENU_BUTTON }));
-    await user.click(screen.getByRole("menuitem", { name: "Deshabilitar" }));
-    await screen.findByRole("heading", { name: /^Deshabilitar punto de suministro en / });
-    await user.click(screen.getByRole("button", { name: "Deshabilitar" }));
+    await user.click(screen.getByRole("menuitem", { name: "Dar de baja" }));
+    const overlay = await screen.findByRole("dialog", { name: "Dar de baja el punto de suministro" });
+    await user.click(await within(overlay).findByRole("button", { name: "Dar de baja" }));
 
     await waitFor(() => expect(state.ownerListServed).toBe(2));
     // Both supplies were enabled; only the refetched read can say otherwise.

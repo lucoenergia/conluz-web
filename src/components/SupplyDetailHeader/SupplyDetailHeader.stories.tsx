@@ -1,6 +1,11 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "@mui/material";
-import { DISABLED_PLAZA_MAYOR_SUPPLY, PLANT_ROOF_SUPPLY, TORRENT_HOME_SUPPLY } from "../../design-system/fixtures/supplies";
+import {
+  DISABLED_PLAZA_MAYOR_SUPPLY,
+  PLANT_ROOF_SUPPLY,
+  TORRENT_HOME_SUPPLY,
+  UNDATED_DISABLED_SUPPLY,
+} from "../../design-system/fixtures/supplies";
 import { OpenedOnMount } from "../../design-system/storyHelpers";
 import { SupplyDetailHeader } from "./SupplyDetailHeader";
 
@@ -33,12 +38,32 @@ const withMenuOpen: Story["render"] = (args) => (
 export const Deletable: Story = { tags: ["design-sync"], args: { onDeleteRequest: () => {} }, render: withMenuOpen };
 
 /**
- * For a community admin, to whom the supply reports canTransferOwnership and canDelete: the menu holds
- * "Cambiar titular", then "Eliminar punto de suministro" below a divider.
+ * For a community admin, to whom the supply reports canTransferOwnership, canEdit and canDelete: the
+ * menu holds "Cambiar titular", then the status action that applies, "Dar de baja" for an enabled
+ * supply (#472), then "Eliminar punto de suministro" below a divider.
  */
 export const Transferable: Story = {
   tags: ["design-sync"],
-  args: { onTransferRequest: () => {}, onDeleteRequest: () => {} },
+  args: {
+    onTransferRequest: () => {},
+    statusActions: ["disable"],
+    onStatusRequest: () => {},
+    onDeleteRequest: () => {},
+  },
+  render: withMenuOpen,
+};
+
+/**
+ * A disabled supply whose baja is dated, for a community admin: the menu offers "Reactivar" and the
+ * correction of the date it left, "Corregir fecha de baja" (#472).
+ */
+export const DisabledWithStatusActions: Story = {
+  tags: ["design-sync"],
+  args: {
+    supplyPoint: DISABLED_PLAZA_MAYOR_SUPPLY,
+    statusActions: ["enable", "correct"],
+    onStatusRequest: () => {},
+  },
   render: withMenuOpen,
 };
 
@@ -49,7 +74,15 @@ export const WithTodayData: Story = {
   args: { todayHref: `/today?supplyId=${TORRENT_HOME_SUPPLY.id}`, onDeleteRequest: () => {} },
 };
 
+/** A disabled supply says, in a neutral chip, since when it is out of its community (UI-SUP-013). */
 export const Inactive: Story = { tags: ["design-sync"], decorators: [fullWidth], args: { supplyPoint: DISABLED_PLAZA_MAYOR_SUPPLY } };
+
+/** Disabled before status changes were dated: "Dado de baja", with no date. */
+export const InactiveUndated: Story = {
+  tags: ["design-sync"],
+  decorators: [fullWidth],
+  args: { supplyPoint: UNDATED_DISABLED_SUPPLY },
+};
 
 /** A plant's own supply is tagged "Punto de planta", linked to the plant when the caller may open it. */
 export const PlantSupply: Story = {

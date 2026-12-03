@@ -1,4 +1,4 @@
-import { useMemo, useState, type FC, type MouseEvent, type SyntheticEvent } from "react";
+import { useMemo, useState, type FC, type MouseEvent } from "react";
 import { Box, Button, Paper } from "@mui/material";
 import { useTheme, alpha } from "@mui/material/styles";
 import { sxStyles } from "../../theme/sx";
@@ -15,10 +15,6 @@ import { ListTable } from "../../components/ListTable";
 import { RecordList, type RecordListItem } from "../../components/RecordList";
 import { ListPagination } from "../../components/ListPagination";
 import { useListPage } from "../../components/ListPagination/useListPage";
-import { DisableConfirmationModal } from "../../components/Modals/DisableConfirmationModal";
-import { DisableSuccessModal } from "../../components/Modals/DisableSuccessModal";
-import { EnableConfirmationModal } from "../../components/Modals/EnableConfirmationModal";
-import { EnableSuccessModal } from "../../components/Modals/EnableSuccessModal";
 import { EmptyState } from "../../components/EmptyState";
 import { useSearchParams } from "react-router";
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
@@ -39,13 +35,15 @@ import { offersSupplyRowActions, supplyTableColumns, supplyTableTitle, toRecordL
 import { SupplyRowMenu } from "./SupplyRowMenu";
 import { SupplyFormDialog, type SupplyFormTarget } from "./SupplyFormDialog";
 import { SupplyTransferDialog } from "./SupplyTransferDialog";
+import { SupplyStatusDialog } from "./SupplyStatusDialog";
 import { compareBy, sortedCopy } from "../../utils/recordOrder";
+import type { SupplyStatusAction } from "../../utils/supplyStatus";
 
 /** By the title the row shows (UI-SUP-010), then CUPS (UI-LST-006). */
 const bySupplyOrder = compareBy<SupplyResponse>((s) => [supplyDisplayLabel(s), s.code], (s) => s.id);
 
-/** A disable or enable the caller has asked for, by supply id, and where it stands. */
-type StatusChange = { supplyId: string; kind: "disable" | "enable"; step: "confirm" | "done" };
+/** A status change or correction the caller has asked for, by supply id (#472). */
+type StatusChange = { supplyId: string; action: SupplyStatusAction };
 
 export const SupplyPointsPage: FC = () => {
   const theme = useTheme();
@@ -61,6 +59,7 @@ export const SupplyPointsPage: FC = () => {
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [menuSupplyId, setMenuSupplyId] = useState<string | null>(null);
   const [statusChange, setStatusChange] = useState<StatusChange | null>(null);
+  const statusOpener = useOverlayOpener(!!statusChange);
   // The supply form open over the list (UI-SUP-019), and the control that
   // opened it: the create button, or the row's kebab, since the menu item
   // that opened an edit is gone by the time the form closes.
@@ -182,23 +181,6 @@ export const SupplyPointsPage: FC = () => {
   const menuSupply = supplyById(menuSupplyId);
   const supplyOfItem = (item: RecordListItem) => supplyById(item.id);
 
-  const statusChangeSupply = supplyById(statusChange?.supplyId ?? null);
-  const statusChangeCode = statusChangeSupply?.code ?? "";
-  const closeStatusChange = (event?: SyntheticEvent) => {
-    event?.preventDefault();
-    event?.stopPropagation();
-    setStatusChange(null);
-  };
-  // The confirmation closes before the request is sent, so it holds no request
-  // in flight; the success dialog follows only if the change went through.
-  const confirmStatusChange = async () => {
-    if (!statusChange) return;
-    const { supplyId, kind } = statusChange;
-    setStatusChange(null);
-    const action = forSupply(supplyById(supplyId)).actions[kind];
-    if (!action) return;
-    if (await action.run()) setStatusChange({ supplyId, kind, step: "done" });
-  };
 
   // Without an opener, the control holding focus.
   const openSupplyForm = (target: SupplyFormTarget, opener?: HTMLElement | null) => {
@@ -413,8 +395,11 @@ export const SupplyPointsPage: FC = () => {
         onClose={handleMenuClose}
         supply={menuSupply}
         actions={forSupply(menuSupply).actions}
-        onDisable={() => menuSupply && setStatusChange({ supplyId: menuSupply.id, kind: "disable", step: "confirm" })}
-        onEnable={() => menuSupply && setStatusChange({ supplyId: menuSupply.id, kind: "enable", step: "confirm" })}
+        onStatusChange={(action) => {
+          if (!menuSupply) return;
+          statusOpener.record(menuAnchor);
+          setStatusChange({ supplyId: menuSupply.id, action });
+        }}
         onEdit={() => menuSupply && openSupplyForm({ kind: "edit", supplyId: menuSupply.id }, menuAnchor)}
         onTransfer={() => {
           if (!menuSupply) return;
@@ -436,28 +421,17 @@ export const SupplyPointsPage: FC = () => {
         <SupplyTransferDialog supplyId={transferSupplyId} onClose={() => setTransferSupplyId(null)} />
       )}
 
-      <DisableConfirmationModal
-        isOpen={statusChange?.kind === "disable" && statusChange.step === "confirm"}
-        code={statusChangeCode}
-        onCancel={closeStatusChange}
-        onDisable={confirmStatusChange}
-      />
-      <DisableSuccessModal
-        isOpen={statusChange?.kind === "disable" && statusChange.step === "done"}
-        code={statusChangeCode}
-        onClose={closeStatusChange}
-      />
-      <EnableConfirmationModal
-        isOpen={statusChange?.kind === "enable" && statusChange.step === "confirm"}
-        code={statusChangeCode}
-        onCancel={closeStatusChange}
-        onEnable={confirmStatusChange}
-      />
-      <EnableSuccessModal
-        isOpen={statusChange?.kind === "enable" && statusChange.step === "done"}
-        code={statusChangeCode}
-        onClose={closeStatusChange}
-      />
+      {/* Mounted on open, so every opening starts from its own date, and with
+          canEdit, the gate the status actions share. Not with the action's
+          own gate: a refusal saying the screen was stale refreshes the supply,
+          which may withdraw the action, and the overlay stays to say so. */}
+      {statusChange && forSupply(supplyById(statusChange.supplyId)).actions.edit && (
+        <SupplyStatusDialog
+          supplyId={statusChange.supplyId}
+          action={statusChange.action}
+          onClose={() => setStatusChange(null)}
+        />
+      )}
 
       {/* Mounted on open, so every opening starts from the guide, and with its
           button's gate: no import action, nothing that can open it. The page

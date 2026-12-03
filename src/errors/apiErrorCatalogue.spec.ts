@@ -786,3 +786,85 @@ describe("the sharing agreement codes of conluz#579 and conluz#582 (#418)", () =
     ).toBe("El reparto observado solo está disponible para acuerdos vigentes o históricos.");
   });
 });
+
+describe("UI-ERR-009 the supply status codes and their effects elsewhere (#472)", () => {
+  const SERVER_MESSAGE = "TEST-SERVER-MESSAGE";
+  const translate = (code: RestErrorDetailCode, params: Record<string, string | null> | null = null) =>
+    translateErrorDetail({ code, message: SERVER_MESSAGE, params: params as Record<string, string> | null }, "fallback");
+
+  it.each<[RestErrorDetailCode, string]>([
+    ["SUPPLY_STATUS_DATE_IN_FUTURE", "La fecha no puede ser posterior a hoy."],
+    ["SUPPLY_STATUS_DATE_BEFORE_PREVIOUS", "La fecha no puede ser anterior a la del cambio de estado anterior del punto."],
+    ["SUPPLY_ALREADY_DISABLED", "Este punto ya está dado de baja."],
+    ["SUPPLY_ALREADY_ENABLED", "Este punto ya está activo."],
+    ["SUPPLY_STATUS_CHANGE_NOT_FOUND", "Este punto no tiene ningún cambio de estado que corregir."],
+    ["SUPPLY_DISABLED", "Este punto de suministro está dado de baja, así que no puede tener una planta."],
+  ])("UI-ERR-009 words %s with the catalogue's text", (code, text) => {
+    expect(translate(code)).toBe(text);
+  });
+
+  describe("SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT", () => {
+    const ADVICE = "Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior a ese periodo.";
+
+    // validTo is exclusive: the first day a later date may take (EPR-001).
+    it("UI-ERR-009 states the coefficient's period to its last day included, as dd/mm/aaaa", () => {
+      expect(
+        translate("SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT", {
+          sharingAgreementId: "a-1",
+          validFrom: "2025-01-01",
+          validTo: "2026-07-01",
+        }),
+      ).toBe(`El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto entre el 01/01/2025 y el 30/06/2026. ${ADVICE}`);
+    });
+
+    it("UI-ERR-009 shows a 1 January exclusive end as 31 December of the year before", () => {
+      expect(
+        translate("SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT", {
+          sharingAgreementId: "a-1",
+          validFrom: "2025-03-01",
+          validTo: "2026-01-01",
+        }),
+      ).toBe(`El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto entre el 01/03/2025 y el 31/12/2025. ${ADVICE}`);
+    });
+
+    it("UI-ERR-009 words an open coefficient as having no end date", () => {
+      expect(
+        translate("SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT", {
+          sharingAgreementId: "a-1",
+          validFrom: "2025-01-01",
+          validTo: null,
+        }),
+      ).toBe(`El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto desde el 01/01/2025, sin fecha de fin. ${ADVICE}`);
+    });
+
+    it("UI-ERR-009 leaves the period out without a readable start, never a placeholder", () => {
+      expect(translate("SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT")).toBe(
+        `El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto. ${ADVICE}`,
+      );
+    });
+  });
+
+  describe("SUPPLY_OUT_OF_COMMUNITY", () => {
+    const CUPS = "ES0021000000000000AA";
+    const REASON = "así que no puede recibir un coeficiente mayor que 0.";
+
+    it.each<[string, string | null, string | null, string]>([
+      // outTo is exclusive, the day the supply rejoined: shown as the day before (EPR-001).
+      ["a closed out period", "2026-01-01", "2026-03-01", "entre el 01/01/2026 y el 28/02/2026"],
+      ["a supply still out", "2026-01-01", null, "desde el 01/01/2026, sin fecha de fin"],
+      ["a supply out from the start of its history", null, "2026-07-01", "desde siempre hasta el 30/06/2026"],
+      ["a period ending on 1 January", "2025-06-01", "2026-01-01", "entre el 01/06/2025 y el 31/12/2025"],
+      ["a supply out from the start and still out", null, null, "desde siempre, sin fecha de fin"],
+    ])("UI-ERR-009 names the CUPS and the out period of %s", (_, outFrom, outTo, period) => {
+      expect(translate("SUPPLY_OUT_OF_COMMUNITY", { coefficientId: "co-1", cups: CUPS, outFrom, outTo })).toBe(
+        `${CUPS}: el punto está fuera de la comunidad ${period}, ${REASON}`,
+      );
+    });
+
+    it("UI-ERR-009 reads without the CUPS when the params carry none", () => {
+      expect(translate("SUPPLY_OUT_OF_COMMUNITY", { coefficientId: "co-1", outFrom: "2026-01-01", outTo: null })).toBe(
+        `El punto está fuera de la comunidad desde el 01/01/2026, sin fecha de fin, ${REASON}`,
+      );
+    });
+  });
+});

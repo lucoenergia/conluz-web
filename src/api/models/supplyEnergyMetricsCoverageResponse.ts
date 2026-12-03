@@ -7,8 +7,8 @@
  */
 
 export interface SupplyEnergyMetricsCoverageResponse {
-  /** Number of hours the period spans. Accounts for daylight saving transitions, so a transition day contributes 23 or 25 hours rather than 24. */
+  /** Number of hours of the period the supply was in its community: every hour the period spans for a supply never out of it. Accounts for daylight saving transitions, so a transition day contributes 23 or 25 hours rather than 24. */
   expectedHours: number;
-  /** Number of hourly consumption records found in the period */
+  /** Number of hourly consumption records found in the period while the supply was in its community */
   hoursWithData: number;
 }

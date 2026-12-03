@@ -23,7 +23,7 @@ export interface MembershipDailyConsumptionBucketResponse {
   selfConsumptionKWh: number;
   /** Number of those supplies that stored at least one hourly record that day, within the period. Measured day by day, whereas the aggregated energy metrics measure their suppliesWithData over the whole period, so the two figures are not comparable across endpoints. Below supplyCount, the day is incomplete. */
   suppliesWithData: number;
-  /** Number of supplies the member currently owns in the community. The model records no date a supply joined, so the same count applies to every day, including days before a supply started reporting. */
+  /** Number of supplies the member owns in the community that were in their community that day: a supply after it left and before it rejoined is not counted. A day before a supply started reporting still counts it. */
   supplyCount: number;
   /** Energy assigned to every supply of the membership and fed back to the grid over the day. In kWh, rounded to 3 decimals. */
   surplusKWh: number;

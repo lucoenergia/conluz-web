@@ -1049,16 +1049,19 @@ export const useUpdateMembershipRole = <TError = ErrorType<RestError>,
  * Datadis publishes a month's self-consumption around the 10th of the following
  * month; until then the supply's records carry consumption but no
  * self-consumption. A supply has data on a day only when its records carrying
- * self-consumption cover at least 90 % of the day's hours inside the period. A
+ * self-consumption cover at least 90 % of the day's hours inside the period that
+ * it was in its community. A
  * supply below that does not contribute to the day at all, so an unpublished day is
  * never summed as zero self-consumption.
  *
  * **Completeness:**
- * `supplyCount` is the number of supplies the member **currently** owns in the
- * community, and `suppliesWithData` how many of them have data that day, as
- * defined above. A day with `suppliesWithData` below
- * `supplyCount` is incomplete. The model records no date a supply joined its
- * community, so the count is the same for every day, and the days before a supply
+ * `supplyCount` is the number of supplies the member owns in the community that
+ * were in their community during that day, and `suppliesWithData` how many of them
+ * have data that day, as defined above. A day with `suppliesWithData` below
+ * `supplyCount` is incomplete. A supply counts only while it is in its community:
+ * on a day after it left and before it rejoined it is neither counted nor with data,
+ * and its records stored then are ignored; a supply that is not in its community
+ * during any day of the period is left out of the series; the days before a supply
  * started reporting show as incomplete. The aggregated energy metrics measure
  * their `suppliesWithData` over the whole period, so the two are not comparable.
  *
@@ -1249,18 +1252,21 @@ export function useGetMembershipDailyConsumption<TData = Awaited<ReturnType<type
  * **Supplies with data:**
  * Datadis publishes a month's self-consumption around the 10th of the following
  * month; until then the supply's records carry consumption but no
- * self-consumption. A supply has data in an hour only when its record of that hour
- * carries self-consumption. A supply without it does not contribute to the hour at
+ * self-consumption. A supply has data in an hour only when it was in its community
+ * that hour and its record of that hour carries self-consumption. A supply without it does not contribute to the hour at
  * all, so an unpublished hour is never summed as zero self-consumption.
  *
  * **Completeness:**
- * `supplyCount` is the number of supplies the member **currently** owns in the
- * community, and `suppliesWithData` how many of them have data that hour. An
- * hour with `suppliesWithData` below `supplyCount` is incomplete. The model records
- * no date a supply joined its community, so the count is the same for every hour,
- * and the hours before a supply started reporting show as incomplete. The aggregated
- * energy metrics measure their `suppliesWithData` over the whole period, so the two
- * are not comparable.
+ * `supplyCount` is the number of supplies the member owns in the community that
+ * were in their community that hour, and `suppliesWithData` how many of them have
+ * data that hour. An hour with `suppliesWithData` below `supplyCount` is
+ * incomplete. A supply counts only while it is in its community, which it leaves and
+ * rejoins at local midnight: in an hour after it left and before it rejoined it is
+ * neither counted nor with data, and its record of that hour is ignored; a supply
+ * that is not in its community during any hour of the period is left out of the
+ * series; the hours before a supply started reporting show as incomplete. The
+ * aggregated energy metrics measure their `suppliesWithData` over the whole period,
+ * so the two are not comparable.
  *
  * **Gaps and measured zeros:**
  * The energy figures add up only the supplies with data that hour; an hour in which
@@ -1405,7 +1411,8 @@ export function useGetMembershipHourlyConsumption<TData = Awaited<ReturnType<typ
  * Datadis publishes a month's self-consumption around the 10th of the following
  * month; until then the supply's records carry consumption but no
  * self-consumption. A supply has data in a month only when its records carrying
- * self-consumption cover at least 90 % of the month's hours inside the period. A
+ * self-consumption cover at least 90 % of the month's hours inside the period that
+ * it was in its community. A
  * supply below that does not contribute to the month at all, so an unpublished
  * month is never summed as zero self-consumption.
  *
@@ -1454,14 +1461,17 @@ export function useGetMembershipHourlyConsumption<TData = Awaited<ReturnType<typ
  * emits no bucket starting at or after it.
  *
  * **Completeness:**
- * `supplyCount` is the number of supplies the member **currently** owns in the
- * community, and `suppliesWithData` how many of them have data that month, as
- * defined above. A month with `suppliesWithData` below `supplyCount` is
- * incomplete. The model records no date a supply joined its community, so the
- * count is the same for every month, and the months before a supply started
- * reporting show as incomplete. `suppliesWithData` is measured month by month; the
- * aggregated energy metrics measure theirs over the whole period, so the two are
- * not comparable.
+ * `supplyCount` is the number of supplies the member owns in the community that
+ * were in their community during at least one day of that month, and
+ * `suppliesWithData` how many of them have data that month, as defined above. A
+ * month with `suppliesWithData` below `supplyCount` is incomplete. A supply counts
+ * only while it is in its community: a month sums and prices only its days in it,
+ * its records stored after it left and before it rejoined are ignored, a month it
+ * was out of entirely neither counts it nor finds it with data, and a supply that
+ * is not in its community during any day of the period is left out of the series;
+ * the months before a supply started reporting show as incomplete.
+ * `suppliesWithData` is measured month by month; the aggregated energy metrics
+ * measure theirs over the whole period, so the two are not comparable.
  *
  * **Savings:**
  * `savingsEur` is an **estimate** of what the month's self-consumed energy was
@@ -1735,6 +1745,11 @@ export const useEnableMembership = <TError = ErrorType<RestError>,
  * this community into energy totals and two ratios, on a 0-1 scale. Supplies in the
  * member's other communities are not counted.
  *
+ * A supply counts only while it is in its community: the hours from the day it left
+ * to the day it rejoined are not part of any figure, its records stored in them are
+ * ignored, and a supply that is not in its community during any hour of the period
+ * is left out altogether, as if the member did not own it.
+ *
  * - `selfSufficiencyRatio`: self-consumed energy divided by total consumed energy.
  * - `selfConsumptionRatio`: self-consumed energy divided by the assigned energy, over
  *   the supplies that are **not** a plant's own supply. A plant's own supply has its
@@ -1768,9 +1783,10 @@ export const useEnableMembership = <TError = ErrorType<RestError>,
  *   energy. An hourly record is therefore published when it carries self-consumed
  *   energy, zero included, and surplus alone does not count. A month is published
  *   for a supply when at least 90% of the hours it could have published carry it:
- *   the hours of the month from the later of its first hour and the supply's first
- *   published record, so a supply whose assigned production started mid-month is
- *   judged from that point. A month published for one supply is resolved even if
+ *   the hours of the month it was in its community, from the later of its first
+ *   hour and the supply's first published record, so a supply whose assigned
+ *   production started mid-month is judged from that point, and a supply out of its
+ *   community for the whole month does not make it published. A month published for one supply is resolved even if
  *   another of the member's supplies is still unpublished. This is not necessarily
  *   the previous month: an unpublished or partly published month is skipped and
  *   the search continues backwards through the 24 complete months before the
@@ -1779,7 +1795,8 @@ export const useEnableMembership = <TError = ErrorType<RestError>,
  *   `00:00` of the first day of the month to `00:00` of the first day of the next
  *   month. Combining it with `startDate` or `endDate` is a bad request.
  * - Neither: from the earliest record stored for any of the member's supplies to
- *   the end of the hour of the latest.
+ *   the end of the hour of the latest, counting only the records stored while each
+ *   supply was in its community.
  *
  * When no period can be resolved -- no published month in the search window, no
  * stored record at all, or no supplies to search -- the response is still
@@ -1817,9 +1834,11 @@ export const useEnableMembership = <TError = ErrorType<RestError>,
  *
  * **Coverage:**
  * `coverage.hoursWithData` counts the hourly records found across every supply.
- * `coverage.expectedHours` is the number of hours the period spans **times the
- * number of supplies of the membership**, so a single supply without any record
- * lowers coverage even when every other supply is complete. `supplyCount` and
+ * `coverage.expectedHours` adds up, for every supply, the hours of the period it was
+ * in its community: the hours the period spans **times the number of supplies of the
+ * membership** when none of them was out, so a single supply without any record
+ * lowers coverage even when every other supply is complete. `supplyCount` counts the
+ * supplies in their community during at least one hour of the period. `supplyCount` and
  * `suppliesWithData` tell one silent supply apart from gaps spread across all of
  * them. Hours without a record are left out of the sums; they are never counted as
  * zero.
@@ -1952,6 +1971,11 @@ export function useGetMembershipEnergyMetrics<TData = Awaited<ReturnType<typeof 
  * member can see at which hours assigned energy goes to waste. Supplies in the
  * member's other communities are not counted.
  *
+ * A supply counts only while it is in its community, exactly as in the aggregated
+ * energy metrics: its records stored from the day it left to the day it rejoined are
+ * not samples, and a supply that is not in its community during any hour of the
+ * month is left out altogether.
+ *
  * - `averageTotalConsumptionKWh`: grid import plus self-consumed energy.
  * - `averageAssignedProductionKWh`: self-consumed plus surplus energy.
  *
@@ -1963,8 +1987,8 @@ export function useGetMembershipEnergyMetrics<TData = Awaited<ReturnType<typeof 
  * self-consumed energy, zero included; surplus alone does not count, since the
  * distributor sends the measured surplus before it publishes the month. A month is
  * published for a supply when at least 90% of the hours it could have published
- * carry it, counted from the later of the month's first hour and the supply's first
- * published record. It **cannot be chosen**: only inside a published month is a
+ * carry it: the hours of the month it was in its community, counted from the later of
+ * the month's first hour and the supply's first published record. It **cannot be chosen**: only inside a published month is a
  * stored zero a measured zero rather than a value not published yet. The resolved
  * bounds are reported in `period`, half-open: from `00:00` of the first day of the
  * month, included, to `00:00` of the first day of the next month, excluded. When no month can be resolved -- no published
@@ -1994,8 +2018,9 @@ export function useGetMembershipEnergyMetrics<TData = Awaited<ReturnType<typeof 
  *
  * **Coverage:**
  * `coverage` is counted exactly as in the aggregated energy metrics:
- * `coverage.expectedHours` is the number of hours the month spans **times the number
- * of supplies of the membership**, so missing records -- including days of a month
+ * `coverage.expectedHours` adds up, for every supply, the hours of the month it was in
+ * its community: the hours the month spans **times the number of supplies of the
+ * membership** when none of them was out, so missing records -- including days of a month
  * published piecemeal -- show up as `hoursWithData` below `expectedHours`.
  * `supplyCount` and `suppliesWithData` tell one silent supply apart from gaps spread
  * across all of them.
@@ -2479,7 +2504,9 @@ export const useSendInvitation = <TError = ErrorType<RestError>,
  * each at the rate in force on the day the energy was consumed: the power term,
  * access tolls and charges are excluded. It is computed on each request and
  * never stored, so it reflects both new consumption and any later correction.
- * Supplies in the member's other communities are not counted.
+ * Supplies in the member's other communities are not counted, and a supply counts
+ * only while it is in its community: the energy it consumed from the day it left to
+ * the day it rejoined is not priced, even when records were stored for it.
  *
  * `startDate` is the civil date the community first activated a partition
  * coefficient, and is therefore **community-wide rather than per member**. A

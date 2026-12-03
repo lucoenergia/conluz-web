@@ -52,10 +52,12 @@ import type {
   RestError,
   SupplyConsumptionBucketResponse,
   SupplyDatadisConsumptionMonthResponse,
+  SupplyDeletionResponse,
   SupplyEnergyMetricsResponse,
   SupplyEnergyTodayResponse,
   SupplyHourlyConsumptionBucketResponse,
   SupplyResponse,
+  SupplyStatusChangeBody,
   TransferSupplyOwnershipBody,
   UpdateSupplyBody
 } from '../models';
@@ -448,9 +450,11 @@ export const useCreateSupply = <TError = ErrorType<RestError>,
  * Deletes the supply with its contract, distributor and Shelly details.
  * **Required: Community Admin of the supply's community.** A platform admin who does not administer it is answered 404, as for any other access to a supply.
  *
- * A supply that a plant is attached to, or for which a sharing agreement holds partition coefficients, is not deleted: the request is answered 409 with `SUPPLY_HAS_PLANTS` or `SUPPLY_HAS_PARTITION_COEFFICIENTS`, and nothing is deleted. To stop using such a supply, disable it instead (`POST /api/v1/supplies/{supplyId}/disable`).
+ * A supply that a plant is attached to, or for which a sharing agreement holds partition coefficients, is not deleted: the request is answered 409 with `SUPPLY_HAS_PLANTS` or `SUPPLY_HAS_PARTITION_COEFFICIENTS`, and nothing is deleted. To stop using a supply that a plant is attached to, move the plant to another supply or delete it first; to stop using one with partition coefficients, disable it instead (`POST /api/v1/supplies/{supplyId}/disable`).
  *
- * The supply's consumption and production series are not deleted.
+ * Once the deletion has committed, the supply's measurements are deleted too: its Datadis consumption and production, and its Shelly consumption when it has a Shelly device. This cannot be undone: Datadis data can only be synced again within Datadis's two-year window, and Shelly data cannot be recovered. Measurements that another supply also uses are kept.
+ *
+ * The supply is deleted whatever happens to its measurements, and the response says what happened to them: `COMPLETE` if nothing that had to be deleted remains, `PARTIAL` if some data sources (`failedSources`) could not be deleted and others were, and `FAILED` if none could. After `PARTIAL` or `FAILED`, the remaining data has to be removed by the platform operator, who should be contacted. The deletion is not retried.
  * @summary Removes a supply by ID
  */
 export const deleteSupply = (
@@ -459,7 +463,7 @@ export const deleteSupply = (
 ) => {
 
 
-      return customInstance<void>(
+      return customInstance<SupplyDeletionResponse>(
       {url: `/api/v1/supplies/${supplyId}`, method: 'DELETE', signal
     },
       );
@@ -750,7 +754,8 @@ export const useUpdateSupply = <TError = ErrorType<RestError>,
  * 10th of the following month; until then the supply's records carry consumption
  * but no self-consumption. A day has data only
  * when its records carrying self-consumption cover at least 90 % of the day's hours
- * inside the range. A day without data -- below that, or without any record -- is
+ * inside the range. A day the supply was out of its community, from the day it left
+ * to the day it rejoined, has no data, whatever was stored for it. A day without data -- below that, or without any record -- is
  * returned with zero energy, a null `obtainMethod` and savings of `0.00`, even when
  * its consumption is already known, so that no false self-consumption or savings is
  * shown; its consumption appears once its self-consumption is published.
@@ -1178,8 +1183,9 @@ export function useGetSupplyDatadisConsumptionHourlyMonths<TData = Awaited<Retur
  *
  * **Hours without data:** Datadis publishes a month's self-consumption around the
  * 10th of the following month; until then the supply's records carry consumption
- * but no self-consumption. An hour has data only when its record carries
- * self-consumption. An hour without data -- without self-consumption, or without
+ * but no self-consumption. An hour has data only when the supply was in its
+ * community that hour and its record carries self-consumption: an hour after it
+ * left and before it rejoined is a gap, whatever was stored for it. An hour without data -- without self-consumption, or without
  * any record -- is returned with zero energy, a null `obtainMethod` and savings of
  * `0.00` rather than omitted, even when its consumption is already known, so that
  * no false self-consumption or savings is shown; its consumption appears once its
@@ -1437,9 +1443,12 @@ export const useImportSupplyHourlyCurve = <TError = ErrorType<RestError>,
  * **Months with data only:** Datadis publishes a month's self-consumption around the
  * 10th of the following month; until then the supply's records carry consumption
  * but no self-consumption. A month is returned only when the records carrying
- * self-consumption cover at least 90 % of the month's hours inside the period. A
- * month below that is omitted, as is a month without any record, so an unpublished
- * month never reads as zero self-consumption.
+ * self-consumption cover at least 90 % of the month's hours inside the period that
+ * the supply was in its community. A month below that is omitted, as is a month
+ * without any record, so an unpublished month never reads as zero self-consumption.
+ * A month sums and prices only the supply's days in its community, ignoring its
+ * records stored after it left and before it rejoined, and a month it was out of
+ * entirely is omitted.
  *
  * **Time zone:** each month covers the local calendar month of the time zone the
  * application is configured with, not the UTC one, so its total includes the first
@@ -1719,22 +1728,26 @@ export function useGetSupplyYearlyConsumption<TData = Awaited<ReturnType<typeof 
 
 
 /**
- * This endpoint disables a supply by its unique identifier.
+ * Records that the supply left its community from `effectiveDate`, its first day out, and disables it. Up to the day before, the supply's history is still its owner's. Disabling does not delete the supply or its data, and does not change its owner's membership. Every status change is recorded with the new status, the effective date, who made it and when.
  *
- * Authentication via bearer token is required.
- * Required: Community Admin
+ * **Required: Community Admin of the supply's community.** The supply's owner is answered 403. Anyone who cannot see the supply, a platform admin included, is answered 404.
  *
- * The operation is idempotent: disabling an already disabled supply will not fail and will return the current state.
- * @summary Disables a supply by ID
+ * Disabling a supply that is already disabled is answered 409 `SUPPLY_ALREADY_DISABLED`. The `effectiveDate` cannot be later than today in the community's time zone (400 `SUPPLY_STATUS_DATE_IN_FUTURE`), nor earlier than the effective date of the supply's last status change (409 `SUPPLY_STATUS_DATE_BEFORE_PREVIOUS`). It may be equal to it: a mistaken enable is undone with the same date, and leaves no day in between. A supply that a plant is attached to is answered 409 `SUPPLY_HAS_PLANTS`: the plant is moved to another supply or deleted first.
+ * A write that would leave the supply out of its community, as its status changes give its out periods, during the period of an activated partition coefficient above 0 of it, in any plant and agreement, is answered 409 `SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT`. Its params name the earliest such coefficient: `sharingAgreementId`, `validFrom` and `validTo` (dates; `validTo` is null when the coefficient is open). A coefficient of 0 never conflicts.
+ * When the request is refused, nothing is changed.
+ * @summary Disables a supply: records that it left its community from a date
  */
 export const disableSupply = (
     supplyId: string,
+    supplyStatusChangeBody: SupplyStatusChangeBody,
  signal?: AbortSignal
 ) => {
 
 
       return customInstance<SupplyResponse>(
-      {url: `/api/v1/supplies/${supplyId}/disable`, method: 'POST', signal
+      {url: `/api/v1/supplies/${supplyId}/disable`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: supplyStatusChangeBody, signal
     },
       );
     }
@@ -1759,9 +1772,9 @@ const {mutation: mutationOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof disableSupply>>, DisableSupplyMutationVariables> = (props) => {
-          const {supplyId} = props ?? {};
+          const {supplyId,data} = props ?? {};
 
-          return  disableSupply(supplyId,)
+          return  disableSupply(supplyId,data,)
         }
 
 
@@ -1772,12 +1785,12 @@ const {mutation: mutationOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type DisableSupplyMutationResult = NonNullable<Awaited<ReturnType<typeof disableSupply>>>
-
+    export type DisableSupplyMutationBody = SupplyStatusChangeBody
     export type DisableSupplyMutationError = ErrorType<RestError>
-    export type DisableSupplyMutationVariables = {supplyId: string}
+    export type DisableSupplyMutationVariables = {supplyId: string;data: SupplyStatusChangeBody}
 
     /**
- * @summary Disables a supply by ID
+ * @summary Disables a supply: records that it left its community from a date
  */
 export const useDisableSupply = <TError = ErrorType<RestError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableSupply>>, TError,DisableSupplyMutationVariables, TContext>, }
@@ -1790,22 +1803,26 @@ export const useDisableSupply = <TError = ErrorType<RestError>,
       return useMutation(getDisableSupplyMutationOptions(options), queryClient);
     }
     /**
- * This endpoint enables a supply by its unique identifier.
+ * Records that the supply rejoined its community from `effectiveDate`, its first day back, and enables it. A supply disabled before status changes were dated, which has no recorded change, is out of its community for its whole history until it is enabled: it may be enabled with any date allowed below that is on or before the start of its first activated partition coefficient above 0, so that it can then be disabled with its real exit date. Every status change is recorded with the new status, the effective date, who made it and when.
  *
- * Authentication via bearer token is required.
- * Required: Community Admin
+ * **Required: Community Admin of the supply's community.** The supply's owner is answered 403. Anyone who cannot see the supply, a platform admin included, is answered 404.
  *
- * The operation is idempotent: enabling an already enabled supply will not fail and will return the current state.
- * @summary Enables a supply by ID
+ * Enabling a supply that is already enabled is answered 409 `SUPPLY_ALREADY_ENABLED`. The `effectiveDate` cannot be later than today in the community's time zone (400 `SUPPLY_STATUS_DATE_IN_FUTURE`), nor earlier than the effective date of the supply's last status change (409 `SUPPLY_STATUS_DATE_BEFORE_PREVIOUS`). It may be equal to it: a mistaken disable is undone with the same date, and leaves no day in between.
+ * A write that would leave the supply out of its community, as its status changes give its out periods, during the period of an activated partition coefficient above 0 of it, in any plant and agreement, is answered 409 `SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT`. Its params name the earliest such coefficient: `sharingAgreementId`, `validFrom` and `validTo` (dates; `validTo` is null when the coefficient is open). A coefficient of 0 never conflicts.
+ * When the request is refused, nothing is changed.
+ * @summary Enables a supply: records that it rejoined its community from a date
  */
 export const enableSupply = (
     supplyId: string,
+    supplyStatusChangeBody: SupplyStatusChangeBody,
  signal?: AbortSignal
 ) => {
 
 
       return customInstance<SupplyResponse>(
-      {url: `/api/v1/supplies/${supplyId}/enable`, method: 'POST', signal
+      {url: `/api/v1/supplies/${supplyId}/enable`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: supplyStatusChangeBody, signal
     },
       );
     }
@@ -1830,9 +1847,9 @@ const {mutation: mutationOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof enableSupply>>, EnableSupplyMutationVariables> = (props) => {
-          const {supplyId} = props ?? {};
+          const {supplyId,data} = props ?? {};
 
-          return  enableSupply(supplyId,)
+          return  enableSupply(supplyId,data,)
         }
 
 
@@ -1843,12 +1860,12 @@ const {mutation: mutationOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type EnableSupplyMutationResult = NonNullable<Awaited<ReturnType<typeof enableSupply>>>
-
+    export type EnableSupplyMutationBody = SupplyStatusChangeBody
     export type EnableSupplyMutationError = ErrorType<RestError>
-    export type EnableSupplyMutationVariables = {supplyId: string}
+    export type EnableSupplyMutationVariables = {supplyId: string;data: SupplyStatusChangeBody}
 
     /**
- * @summary Enables a supply by ID
+ * @summary Enables a supply: records that it rejoined its community from a date
  */
 export const useEnableSupply = <TError = ErrorType<RestError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enableSupply>>, TError,EnableSupplyMutationVariables, TContext>, }
@@ -1876,6 +1893,11 @@ export const useEnableSupply = <TError = ErrorType<RestError>,
  * different magnitude weigh differently. A ratio whose denominator is zero is returned as
  * `null`, never as `0`.
  *
+ * The supply counts only while it is in its community: the hours from the day it left to
+ * the day it rejoined are not part of any figure, its records stored in them are ignored,
+ * and they are neither expected nor missing. Its figures are therefore its share of its
+ * owner's membership figures.
+ *
  * **Authorization Rules:**
  * - Community Admins can retrieve energy metrics for any supply they administer
  * - Supply owners can only retrieve energy metrics for their own supplies
@@ -1894,14 +1916,14 @@ export const useEnableSupply = <TError = ErrorType<RestError>,
  *   of the same owner is never chosen. An hourly record is published when it carries
  *   self-consumed energy, zero included, and surplus alone does not count. A month is
  *   published when at least 90% of the hours it could have published carry it: the hours
- *   of the month from the later of its first hour and the supply's first published
- *   record. An unpublished or partly published month is skipped and the search continues
+ *   of the month it was in its community, from the later of its first hour and the
+ *   supply's first published record. An unpublished or partly published month is skipped and the search continues
  *   backwards through the 24 complete months before the current one. The current month is
  *   never a candidate. The period runs from `00:00` of the first day of the month to
  *   `00:00` of the first day of the next month. Combining it with `startDate` or
  *   `endDate` is a bad request.
  * - Neither: from the supply's earliest stored record to the end of the hour of its
- *   latest.
+ *   latest, counting only the records stored while it was in its community.
  *
  * When no period can be resolved -- no published month in the search window, or no
  * stored record at all -- the response is still successful, with null period bounds,
@@ -1938,8 +1960,8 @@ export const useEnableSupply = <TError = ErrorType<RestError>,
  * emits no bucket starting at or after it.
  *
  * The `coverage` object reports how many hourly records were found against how many hours
- * the period spans, so a partially synchronised period can be told apart from a genuinely
- * low ratio. Hours without a record are left out of the sums; they are never counted as
+ * of the period the supply was in its community, so a partially synchronised period can
+ * be told apart from a genuinely low ratio. Hours without a record are left out of the sums; they are never counted as
  * zero.
  *
  * **Savings:**
@@ -2918,3 +2940,78 @@ export function useGetSupplyMonthlyProduction<TData = Awaited<ReturnType<typeof 
 
 
 
+/**
+ * Changes the effective date of the supply's last status change, the date it left its community or rejoined it, for example when it was recorded with the wrong day. Only the last change can be corrected; earlier changes are never changed. Every correction is recorded with the previous date, the new one, who made it and when, and the change keeps its original author. A date equal to the change's current one changes nothing, and is not recorded.
+ *
+ * **Required: Community Admin of the supply's community.** The supply's owner is answered 403. Anyone who cannot see the supply, a platform admin included, is answered 404.
+ *
+ * A supply with no recorded status change is answered 409 `SUPPLY_STATUS_CHANGE_NOT_FOUND`. The `effectiveDate` cannot be later than today in the community's time zone (400 `SUPPLY_STATUS_DATE_IN_FUTURE`), nor earlier than the effective date of the change before the last one (409 `SUPPLY_STATUS_DATE_BEFORE_PREVIOUS`), which it may equal.
+ * A write that would leave the supply out of its community, as its status changes give its out periods, during the period of an activated partition coefficient above 0 of it, in any plant and agreement, is answered 409 `SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT`. Its params name the earliest such coefficient: `sharingAgreementId`, `validFrom` and `validTo` (dates; `validTo` is null when the coefficient is open). A coefficient of 0 never conflicts.
+ * When the request is refused, nothing is changed.
+ * @summary Corrects the date of a supply's last status change
+ */
+export const correctSupplyStatusDate = (
+    supplyId: string,
+    supplyStatusChangeBody: SupplyStatusChangeBody,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplyResponse>(
+      {url: `/api/v1/supplies/${supplyId}/status-date/correct`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: supplyStatusChangeBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getCorrectSupplyStatusDateMutationKey = () => ['correctSupplyStatusDate'] as const;
+
+export const getCorrectSupplyStatusDateMutationOptions = <TError = ErrorType<RestError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctSupplyStatusDate>>, TError,CorrectSupplyStatusDateMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof correctSupplyStatusDate>>, TError,CorrectSupplyStatusDateMutationVariables, TContext> => {
+
+const mutationKey = getCorrectSupplyStatusDateMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof correctSupplyStatusDate>>, CorrectSupplyStatusDateMutationVariables> = (props) => {
+          const {supplyId,data} = props ?? {};
+
+          return  correctSupplyStatusDate(supplyId,data,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CorrectSupplyStatusDateMutationResult = NonNullable<Awaited<ReturnType<typeof correctSupplyStatusDate>>>
+    export type CorrectSupplyStatusDateMutationBody = SupplyStatusChangeBody
+    export type CorrectSupplyStatusDateMutationError = ErrorType<RestError>
+    export type CorrectSupplyStatusDateMutationVariables = {supplyId: string;data: SupplyStatusChangeBody}
+
+    /**
+ * @summary Corrects the date of a supply's last status change
+ */
+export const useCorrectSupplyStatusDate = <TError = ErrorType<RestError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof correctSupplyStatusDate>>, TError,CorrectSupplyStatusDateMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof correctSupplyStatusDate>>,
+        TError,
+        CorrectSupplyStatusDateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCorrectSupplyStatusDateMutationOptions(options), queryClient);
+    }

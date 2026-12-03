@@ -106,7 +106,8 @@ describe("UI-SUP-024 \"Cambiar titular\" on the supply detail page", () => {
     await u.click(await screen.findByRole("button", { name: MENU_BUTTON }));
 
     const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
-    expect(items).toEqual(["Cambiar titular", "Eliminar punto de suministro"]);
+    // canEdit adds "Dar de baja" between the two (#472).
+    expect(items).toEqual(["Cambiar titular", "Dar de baja", "Eliminar punto de suministro"]);
   });
 
   it("UI-SUP-024 is not offered, not even disabled, for a supply that does not report it", async () => {

@@ -7,12 +7,12 @@
  */
 
 export interface MembershipEnergyMetricsCoverageResponse {
-  /** Number of hours the period spans, times the number of supplies of the membership. A supply without any record therefore lowers coverage even when the rest are complete. Accounts for daylight saving transitions. */
+  /** Number of hours of the period each supply of the membership was in its community, added up: the hours the period spans times the number of supplies when none of them was out. A supply without any record therefore lowers coverage even when the rest are complete. Accounts for daylight saving transitions. */
   expectedHours: number;
-  /** Number of hourly consumption records found in the period, summed across every supply of the membership */
+  /** Number of hourly consumption records found in the period, summed across every supply of the membership. A record stored while its supply was out of its community is not counted. */
   hoursWithData: number;
   /** Number of those supplies with at least one hourly record in the period */
   suppliesWithData: number;
-  /** Number of supplies of the membership in this community */
+  /** Number of supplies of the membership in this community that were in their community during at least one hour of the period */
   supplyCount: number;
 }

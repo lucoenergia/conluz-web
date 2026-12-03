@@ -47,6 +47,11 @@ export interface SupplyResponse {
   plant: SupplyResponsePlant;
   /** Shelly device information of the supply */
   shelly: SupplyResponseShelly;
+  /**
+     * The first day of the supply's current status: the day it left its community if it is disabled, or the day it rejoined it if it is enabled. Null when no status change of the supply has been recorded: it then has its current status for its whole history.
+     * @nullable
+     */
+  statusEffectiveDate: string | null;
   /** Owner of the supply, by id only. Null when the supply has no owner. */
   user: SupplyResponseUser;
 }

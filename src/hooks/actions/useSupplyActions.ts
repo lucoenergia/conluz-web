@@ -1,9 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getGetAllSuppliesQueryKey,
+  getGetSupplyDailyConsumptionQueryKey,
   getGetSupplyDatadisConsumptionHourlyMonthsQueryKey,
   getGetSupplyEnergyMetricsQueryKey,
+  getGetSupplyEnergyTodayQueryKey,
+  getGetSupplyHourlyConsumptionQueryKey,
+  getGetSupplyMonthlyConsumptionQueryKey,
   getGetSupplyQueryKey,
+  getGetSupplyYearlyConsumptionQueryKey,
+  useCorrectSupplyStatusDate,
   useDeleteSupply,
   useDisableSupply,
   useEnableSupply,
@@ -13,7 +19,14 @@ import {
 } from "../../api/supplies/supplies";
 import { getGetAllPlantsQueryKey, useCreatePlant } from "../../api/plants/plants";
 import { getGetSuppliesByUserIdQueryKey } from "../../api/users/users";
-import { getGetAllCommunitiesQueryKey, getGetCommunityByIdQueryKey } from "../../api/communities/communities";
+import {
+  getGetAllCommunitiesQueryKey,
+  getGetCommunityByIdQueryKey,
+  getGetCommunityDailyEnergySeriesQueryKey,
+  getGetCommunityEnergyMetricsQueryKey,
+  getGetCommunityHourlyEnergySeriesQueryKey,
+  getGetCommunityMonthlyEnergySeriesQueryKey,
+} from "../../api/communities/communities";
 import {
   getGetMembershipDailyConsumptionQueryKey,
   getGetMembershipEnergyMetricsQueryKey,
@@ -29,12 +42,13 @@ import {
   type MembershipResponse,
   type PlantResponse,
   type SupplyResponse,
+  type SupplyTimeSeriesPurgeResponse,
   type UpdateSupplyBody,
 } from "../../api/models";
 import { useActiveCommunity } from "../../context/community.context";
-import { outcomeFromResource, type CapabilityOutcome } from "../permissions";
+import { DENIED, outcomeFromResource, type CapabilityOutcome } from "../permissions";
 import { grant, type MaybeAction } from "./action";
-import { supplyDeletionRefusal } from "../../errors/supplyErrors";
+import { isStaleSupplyStatusRefusal, supplyDeletionRefusal } from "../../errors/supplyErrors";
 import { withParsedBlobErrorBody } from "../../errors/blobErrorBody";
 import { downloadSupplyHourlyCurveFile } from "../../pages/supply-points/downloadSupplyHourlyCurveFile";
 import { triggerBrowserDownload } from "../../utils/triggerBrowserDownload";
@@ -42,10 +56,15 @@ import { triggerBrowserDownload } from "../../utils/triggerBrowserDownload";
 /**
  * What the caller may do with one supply.
  *
- * `edit`, `enable` and `disable` share `canEdit`, because the backend answers
- * them with one flag -- its doc reads "update, enable or disable this supply".
- * Three actions, one answer: a screen cannot offer edit-but-not-disable, and
- * pretending otherwise here would invent a rule the API does not have.
+ * `edit`, `enable`, `disable` and `correctStatusDate` share `canEdit`, because
+ * the backend answers them with one flag -- its doc reads "update, enable or
+ * disable this supply", and the correction takes the same guard
+ * (lucoenergia/conluz#647). A screen cannot offer edit-but-not-disable, and
+ * pretending otherwise here would invent a rule the API does not have. Each
+ * status action is also handed out only where it applies (#472): `disable` to
+ * an enabled supply that is not a plant's own supply, which the backend always
+ * refuses (SUPPLY_HAS_PLANTS); `enable` to a disabled one; `correctStatusDate`
+ * to one with a recorded status change to correct.
  *
  * `createPlant` gates on the supply's own `canCreatePlant`, not on the
  * community's `canCreatePlants`. The community flag's doc is explicit that it is
@@ -55,7 +74,8 @@ import { triggerBrowserDownload } from "../../utils/triggerBrowserDownload";
  * `remove` gates on the supply's own `canDelete` (lucoenergia/conluz#412). It
  * hands back the refusal rather than `false`: a supply with a plant or a
  * sharing agreement's coefficients is refused with a code the screen words on
- * its own (#290).
+ * its own (#290). A deletion hands back how the purge of the supply's data
+ * went (lucoenergia/conluz#656): the supply is gone whatever it says.
  *
  * `transferOwnership` gates on the supply's own `canTransferOwnership`
  * (lucoenergia/conluz#585), which only a community admin of the supply's
@@ -70,7 +90,7 @@ import { triggerBrowserDownload } from "../../utils/triggerBrowserDownload";
  * (lucoenergia/conluz#643), which only a community admin of the supply's
  * community holds -- never its owner (#463).
  */
-export type SupplyDeleteResult = { ok: true } | { error: unknown };
+export type SupplyDeleteResult = { ok: true; purge: SupplyTimeSeriesPurgeResponse } | { error: unknown };
 
 /**
  * Editing a supply: success, or the refusal itself rather than `false`. A
@@ -78,6 +98,13 @@ export type SupplyDeleteResult = { ok: true } | { error: unknown };
  * needs the code.
  */
 export type SupplyEditResult = { ok: true } | { error: unknown };
+
+/**
+ * Changing a supply's status, or correcting the date of its last change: the
+ * supply as it now stands, or the refusal itself. A refused date is shown on
+ * its input, so the screen needs the code.
+ */
+export type SupplyStatusResult = { ok: true; supply: SupplyResponse } | { error: unknown };
 
 /**
  * Making another member the supply's owner (lucoenergia/conluz#585, #423): the
@@ -110,8 +137,11 @@ export type SupplyHourlyCurveImportResult = { ok: true; imported: ImportSupplyHo
 export interface SupplyRowActions {
   actions: {
     edit: MaybeAction<[UpdateSupplyBody], SupplyEditResult>;
-    enable: MaybeAction<[], boolean>;
-    disable: MaybeAction<[], boolean>;
+    /** The first day of the new status, YYYY-MM-DD (lucoenergia/conluz#647). */
+    enable: MaybeAction<[effectiveDate: string], SupplyStatusResult>;
+    disable: MaybeAction<[effectiveDate: string], SupplyStatusResult>;
+    /** The corrected first day of the current status, YYYY-MM-DD. */
+    correctStatusDate: MaybeAction<[effectiveDate: string], SupplyStatusResult>;
     createPlant: MaybeAction<[CreatePlantBody], PlantResponse | undefined>;
     remove: MaybeAction<[], SupplyDeleteResult>;
     transferOwnership: MaybeAction<[SupplyTransferRequest], SupplyTransferResult>;
@@ -124,6 +154,7 @@ export interface SupplyRowActions {
     edit: CapabilityOutcome;
     enable: CapabilityOutcome;
     disable: CapabilityOutcome;
+    correctStatusDate: CapabilityOutcome;
     createPlant: CapabilityOutcome;
     remove: CapabilityOutcome;
     transferOwnership: CapabilityOutcome;
@@ -144,6 +175,7 @@ export function useSupplyActions(): SupplyActions {
   const updateMutation = useUpdateSupply();
   const enableMutation = useEnableSupply();
   const disableMutation = useDisableSupply();
+  const correctStatusDateMutation = useCorrectSupplyStatusDate();
   const createPlantMutation = useCreatePlant();
   const deleteMutation = useDeleteSupply();
   const transferMutation = useTransferSupplyOwnership();
@@ -210,15 +242,50 @@ export function useSupplyActions(): SupplyActions {
     queryClient.invalidateQueries({ queryKey: getGetMembershipPaybackQueryKey(communityId, ownerId) });
   };
 
-  const run = async (call: () => Promise<unknown>, supplyId: string, ownerId: string | undefined) => {
+  // Everything a status change moves (#472): the supply and its lists, every
+  // figure of its owner's membership, the community's figures and the
+  // supply's own, since each counts the supply only while it is in its
+  // community. Prefixes over every period.
+  const invalidateStatusChange = (supplyId: string, ownerId: string | undefined) => {
+    const communityId = activeCommunityId ?? "";
+    // The owner's supplies come with the rest of their reads: invalidated
+    // twice, the listing would be fetched twice.
+    invalidateSupply(supplyId, undefined);
+    if (ownerId) invalidateOwnerReads(ownerId);
+    queryClient.invalidateQueries({ queryKey: getGetCommunityEnergyMetricsQueryKey(communityId) });
+    queryClient.invalidateQueries({ queryKey: getGetCommunityHourlyEnergySeriesQueryKey(communityId) });
+    queryClient.invalidateQueries({ queryKey: getGetCommunityDailyEnergySeriesQueryKey(communityId) });
+    queryClient.invalidateQueries({ queryKey: getGetCommunityMonthlyEnergySeriesQueryKey(communityId) });
+    queryClient.invalidateQueries({ queryKey: getGetSupplyEnergyMetricsQueryKey(supplyId) });
+    queryClient.invalidateQueries({ queryKey: getGetSupplyEnergyTodayQueryKey(supplyId) });
+    queryClient.invalidateQueries({ queryKey: getGetSupplyHourlyConsumptionQueryKey(supplyId) });
+    queryClient.invalidateQueries({ queryKey: getGetSupplyDailyConsumptionQueryKey(supplyId) });
+    queryClient.invalidateQueries({ queryKey: getGetSupplyMonthlyConsumptionQueryKey(supplyId) });
+    queryClient.invalidateQueries({ queryKey: getGetSupplyYearlyConsumptionQueryKey(supplyId) });
+  };
+
+  // One status change or correction, shared by the three actions.
+  const changeStatus = async (
+    call: () => Promise<SupplyResponse>,
+    supplyId: string,
+    ownerId: string | undefined,
+  ): Promise<SupplyStatusResult> => {
     try {
-      await call();
-      invalidateSupply(supplyId, ownerId);
-      return true;
-    } catch {
-      return false;
+      const changed = await call();
+      invalidateStatusChange(supplyId, ownerId);
+      return { ok: true, supply: changed };
+    } catch (error) {
+      // The supply already had another status than the screen showed: read
+      // it again, so the screen catches up.
+      if (isStaleSupplyStatusRefusal(error)) invalidateSupply(supplyId, ownerId);
+      return { error };
     }
   };
+
+  // A status action applies only in the state it changes: offered elsewhere,
+  // it could only be refused.
+  const whenApplies = (outcome: CapabilityOutcome, applies: boolean): CapabilityOutcome =>
+    outcome.state === "allowed" && !applies ? DENIED : outcome;
 
   return {
     forSupply: (supply) => {
@@ -227,6 +294,11 @@ export function useSupplyActions(): SupplyActions {
       const capabilities = supply?.capabilities;
 
       const edit = outcomeFromResource(capabilities, "canEdit");
+      const enable = whenApplies(edit, supply?.enabled === false);
+      // A plant's own supply is always refused (SUPPLY_HAS_PLANTS), read from
+      // the same reference that marks it (UI-SUP-012).
+      const disable = whenApplies(edit, supply?.enabled === true && !supply.plant);
+      const correctStatusDate = whenApplies(edit, !!supply?.statusEffectiveDate);
       const createPlant = outcomeFromResource(capabilities, "canCreatePlant");
       const remove = outcomeFromResource(capabilities, "canDelete");
       const transferOwnership = outcomeFromResource(capabilities, "canTransferOwnership");
@@ -249,14 +321,26 @@ export function useSupplyActions(): SupplyActions {
             updateMutation.isPending,
           ),
           enable: grant(
-            edit,
-            () => run(() => enableMutation.mutateAsync({ supplyId }), supplyId, ownerId),
+            enable,
+            (effectiveDate: string) =>
+              changeStatus(() => enableMutation.mutateAsync({ supplyId, data: { effectiveDate } }), supplyId, ownerId),
             enableMutation.isPending,
           ),
           disable: grant(
-            edit,
-            () => run(() => disableMutation.mutateAsync({ supplyId }), supplyId, ownerId),
+            disable,
+            (effectiveDate: string) =>
+              changeStatus(() => disableMutation.mutateAsync({ supplyId, data: { effectiveDate } }), supplyId, ownerId),
             disableMutation.isPending,
+          ),
+          correctStatusDate: grant(
+            correctStatusDate,
+            (effectiveDate: string) =>
+              changeStatus(
+                () => correctStatusDateMutation.mutateAsync({ supplyId, data: { effectiveDate } }),
+                supplyId,
+                ownerId,
+              ),
+            correctStatusDateMutation.isPending,
           ),
           createPlant: grant(
             createPlant,
@@ -279,9 +363,9 @@ export function useSupplyActions(): SupplyActions {
             remove,
             async (): Promise<SupplyDeleteResult> => {
               try {
-                await deleteMutation.mutateAsync({ supplyId });
+                const { purge } = await deleteMutation.mutateAsync({ supplyId });
                 forgetSupply(supplyId, ownerId);
-                return { ok: true };
+                return { ok: true, purge };
               } catch (error) {
                 // A 404 is a supply somebody else already deleted: the reads
                 // that show it are as stale as after a successful delete.
@@ -353,8 +437,9 @@ export function useSupplyActions(): SupplyActions {
         },
         outcomes: {
           edit,
-          enable: edit,
-          disable: edit,
+          enable,
+          disable,
+          correctStatusDate,
           createPlant,
           remove,
           transferOwnership,

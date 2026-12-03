@@ -314,6 +314,22 @@ describe("PlantFormDialog: creating", () => {
       expect(supplyInput()).toHaveValue("Casa Este (ES0003)");
     });
 
+    it("UI-ERR-009 UI-ERR-002 a 409 SUPPLY_DISABLED is said on the supply input, which takes focus, and the form stays as typed", async () => {
+      mockMutateAsync.mockRejectedValue(apiError(409, { code: "SUPPLY_DISABLED" }));
+      const user = userEvent.setup();
+      setup();
+      await fillValid(user);
+
+      await user.click(submit());
+
+      const message = "Este punto de suministro está dado de baja, así que no puede tener una planta.";
+      await waitFor(() => expect(supplyInput()).toHaveAccessibleDescription(message));
+      await waitFor(() => expect(supplyInput()).toHaveFocus());
+      expect(mockErrorDispatch).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(supplyInput()).toHaveValue("Casa Este (ES0003)");
+    });
+
     it("UI-ERR-005 shows the server's message for a refusal whose code the catalogue does not map", async () => {
       mockMutateAsync.mockRejectedValue(apiError(400, { code: null }));
       const user = userEvent.setup();

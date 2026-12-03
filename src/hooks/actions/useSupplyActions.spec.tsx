@@ -1,9 +1,15 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import {
   getGetAllSuppliesQueryKey,
+  getGetSupplyDailyConsumptionQueryKey,
   getGetSupplyDatadisConsumptionHourlyMonthsQueryKey,
   getGetSupplyEnergyMetricsQueryKey,
+  getGetSupplyEnergyTodayQueryKey,
+  getGetSupplyHourlyConsumptionQueryKey,
+  getGetSupplyMonthlyConsumptionQueryKey,
   getGetSupplyQueryKey,
+  getGetSupplyYearlyConsumptionQueryKey,
+  useCorrectSupplyStatusDate,
   useDeleteSupply,
   useDisableSupply,
   useEnableSupply,
@@ -13,7 +19,14 @@ import {
 } from "../../api/supplies/supplies";
 import { getGetAllPlantsQueryKey, useCreatePlant } from "../../api/plants/plants";
 import { getGetSuppliesByUserIdQueryKey } from "../../api/users/users";
-import { getGetAllCommunitiesQueryKey, getGetCommunityByIdQueryKey } from "../../api/communities/communities";
+import {
+  getGetAllCommunitiesQueryKey,
+  getGetCommunityByIdQueryKey,
+  getGetCommunityDailyEnergySeriesQueryKey,
+  getGetCommunityEnergyMetricsQueryKey,
+  getGetCommunityHourlyEnergySeriesQueryKey,
+  getGetCommunityMonthlyEnergySeriesQueryKey,
+} from "../../api/communities/communities";
 import {
   getGetMembershipDailyConsumptionQueryKey,
   getGetMembershipEnergyMetricsQueryKey,
@@ -53,6 +66,7 @@ vi.mock(import("../../api/supplies/supplies"), async (importOriginal) => ({
   useUpdateSupply: vi.fn(),
   useEnableSupply: vi.fn(),
   useDisableSupply: vi.fn(),
+  useCorrectSupplyStatusDate: vi.fn(),
   useDeleteSupply: vi.fn(),
   useTransferSupplyOwnership: vi.fn(),
   useImportSupplyHourlyCurve: vi.fn(),
@@ -88,6 +102,7 @@ beforeEach(() => {
   vi.mocked(useUpdateSupply).mockReturnValue(mutation.idle({ mutateAsync }));
   vi.mocked(useEnableSupply).mockReturnValue(mutation.idle({ mutateAsync }));
   vi.mocked(useDisableSupply).mockReturnValue(mutation.idle({ mutateAsync }));
+  vi.mocked(useCorrectSupplyStatusDate).mockReturnValue(mutation.idle({ mutateAsync }));
   vi.mocked(useDeleteSupply).mockReturnValue(mutation.idle({ mutateAsync }));
   vi.mocked(useCreatePlant).mockReturnValue(mutation.idle({ mutateAsync }));
   vi.mocked(useTransferSupplyOwnership).mockReturnValue(mutation.idle({ mutateAsync }));
@@ -117,17 +132,183 @@ describe("useSupplyActions", () => {
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 
-  // canEdit is one flag for three actions, by the backend's own doc. A screen
-  // cannot offer edit without disable, and this records that rather than
-  // inventing a distinction the API does not make.
-  it("hands back edit, enable and disable together, because canEdit answers for all three", () => {
+  // canEdit is one flag for edit and the status actions, by the backend's own
+  // doc. A screen cannot offer edit without a status change, and this records
+  // that rather than inventing a distinction the API does not make.
+  it("hands back edit and the status change that applies together, because canEdit answers for all", () => {
     const { result } = render(supplyWith({ canEdit: true }));
 
     expect(result.current.actions.edit).toBeDefined();
-    expect(result.current.actions.enable).toBeDefined();
     expect(result.current.actions.disable).toBeDefined();
     // A different flag, so it must not come along.
     expect(result.current.actions.createPlant).toBeUndefined();
+  });
+
+  describe("UI-SUP-036 status actions, each only where it applies", () => {
+    const enabledWith = (overrides: Parameters<typeof buildSupply>[0]) =>
+      buildSupply({ id: SUPPLY_ID, user: { id: OWNER_ID }, capabilities: buildSupplyCapabilities({ canEdit: true }), ...overrides });
+
+    it("UI-SUP-036 gives an enabled supply 'Dar de baja' and never 'Reactivar'", () => {
+      const { result } = render(enabledWith({ enabled: true }));
+
+      expect(result.current.actions.disable).toBeDefined();
+      expect(result.current.actions.enable).toBeUndefined();
+      expect(result.current.outcomes.enable).toEqual({ state: "denied" });
+    });
+
+    it("UI-SUP-036 gives a disabled supply 'Reactivar' and never 'Dar de baja'", () => {
+      const { result } = render(enabledWith({ enabled: false }));
+
+      expect(result.current.actions.enable).toBeDefined();
+      expect(result.current.actions.disable).toBeUndefined();
+    });
+
+    it("UI-SUP-036 never gives 'Dar de baja' for a plant's own supply, which the backend always refuses", () => {
+      const { result } = render(
+        enabledWith({ enabled: true, plant: { id: "TEST-PLANT-ID", name: "TEST-PLANT-NAME" } }),
+      );
+
+      expect(result.current.actions.disable).toBeUndefined();
+      expect(result.current.outcomes.disable).toEqual({ state: "denied" });
+      // The other actions canEdit answers for are unaffected.
+      expect(result.current.actions.edit).toBeDefined();
+    });
+
+    it("UI-SUP-036 gives the correction only to a supply with a recorded status change", () => {
+      expect(render(enabledWith({ statusEffectiveDate: null })).result.current.actions.correctStatusDate).toBeUndefined();
+      expect(
+        render(enabledWith({ statusEffectiveDate: "2026-07-15" })).result.current.actions.correctStatusDate,
+      ).toBeDefined();
+      expect(
+        render(enabledWith({ enabled: false, statusEffectiveDate: "2026-07-15" })).result.current.actions
+          .correctStatusDate,
+      ).toBeDefined();
+    });
+
+    it("UI-SUP-036 gives no status action without canEdit, whatever the supply's state", () => {
+      const { result } = render(
+        buildSupply({ id: SUPPLY_ID, enabled: false, statusEffectiveDate: "2026-07-15", capabilities: buildSupplyCapabilities({}) }),
+      );
+
+      expect(result.current.actions.enable).toBeUndefined();
+      expect(result.current.actions.correctStatusDate).toBeUndefined();
+      expect(result.current.outcomes.enable).toEqual({ state: "denied" });
+    });
+
+    it("UI-SUP-036 reports pending, not denied, while the supply has not arrived", () => {
+      const { result } = render(undefined);
+
+      expect(result.current.outcomes.disable).toEqual({ state: "pending" });
+      expect(result.current.outcomes.correctStatusDate).toEqual({ state: "pending" });
+    });
+
+    it("UI-SUP-038 sends the effective date the screen supplies, to the endpoint of each action", async () => {
+      const disableAsync = vi.fn().mockResolvedValue(buildSupply({ enabled: false }));
+      const enableAsync = vi.fn().mockResolvedValue(buildSupply({ enabled: true }));
+      const correctAsync = vi.fn().mockResolvedValue(buildSupply({ enabled: false }));
+      vi.mocked(useDisableSupply).mockReturnValue(mutation.idle({ mutateAsync: disableAsync }));
+      vi.mocked(useEnableSupply).mockReturnValue(mutation.idle({ mutateAsync: enableAsync }));
+      vi.mocked(useCorrectSupplyStatusDate).mockReturnValue(mutation.idle({ mutateAsync: correctAsync }));
+
+      await render(enabledWith({ enabled: true })).result.current.actions.disable?.run("2026-07-01");
+      await render(enabledWith({ enabled: false })).result.current.actions.enable?.run("2026-08-01");
+      await render(enabledWith({ enabled: false, statusEffectiveDate: "2026-07-01" })).result.current.actions.correctStatusDate?.run(
+        "2026-06-30",
+      );
+
+      expect(disableAsync).toHaveBeenCalledExactlyOnceWith({ supplyId: SUPPLY_ID, data: { effectiveDate: "2026-07-01" } });
+      expect(enableAsync).toHaveBeenCalledExactlyOnceWith({ supplyId: SUPPLY_ID, data: { effectiveDate: "2026-08-01" } });
+      expect(correctAsync).toHaveBeenCalledExactlyOnceWith({ supplyId: SUPPLY_ID, data: { effectiveDate: "2026-06-30" } });
+    });
+
+    it("UI-SUP-038 hands back the supply as it now stands", async () => {
+      const changed = buildSupply({ id: SUPPLY_ID, enabled: false, statusEffectiveDate: "2026-07-01" });
+      mutateAsync.mockResolvedValue(changed);
+
+      await expect(render(enabledWith({ enabled: true })).result.current.actions.disable?.run("2026-07-01")).resolves.toEqual({
+        ok: true,
+        supply: changed,
+      });
+    });
+
+    it.each([
+      ["disable", { enabled: true }],
+      ["enable", { enabled: false }],
+      ["correctStatusDate", { enabled: false, statusEffectiveDate: "2026-07-01" }],
+    ] as const)(
+      "UI-SUP-038 %s invalidates every read of the supply, its owner's figures, the community's figures and the supply's own",
+      async (action, state) => {
+        const { result, queryClient } = render(enabledWith(state));
+        const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+
+        await result.current.actions[action]?.run("2026-07-01");
+
+        const keys = invalidateQueries.mock.calls.map(([filters]) => filters?.queryKey);
+        expect(keys).toEqual(
+          expect.arrayContaining([
+            // The supply and the listings that show it (?personId= included).
+            getGetSupplyQueryKey(SUPPLY_ID),
+            getGetAllSuppliesQueryKey(COMMUNITY_ID),
+            getGetSuppliesByUserIdQueryKey(OWNER_ID),
+            // Every figure of the owner's membership.
+            getGetMembershipEnergyMetricsQueryKey(COMMUNITY_ID, OWNER_ID),
+            getGetMembershipMonthlyConsumptionQueryKey(COMMUNITY_ID, OWNER_ID),
+            getGetMembershipDailyConsumptionQueryKey(COMMUNITY_ID, OWNER_ID),
+            getGetMembershipHourlyConsumptionQueryKey(COMMUNITY_ID, OWNER_ID),
+            getGetMembershipHourlyProfileQueryKey(COMMUNITY_ID, OWNER_ID),
+            getGetMembershipPaybackQueryKey(COMMUNITY_ID, OWNER_ID),
+            // The community analysis page.
+            getGetCommunityEnergyMetricsQueryKey(COMMUNITY_ID),
+            getGetCommunityHourlyEnergySeriesQueryKey(COMMUNITY_ID),
+            getGetCommunityDailyEnergySeriesQueryKey(COMMUNITY_ID),
+            getGetCommunityMonthlyEnergySeriesQueryKey(COMMUNITY_ID),
+            // The supply's own figures.
+            getGetSupplyEnergyMetricsQueryKey(SUPPLY_ID),
+            getGetSupplyEnergyTodayQueryKey(SUPPLY_ID),
+            getGetSupplyHourlyConsumptionQueryKey(SUPPLY_ID),
+            getGetSupplyDailyConsumptionQueryKey(SUPPLY_ID),
+            getGetSupplyMonthlyConsumptionQueryKey(SUPPLY_ID),
+            getGetSupplyYearlyConsumptionQueryKey(SUPPLY_ID),
+          ]),
+        );
+      },
+    );
+
+    it("UI-SUP-038 invalidates no user's reads for a supply with no owner", async () => {
+      const { result, queryClient } = render(enabledWith({ user: null }));
+      const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+
+      await result.current.actions.disable?.run("2026-07-01");
+
+      const keys = invalidateQueries.mock.calls.map(([filters]) => String(filters?.queryKey?.[0]));
+      expect(keys.some((key) => key.includes("/users/") || key.includes("/memberships/"))).toBe(false);
+    });
+
+    it.each(["SUPPLY_ALREADY_DISABLED", "SUPPLY_ALREADY_ENABLED", "SUPPLY_STATUS_CHANGE_NOT_FOUND"] as const)(
+      "UI-SUP-039 refreshes the supply and its lists after %s, which says the screen was stale",
+      async (code) => {
+        const refusal = apiError(409, { code });
+        mutateAsync.mockRejectedValue(refusal);
+        const { result, queryClient } = render(enabledWith({ enabled: true }));
+        const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+
+        await expect(result.current.actions.disable?.run("2026-07-01")).resolves.toEqual({ error: refusal });
+
+        expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetSupplyQueryKey(SUPPLY_ID) });
+        expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetAllSuppliesQueryKey(COMMUNITY_ID) });
+        expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetSuppliesByUserIdQueryKey(OWNER_ID) });
+      },
+    );
+
+    it("UI-SUP-039 leaves the cache alone after any other refusal", async () => {
+      mutateAsync.mockRejectedValue(apiError(409, { code: "SUPPLY_STATUS_DATE_BEFORE_PREVIOUS" }));
+      const { result, queryClient } = render(enabledWith({ enabled: true }));
+      const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+
+      await result.current.actions.disable?.run("2026-07-01");
+
+      expect(invalidateQueries).not.toHaveBeenCalled();
+    });
   });
 
   it("gates createPlant on the supply's own canCreatePlant, not on canEdit", () => {
@@ -142,34 +323,6 @@ describe("useSupplyActions", () => {
 
     await expect(result.current.actions.edit?.run(UPDATE_SUPPLY_BODY)).resolves.toEqual({ ok: true });
     expect(mutateAsync).toHaveBeenCalledWith({ supplyId: SUPPLY_ID, data: UPDATE_SUPPLY_BODY });
-  });
-
-  it("invalidates the supply, the community's supply list and its owner's supplies", async () => {
-    const { result, queryClient } = render(supplyWith({ canEdit: true }));
-    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
-
-    await result.current.actions.disable?.run();
-
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetSupplyQueryKey(SUPPLY_ID) });
-    // No params, so the key is a prefix and every page and filter variant matches.
-    expect(invalidateQueries).toHaveBeenCalledWith({
-      queryKey: getGetAllSuppliesQueryKey(COMMUNITY_ID),
-    });
-    // The member's supplies reached from the members screen (?personId=).
-    expect(invalidateQueries).toHaveBeenCalledWith({
-      queryKey: getGetSuppliesByUserIdQueryKey(OWNER_ID),
-    });
-  });
-
-  it("invalidates no user's supplies for a supply with no owner", async () => {
-    const { result, queryClient } = render(
-      buildSupply({ id: SUPPLY_ID, user: null, capabilities: buildSupplyCapabilities({ canEdit: true }) }),
-    );
-    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
-
-    await result.current.actions.disable?.run();
-
-    expect(invalidateQueries).toHaveBeenCalledTimes(2);
   });
 
   it("refreshes the plant list too when a plant is created from the supply", async () => {
@@ -196,12 +349,12 @@ describe("useSupplyActions", () => {
 
   it("carries each mutation's own pending flag", () => {
     vi.mocked(useDisableSupply).mockReturnValue(
-      mutation.pending({ supplyId: SUPPLY_ID }, { mutateAsync }),
+      mutation.pending({ supplyId: SUPPLY_ID, data: { effectiveDate: "2026-07-01" } }, { mutateAsync }),
     );
     const { result } = render(supplyWith({ canEdit: true }));
 
     expect(result.current.actions.disable?.isPending).toBe(true);
-    expect(result.current.actions.enable?.isPending).toBe(false);
+    expect(result.current.actions.edit?.isPending).toBe(false);
   });
 
   describe("remove", () => {
@@ -221,14 +374,17 @@ describe("useSupplyActions", () => {
       expect(result.current.outcomes.remove).toEqual({ state: "denied" });
     });
 
-    it("sends the supply's id", async () => {
+    it("sends the supply's id, and hands back how the purge of its data went", async () => {
+      const purge = { outcome: "PARTIAL", failedSources: ["SHELLY"] } as const;
+      mutateAsync.mockResolvedValue({ purge });
       const { result } = render(supplyWith({ canDelete: true }));
 
-      await expect(result.current.actions.remove?.run()).resolves.toEqual({ ok: true });
+      await expect(result.current.actions.remove?.run()).resolves.toEqual({ ok: true, purge });
       expect(mutateAsync).toHaveBeenCalledWith({ supplyId: SUPPLY_ID });
     });
 
     it("UI-SUP-003 removes the supply and refreshes every read that names or counts it", async () => {
+      mutateAsync.mockResolvedValue({ purge: { outcome: "COMPLETE", failedSources: [] } });
       const { result, queryClient } = render(supplyWith({ canDelete: true }));
       const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
       const removeQueries = vi.spyOn(queryClient, "removeQueries");

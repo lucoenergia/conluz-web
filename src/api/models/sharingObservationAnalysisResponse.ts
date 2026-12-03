@@ -6,6 +6,8 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { SharingObservationAnalysisResponseNotComputableReason } from './sharingObservationAnalysisResponseNotComputableReason';
+import type { SharingObservationAnalysisResponsePlantDataGaps } from './sharingObservationAnalysisResponsePlantDataGaps';
+import type { SupplyDataGapResponse } from './supplyDataGapResponse';
 import type { SupplyReferenceResponse } from './supplyReferenceResponse';
 
 export interface SharingObservationAnalysisResponse {
@@ -15,12 +17,14 @@ export interface SharingObservationAnalysisResponse {
      */
   analysedFrom: string | null;
   /**
-     * Last local day analysed: the end of the latest month published for the plant supply. Null when not computable.
+     * Last local day analysed: the end of the latest month in which the plant supply's records and at least one analysed supply's published records cover every hour. Null when not computable.
      * @nullable
      */
   analysedTo: string | null;
   /** False when nothing could be observed, because the plant supply has no data */
   computable: boolean;
+  /** Analysed supplies whose published records miss at least one hour of the analysed range, the most missing hours first, then by CUPS. A supply without any published record misses every day. Reported only: it changes no status, date, anomaly, observed β, recommendation or 1 − Σβ. Empty when not computable. */
+  dataGaps: SupplyDataGapResponse[];
   /**
      * Why nothing could be observed. Null when computable.
      * @nullable
@@ -28,6 +32,8 @@ export interface SharingObservationAnalysisResponse {
   notComputableReason: SharingObservationAnalysisResponseNotComputableReason;
   /** Supplies holding coefficients in this plant and in another one: the energy they receive cannot be attributed to this plant alone, so they are not analysed. A supply holding coefficients only in another plant is not part of this plant's analysis and is not listed anywhere. */
   notComputableSupplies: SupplyReferenceResponse[];
+  /** The hours of the analysed range the plant supply's records miss, each day read from its source of the plant's production. Null when not computable. */
+  plantDataGaps: SharingObservationAnalysisResponsePlantDataGaps;
   /** Analysed supplies with at least one valid day */
   suppliesWithValidDays: SupplyReferenceResponse[];
   /** Analysed supplies without any valid day */

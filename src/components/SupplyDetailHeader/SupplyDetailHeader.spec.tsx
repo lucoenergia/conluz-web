@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
@@ -36,12 +36,60 @@ describe("SupplyDetailHeader", () => {
     }),
   });
 
+  it("UI-SUP-036 offers the status actions it is given, between the transfer and the deletion, and names the opener", async () => {
+    const onStatusRequest = vi.fn();
+    render(
+      <SupplyDetailHeader
+        supplyPoint={{ ...mockSupplyPoint, enabled: false, statusEffectiveDate: "2026-07-15" }}
+        onTransferRequest={vi.fn()}
+        statusActions={["enable", "correct"]}
+        onStatusRequest={onStatusRequest}
+        onDeleteRequest={vi.fn()}
+      />,
+    );
+    const menuButton = screen.getByRole("button", { name: "Más opciones del punto de suministro" });
+
+    await userEvent.click(menuButton);
+
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Cambiar titular",
+      "Reactivar",
+      "Corregir fecha de baja",
+      "Eliminar punto de suministro",
+    ]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Corregir fecha de baja" }));
+    expect(onStatusRequest).toHaveBeenCalledExactlyOnceWith("correct", menuButton);
+  });
+
+  it("UI-SUP-036 names the correction after the date it corrects", async () => {
+    render(
+      <SupplyDetailHeader
+        supplyPoint={{ ...mockSupplyPoint, enabled: true, statusEffectiveDate: "2026-07-15" }}
+        statusActions={["disable", "correct"]}
+        onStatusRequest={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Más opciones del punto de suministro" }));
+
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Dar de baja",
+      "Corregir fecha de reactivación",
+    ]);
+  });
+
   it("renders supply point information", () => {
     render(<SupplyDetailHeader supplyPoint={mockSupplyPoint} />);
 
     expect(screen.getByText("Test Supply Point")).toBeInTheDocument();
     expect(screen.getByText("Calle Test 123")).toBeInTheDocument();
-    expect(screen.getByText("Activo")).toBeInTheDocument();
+  });
+
+  it("UI-SUP-013 shows no status for an enabled supply", () => {
+    render(<SupplyDetailHeader supplyPoint={{ ...mockSupplyPoint, enabled: true, statusEffectiveDate: "2026-07-15" }} />);
+
+    expect(screen.queryByText(/de baja/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Activo")).not.toBeInTheDocument();
   });
 
   it("promotes the CUPS into the strip and offers to copy it", () => {
@@ -101,11 +149,18 @@ describe("SupplyDetailHeader", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Calle Test 123" })).toBeInTheDocument();
   });
 
-  it("shows Inactivo chip when supply point is disabled", () => {
-    const disabledSupply = { ...mockSupplyPoint, enabled: false };
-    render(<SupplyDetailHeader supplyPoint={disabledSupply} />);
+  it("UI-SUP-013 says since when a disabled supply is out of its community, in a neutral chip", () => {
+    render(<SupplyDetailHeader supplyPoint={{ ...mockSupplyPoint, enabled: false, statusEffectiveDate: "2026-07-15" }} />);
 
-    expect(screen.getByText("Inactivo")).toBeInTheDocument();
+    const chip = screen.getByText("De baja desde el 15/07/2026").closest(".MuiChip-root");
+    expect(chip).toHaveClass("MuiChip-colorDefault");
+    expect(screen.queryByText("Inactivo")).not.toBeInTheDocument();
+  });
+
+  it("UI-SUP-013 says \"Dado de baja\" for a disabled supply with no recorded date", () => {
+    render(<SupplyDetailHeader supplyPoint={{ ...mockSupplyPoint, enabled: false, statusEffectiveDate: null }} />);
+
+    expect(screen.getByText("Dado de baja").closest(".MuiChip-root")).toHaveClass("MuiChip-colorDefault");
   });
 
   it("renders default texts when supply point data is missing", () => {
@@ -146,9 +201,8 @@ describe("SupplyDetailHeader", () => {
   });
 
   it("does not render status chip when loading", () => {
-    render(<SupplyDetailHeader supplyPoint={mockSupplyPoint} isLoading={true} />);
+    render(<SupplyDetailHeader supplyPoint={{ ...mockSupplyPoint, enabled: false }} isLoading={true} />);
 
-    expect(screen.queryByText("Activo")).not.toBeInTheDocument();
-    expect(screen.queryByText("Inactivo")).not.toBeInTheDocument();
+    expect(screen.queryByText(/de baja/i)).not.toBeInTheDocument();
   });
 });

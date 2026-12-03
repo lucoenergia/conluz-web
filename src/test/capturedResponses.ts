@@ -93,7 +93,9 @@ export const CAPTURED_MEMBERSHIP_ENERGY_METRICS_LATEST_PUBLISHED_MONTH: Membersh
  * backend containing lucoenergia/conluz#411, which added `plant` (#247).
  * `canTransferOwnership` added by hand for lucoenergia/conluz#585 (#423), and
  * `canImportHourlyCurve` for lucoenergia/conluz#643 (#463), true as for any
- * caller holding `canEdit`; values otherwise unchanged.
+ * caller holding `canEdit`, and `statusEffectiveDate` for lucoenergia/conluz#647
+ * (#472), null as for a supply whose status never changed; values otherwise
+ * unchanged.
  */
 export const CAPTURED_SUPPLIES_BY_USER_ID: SupplyResponse[] = [
   {
@@ -126,6 +128,7 @@ export const CAPTURED_SUPPLIES_BY_USER_ID: SupplyResponse[] = [
     address: "Supply address fd883a4b-a42a-4fbe-ae8b-6b1776ca9476",
     addressRef: null,
     enabled: true,
+    statusEffectiveDate: null,
     contract: {
       validDateFrom: "2023-05-01",
     },
@@ -174,6 +177,7 @@ export const CAPTURED_SUPPLIES_BY_USER_ID: SupplyResponse[] = [
     address: "ccc",
     addressRef: "ccc",
     enabled: true,
+    statusEffectiveDate: null,
     contract: null,
     distributor: null,
     shelly: null,

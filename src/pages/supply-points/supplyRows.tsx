@@ -7,6 +7,7 @@ import type { RecordListItem } from "../../components/RecordList";
 import type { ListTableColumn, ListTableTitle } from "../../components/ListTable/ListTable";
 import { colors, fontFamilies, fontSizes } from "../../theme/tokens";
 import { supplyDisplayLabel, supplyLabelSource } from "../../utils/supplyDisplayLabel";
+import { supplyStatusLabel } from "../../utils/supplyStatus";
 
 /**
  * The supply list's two layouts, built from the same supply (#348). Only what
@@ -26,7 +27,7 @@ export interface SupplyRowOptions {
  * does not count, because the row's title already links to the detail.
  */
 export function offersSupplyRowActions({ actions }: SupplyRowActions): boolean {
-  return !!(actions.edit || actions.transferOwnership || actions.disable || actions.enable || actions.remove);
+  return !!(actions.edit || actions.transferOwnership || actions.disable || actions.enable || actions.correctStatusDate || actions.remove);
 }
 
 export const supplyHref = (supply: SupplyResponse) => `/supply-points/${supply.id}`;
@@ -48,10 +49,11 @@ const cupsText = (code: string) => (
 );
 
 /**
- * A supply that has left the community. Neutral: colour is kept for failures,
- * and leaving is not one (UI-SUP-013). A span, so it may sit inside a line of text.
+ * A supply that has left the community, and since when (UI-SUP-013). Neutral:
+ * colour is kept for failures, and leaving is not one. A span, so it may sit
+ * inside a line of text.
  */
-const retiredChip = () => <Chip component="span" size="small" label="Dado de baja" sx={{ fontWeight: 600 }} />;
+const retiredChip = (label: string) => <Chip component="span" size="small" label={label} sx={{ fontWeight: 600 }} />;
 
 /**
  * The supply a plant of the community produces onto, named after that plant
@@ -83,6 +85,7 @@ function identifierLines(supply: SupplyResponse): { cups?: ReactNode; address?: 
 /** The narrow layout's row. */
 export function toRecordListItem(supply: SupplyResponse, { showOwner }: SupplyRowOptions): RecordListItem {
   const { cups, address } = identifierLines(supply);
+  const status = supplyStatusLabel(supply);
   const lines: ReactNode[] = [];
   if (cups) lines.push(cups);
   if (showOwner) lines.push(`Titular: ${supplyOwnerText(supply)}`);
@@ -93,7 +96,7 @@ export function toRecordListItem(supply: SupplyResponse, { showOwner }: SupplyRo
     id: supply.id,
     title: supplyDisplayLabel(supply),
     href: supplyHref(supply),
-    status: supply.enabled ? undefined : retiredChip(),
+    status: status ? retiredChip(status) : undefined,
     inactive: !supply.enabled,
     lines,
   };
@@ -109,7 +112,8 @@ export const supplyTableTitle: ListTableTitle<SupplyResponse> = {
   secondary: (supply) => {
     const { address } = identifierLines(supply);
     const lines: ReactNode[] = [];
-    if (!supply.enabled) lines.push(retiredChip());
+    const status = supplyStatusLabel(supply);
+    if (status) lines.push(retiredChip(status));
     if (supply.plant) lines.push(plantMark(supply.plant.name));
     if (address) lines.push(address);
     return lines;

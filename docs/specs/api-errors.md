@@ -6,9 +6,9 @@
 | **Status** | Active |
 | **Routes** | Every screen that shows the message of an API error detail |
 | **Roles** | Any caller |
-| **Domain rules** | `lucoenergia/conluz`: PLT-002, API-003, API-004 |
+| **Domain rules** | `lucoenergia/conluz`: PLT-002, API-003, API-004, SUP-014, SUP-015, SUP-019, SUP-020, PLT-006, SHA-021, EPR-001 |
 | **Design reference** | n/a |
-| **Last reviewed against code** | #463 |
+| **Last reviewed against code** | #472 |
 
 ## Purpose
 
@@ -21,8 +21,8 @@ of UI-MBR-023 and UI-SUP-008, are covered by the exception in UI-ERR-001. UI-SUP
 UI-ERR-001 and UI-ERR-002 to the supply forms. A too-long value in an import row is worded by the
 import's own rules (UI-SUP-022, UI-MBR-046).
 
-This document covers only the rules #232, #324, #253, #378, #411 and #463 introduced, and #358's
-exception to UI-ERR-003.
+This document covers only the rules #232, #324, #253, #378, #411, #463 and #472 introduced, and
+#358's exception to UI-ERR-003.
 
 ## Rules
 
@@ -135,6 +135,41 @@ exception to UI-ERR-003.
   the right limit, but never misleading. The code is shared by every upload.
 - **Implements:** n/a
 - **Source:** #463, lucoenergia/conluz#643
+
+### UI-ERR-009 — The supply status codes, and their effects on plants and coefficients, have catalogue entries
+
+- **Status:** Active
+- **Rule:** Each of these codes MUST have a catalogue entry, its dates as dd/mm/aaaa. Exclusive
+  ends (`validTo`, `outTo`: the first day outside the period, EPR-001) are shown as the last day
+  included, the day before:
+  - `SUPPLY_STATUS_DATE_IN_FUTURE`: "La fecha no puede ser posterior a hoy."
+  - `SUPPLY_STATUS_DATE_BEFORE_PREVIOUS`: "La fecha no puede ser anterior a la del cambio de estado
+    anterior del punto."
+  - `SUPPLY_ALREADY_DISABLED`: "Este punto ya está dado de baja."
+  - `SUPPLY_ALREADY_ENABLED`: "Este punto ya está activo."
+  - `SUPPLY_STATUS_CHANGE_NOT_FOUND`: "Este punto no tiene ningún cambio de estado que corregir."
+  - `SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT`: "El punto tiene un coeficiente mayor que 0
+    en un acuerdo de reparto entre el {validFrom} y el {validTo − 1 día}. Sácalo del reparto con un
+    nuevo acuerdo, o elige una fecha posterior a ese periodo.", with "desde el {validFrom},
+    sin fecha de fin" when `validTo` is null, and no period without a readable `validFrom`.
+  - `SUPPLY_DISABLED`: "Este punto de suministro está dado de baja, así que no puede tener una
+    planta." The plant create and edit forms MUST show it on the supply input, which takes focus
+    (UI-ERR-002).
+  - `SUPPLY_OUT_OF_COMMUNITY`: "{CUPS}: el punto está fuera de la comunidad entre el {outFrom} y el
+    {outTo − 1 día}, así que no puede recibir un coeficiente mayor que 0.", a null `outFrom` read as
+    "desde siempre" and a null `outTo` as "sin fecha de fin" ("desde el {outFrom}, sin fecha de
+    fin", "desde siempre hasta el {outTo − 1 día}", "desde siempre, sin fecha de fin"); without `cups`, the
+    sentence alone. The coefficient date flow shows it on the row it names, and its preview and the
+    coefficient dialogs in their lists of refusals.
+  - `SUPPLY_HAS_PLANTS` keeps the deletion's text (UI-SUP-004); the status overlay words it its own
+    way (UI-SUP-039).
+- **Rationale:** The client translates by code; without an entry, UI-ERR-003 would show the
+  server's English message. A coefficient refused for its supply's out period may be one the request
+  did not name, so its text names the CUPS itself. "entre el A y el B" reads B as included: shown
+  raw, an exclusive end would send an admin to pick the day after `validTo`, which is already a
+  valid date, and lose a day of figures.
+- **Implements:** SUP-014, SUP-015, SUP-019, PLT-006, SHA-021, EPR-001
+- **Source:** #472, lucoenergia/conluz#647, lucoenergia/conluz#649
 
 ## States
 
