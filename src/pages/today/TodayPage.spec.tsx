@@ -112,6 +112,8 @@ const MEMBERS = buildSupply({
 const UNREADABLE: SupplyResponse = { ...MEMBERS, id: "unreadable", capabilities: buildSupplyCapabilities({}) };
 const MEMBERS_PLANT_SUPPLY: SupplyResponse = { ...MEMBERS, id: "members-plant-supply", plant: { id: "plant-1", name: "Planta" } };
 
+const DISABLED_FOOTER = "Un punto dado de baja solo tiene datos hasta el día anterior a su fecha de baja.";
+
 const admin = () => buildCurrentUser({ id: CALLER_ID, memberships: { [COMMUNITY_ID]: "COMMUNITY_ADMIN" } });
 const plainMember = () => buildCurrentUser({ id: CALLER_ID, memberships: { [COMMUNITY_ID]: "COMMUNITY_MEMBER" } });
 
@@ -266,12 +268,12 @@ describe("the supply selector", () => {
     expect(optionLabels(await openSheet())).toEqual([HOME_LABEL, GARAGE_LABEL]);
   });
 
-  it("UI-TDY-002 offers no Todos mis puntos in the bottom sheet, and keeps the footer about the caller's own", async () => {
+  it("UI-TDY-002 offers no Todos mis puntos in the bottom sheet, and no footer: every supply listed is in the community", async () => {
     renderPage();
 
     const sheet = await openSheet();
     expect(within(sheet).queryByRole("radio", { name: "Todos mis puntos" })).not.toBeInTheDocument();
-    expect(screen.getByText("Solo aparecen tus puntos activos en esta comunidad.")).toBeInTheDocument();
+    expect(screen.queryByText(DISABLED_FOOTER)).not.toBeInTheDocument();
   });
 
   it("UI-TDY-002 from sm up, the same selector as a dropdown, with the same options and no Todos mis puntos", async () => {
@@ -360,7 +362,7 @@ describe("?supplyId=", () => {
 
     expect(shown()).toBe(MEMBERS_LABEL);
     expect(screen.queryByText("No tienes puntos de suministro en esta comunidad")).not.toBeInTheDocument();
-    expect(screen.queryByText("Solo aparecen tus puntos activos en esta comunidad.")).not.toBeInTheDocument();
+    expect(screen.queryByText(DISABLED_FOOTER)).not.toBeInTheDocument();
     expect(askedFor()).toEqual(new Set([MEMBERS.id]));
     expectNoAdminBlock();
   });

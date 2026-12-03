@@ -29,3 +29,15 @@ export function supplyStatusLabel(supply: Pick<SupplyResponse, "enabled" | "stat
   const since = formatLocalDate(supply.statusEffectiveDate, NUMERIC_CALENDAR_DATE);
   return since === "-" ? "Dado de baja" : `De baja desde el ${since}`;
 }
+
+/**
+ * What "Mi consumo y ahorro" says under its selector about a supply that left
+ * its community (UI-HIS-029): since when it is out, and that it has no data
+ * from that day. Nothing for a supply in its community, nor for one whose exit
+ * is not dated, which that page does not list.
+ */
+export function supplyExitNote(supply: Pick<SupplyResponse, "enabled" | "statusEffectiveDate">): string | null {
+  if (supply.enabled || !supply.statusEffectiveDate) return null;
+  const since = formatLocalDate(supply.statusEffectiveDate, NUMERIC_CALENDAR_DATE);
+  return `Este punto está de baja desde el ${since}. Desde ese día no tiene datos.`;
+}

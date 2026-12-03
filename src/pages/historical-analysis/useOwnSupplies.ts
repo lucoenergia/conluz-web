@@ -2,6 +2,7 @@ import { useGetSuppliesByUserId } from "../../api/users/users";
 import type { SupplyResponse } from "../../api/models";
 import { useActiveCommunity } from "../../context/community.context";
 import { useLoggedUser } from "../../context/logged-user.context";
+import { byListingOrder } from "../../utils/supplyListability";
 import { isSupplyOutsideActiveCommunity } from "../supply-points/supplyCommunityScope";
 
 export interface OwnSupplies {
@@ -20,7 +21,8 @@ export interface OwnSupplies {
  * The listing spans every community the caller belongs to, so it is narrowed
  * to the active one, and then to the supplies the page lists
  * (`src/utils/supplyListability.ts`): each page decides which statuses it has
- * data for.
+ * data for. The enabled ones come first, then those that left, the most recent
+ * exit first.
  *
  * `supplies` stays `undefined` while the listing is pending or has failed, so
  * neither can be read as "owns none".
@@ -34,7 +36,9 @@ export function useOwnSupplies(isListable: (supply: SupplyResponse) => boolean):
   });
 
   const supplies = listing.isSuccess
-    ? listing.data.filter((supply) => isListable(supply) && !isSupplyOutsideActiveCommunity(supply, activeCommunityId))
+    ? listing.data
+        .filter((supply) => isListable(supply) && !isSupplyOutsideActiveCommunity(supply, activeCommunityId))
+        .sort(byListingOrder)
     : undefined;
 
   return { supplies, isLoading: listing.isLoading, error: listing.error };

@@ -22,6 +22,7 @@ import { useHistoricalPeriodState, type HistoricalPeriodState } from "../../comp
 import { useOwnSupplies } from "./useOwnSupplies";
 import { useSelectedSupply } from "./useSelectedSupply";
 import { isListableInAnalysis } from "../../utils/supplyListability";
+import { supplyExitNote } from "../../utils/supplyStatus";
 import { BreadCrumb } from "../../components/Breadcrumb";
 import { HISTORICAL_ANALYSIS_PATH } from "../../utils/routes";
 
@@ -43,6 +44,8 @@ export const HistoricalAnalysisPage: FC = () => {
   const ownsSupplies = supplies !== undefined && supplies.length > 0;
   // A caller who owns none here may still be viewing a supply they manage (#385).
   const noSupplyToShow = supplies?.length === 0 && viewed === null;
+  // A supply that left its community has no data from its exit on (UI-HIS-029).
+  const exitNote = selected && supplyExitNote(selected);
   const anchor = useHistoricalAnchor(useMemberAnchorQuery(selected, { allMine: ownsSupplies }), readMonthAnchor);
   const period = useHistoricalPeriodState(anchor, {
     presets: MEMBER_PRESETS,
@@ -95,6 +98,11 @@ export const HistoricalAnalysisPage: FC = () => {
               </Box>
             )}
           </Box>
+          {exitNote && (
+            <Box sx={sxStyles.pageContainer}>
+              <NeutralNotice>{exitNote}</NeutralNotice>
+            </Box>
+          )}
           {/* Mounted before the anchor resolves, so a clamp the page arrives with is announced. */}
           <ActionStatus message={period.clampNotice} />
           <AnchoredContent anchor={anchor} period={period} selected={selected} />

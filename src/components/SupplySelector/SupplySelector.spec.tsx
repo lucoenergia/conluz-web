@@ -11,6 +11,10 @@ import { SupplySelector } from "./SupplySelector";
 const HOME = buildSupply({ id: "home", name: "Casa", code: "ES0021000000000001AA" });
 const GARAGE = buildSupply({ id: "garage", name: "Garaje", code: "ES0021000000000002AA" });
 const ALL = "Todos mis puntos";
+const FOOTER = "Un punto dado de baja solo tiene datos hasta el día anterior a su fecha de baja.";
+/** A supply that left its community on 15 July 2026 (#474). */
+const LEFT = buildSupply({ id: "left", name: "Almacén", code: "ES0021000000000005AA", enabled: false, statusEffectiveDate: "2026-07-15" });
+const LEFT_STATUS = "De baja desde el 15/07/2026";
 
 function renderSelector(showAll?: boolean) {
   renderWithProviders(
@@ -41,7 +45,6 @@ describe("SupplySelector's all-supplies option (#432)", () => {
       renderSelector(false);
 
       expect(await optionLabels()).toEqual(["Casa · ES0021000000000001AA", "Garaje · ES0021000000000002AA"]);
-      expect(screen.getByText("Solo aparecen tus puntos activos en esta comunidad.")).toBeInTheDocument();
     });
   });
 
@@ -64,7 +67,6 @@ describe("SupplySelector's all-supplies option (#432)", () => {
       renderSelector(false);
 
       expect(await optionLabels()).toEqual(["Casa · ES0021000000000001AA", "Garaje · ES0021000000000002AA"]);
-      expect(screen.getByText("Solo aparecen tus puntos activos en esta comunidad.")).toBeInTheDocument();
     });
   });
 });
@@ -148,5 +150,95 @@ describe("SupplySelector's two-line supplies (#432)", () => {
     await userEvent.click(field);
     const option = within(screen.getByRole("listbox")).getByRole("option", { name: new RegExp(LONG_NAME) });
     expect(within(option).getByText(LONG_NAME)).not.toHaveClass("MuiTypography-noWrap");
+  });
+});
+
+describe("SupplySelector's supplies that left their community (#474)", () => {
+  const LONG_NAME = "Nave industrial del polígono de La Charluca, parcela catorce";
+  const LONG_LEFT = buildSupply({ id: "long-left", name: LONG_NAME, code: "ES0021000000000006AA", enabled: false, statusEffectiveDate: "2026-07-15" });
+
+  it.each([
+    ["from sm up, a dropdown", 1024],
+    ["below sm, a bottom sheet", 390],
+  ])("UI-HIS-001 tags a disabled supply with its status on its first line, %s", async (_case, width) => {
+    stubViewport(width);
+    renderWithProviders(<SupplySelector supplies={[HOME, LEFT]} selected={LEFT} onSelect={() => {}} />);
+    const field = width === 1024 ? screen.getByRole("combobox", { name: "Punto de suministro" }) : screen.getByRole("button", { name: /^Punto de suministro/ });
+
+    const name = within(field).getByText("Almacén");
+    const status = within(field).getByText(LEFT_STATUS);
+    // The status shares the name's line, not the CUPS's.
+    expect(name.parentElement).toContainElement(status);
+    expect(name.parentElement).not.toContainElement(within(field).getByText(LEFT.code));
+    expect(within(field).queryByText(/Dado de baja/)).not.toBeInTheDocument();
+
+    await userEvent.click(field);
+    const options = width === 1024
+      ? within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent)
+      : within(screen.getByRole("dialog", { name: "Punto de suministro" }))
+          .getAllByRole("radio")
+          .map((radio) => radio.closest("label")!.textContent);
+    expect(options).toEqual([ALL, `Casa · ${HOME.code}`, `Almacén${LEFT_STATUS} · ${LEFT.code}`]);
+  });
+
+  it.each([
+    ["from sm up, a dropdown", 1024],
+    ["below sm, a bottom sheet", 390],
+  ])("UI-HIS-001 AC7 never cuts a long name nor its status, %s", async (_case, width) => {
+    stubViewport(width);
+    renderWithProviders(<SupplySelector supplies={[HOME, LONG_LEFT]} selected={LONG_LEFT} onSelect={() => {}} />);
+    const field = width === 1024 ? screen.getByRole("combobox", { name: "Punto de suministro" }) : screen.getByRole("button", { name: /^Punto de suministro/ });
+
+    await userEvent.click(field);
+    const option =
+      width === 1024
+        ? within(screen.getByRole("listbox")).getByRole("option", { name: new RegExp(LONG_NAME) })
+        : within(screen.getByRole("dialog", { name: "Punto de suministro" })).getByRole("radio", { name: new RegExp(LONG_NAME) }).closest("label")!;
+    for (const scope of [field, option as HTMLElement]) {
+      const name = within(scope).getByText(LONG_NAME);
+      expect(cascadedValue(name, "white-space")).toBe("normal");
+      expect(cascadedValue(name, "text-overflow")).not.toBe("ellipsis");
+      const status = within(scope).getByText(LEFT_STATUS);
+      expect(cascadedValue(status, "white-space")).toBe("normal");
+      expect(cascadedValue(status, "text-overflow")).not.toBe("ellipsis");
+      expect(cascadedValue(status.parentElement!, "height")).toBe("auto");
+    }
+  });
+
+  describe.each([
+    ["from sm up, a dropdown", 1024],
+    ["below sm, a bottom sheet", 390],
+  ])("%s", (_case, width) => {
+    it("UI-HIS-001 AC2 says a disabled supply has data only until its exit when one is listed", () => {
+      stubViewport(width);
+      renderWithProviders(<SupplySelector supplies={[HOME, LEFT]} selected={null} onSelect={() => {}} />);
+
+      expect(screen.getByText(FOOTER)).toBeInTheDocument();
+    });
+
+    it("UI-HIS-001 AC2 shows no footer when every listed supply is enabled", () => {
+      stubViewport(width);
+      renderWithProviders(<SupplySelector supplies={[HOME, GARAGE]} selected={null} onSelect={() => {}} />);
+
+      expect(screen.queryByText(FOOTER)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Solo aparecen/)).not.toBeInTheDocument();
+    });
+
+    it("UI-HIS-001 shows the footer for a disabled viewed supply, even to a caller who owns none", () => {
+      stubViewport(width);
+      renderWithProviders(<SupplySelector supplies={[]} selected={LEFT} viewed={LEFT} onSelect={() => {}} />);
+
+      expect(screen.getByText(FOOTER)).toBeInTheDocument();
+    });
+  });
+
+  it("UI-HIS-001 describes the bottom sheet's button by the footer only when there is one", () => {
+    stubViewport(390);
+    const { unmount } = renderWithProviders(<SupplySelector supplies={[HOME, LEFT]} selected={null} onSelect={() => {}} />);
+    expect(screen.getByRole("button", { name: /^Punto de suministro/ })).toHaveAccessibleDescription(FOOTER);
+    unmount();
+
+    renderWithProviders(<SupplySelector supplies={[HOME, GARAGE]} selected={null} onSelect={() => {}} />);
+    expect(screen.getByRole("button", { name: /^Punto de suministro/ })).not.toHaveAttribute("aria-describedby");
   });
 });

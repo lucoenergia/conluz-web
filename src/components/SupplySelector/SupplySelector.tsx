@@ -3,6 +3,7 @@ import {
   Box,
   Button,
   Chip,
+  chipClasses,
   FormControlLabel,
   FormHelperText,
   ListSubheader,
@@ -21,13 +22,14 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { visuallyHidden } from "@mui/utils";
 import type { SupplyResponse } from "../../api/models";
 import { supplyDisplayLabel } from "../../utils/supplyDisplayLabel";
+import { supplyStatusLabel } from "../../utils/supplyStatus";
 import { sxStyles } from "../../theme/sx";
 import { colors, fontFamilies, radii } from "../../theme/tokens";
 
 const ALL = "all";
 const ALL_LABEL = "Todos mis puntos";
 const LABEL = "Punto de suministro";
-const FOOTER = "Solo aparecen tus puntos activos en esta comunidad.";
+const FOOTER = "Un punto dado de baja solo tiene datos hasta el día anterior a su fecha de baja.";
 const VIEWED_GROUP = "Punto que estás consultando";
 const OWN_GROUP = "Tus puntos";
 
@@ -44,6 +46,10 @@ interface SupplySelectorProps {
 /** The viewed supply alone: the caller owns none here (#385). */
 const isViewedOnly = ({ supplies, viewed }: SupplySelectorProps) => supplies.length === 0 && !!viewed;
 
+/** Some option is a supply that left its community, so the footer says what that means for its data (#474). */
+const listsDisabled = ({ supplies, viewed }: SupplySelectorProps) =>
+  [viewed, ...supplies].some((supply) => !!supply && supplyStatusLabel(supply) !== null);
+
 /**
  * Picks one of the caller's own supplies, or all of them (#247). A dropdown
  * from sm up; below it, a bottom sheet, as the contact channel editor is.
@@ -51,8 +57,12 @@ const isViewedOnly = ({ supplies, viewed }: SupplySelectorProps) => supplies.len
  * A supply a community admin opened from its detail page sits in a group of
  * its own above the caller's (#252); choosing anything else drops it, since it
  * is offered only while the address holds it. For a caller who owns no
- * supplies, that group is all there is: no "Todos mis puntos", which would be
- * empty, and no footer about the caller's own (#385).
+ * supplies, that group is all there is, with no "Todos mis puntos", which
+ * would be empty (#385).
+ *
+ * A supply that left its community is tagged with its status, and the footer
+ * says it has data only until its exit, whichever group it is in. With no such
+ * supply listed there is no footer (#474).
  */
 export const SupplySelector: FC<SupplySelectorProps> = (props) => {
   const theme = useTheme();
@@ -69,7 +79,7 @@ const SupplyDropdown: FC<SupplySelectorProps> = (props) => {
       label={LABEL}
       value={selected?.id ?? ALL}
       onChange={(event) => onSelect(event.target.value === ALL ? null : event.target.value)}
-      helperText={viewedOnly ? undefined : FOOTER}
+      helperText={listsDisabled(props) ? FOOTER : undefined}
       slotProps={{
         select: {
           renderValue: (value) => {
@@ -103,6 +113,7 @@ const SupplyDropdown: FC<SupplySelectorProps> = (props) => {
 const SupplySheet: FC<SupplySelectorProps> = (props) => {
   const { supplies, selected, viewed, onSelect, showAll = true } = props;
   const viewedOnly = isViewedOnly(props);
+  const hasFooter = listsDisabled(props);
   const [open, setOpen] = useState(false);
   const labelId = useId();
   const valueId = useId();
@@ -124,7 +135,7 @@ const SupplySheet: FC<SupplySelectorProps> = (props) => {
         color="inherit"
         fullWidth
         aria-labelledby={`${labelId} ${valueId}`}
-        aria-describedby={viewedOnly ? undefined : footerId}
+        aria-describedby={hasFooter ? footerId : undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
@@ -138,7 +149,7 @@ const SupplySheet: FC<SupplySelectorProps> = (props) => {
           {selected ? <SupplyLines supply={selected} viewed={selected === viewed} /> : ALL_LABEL}
         </Box>
       </Button>
-      {!viewedOnly && <FormHelperText id={footerId}>{FOOTER}</FormHelperText>}
+      {hasFooter && <FormHelperText id={footerId}>{FOOTER}</FormHelperText>}
       <SwipeableDrawer
         anchor="bottom"
         open={open}
@@ -188,6 +199,13 @@ const SupplySheet: FC<SupplySelectorProps> = (props) => {
   );
 };
 
+/** A chip whose label wraps rather than being cut with an ellipsis. */
+const WRAPPING_CHIP_SX = {
+  height: "auto",
+  maxWidth: "100%",
+  [`& .${chipClasses.label}`]: { whiteSpace: "normal", overflowWrap: "anywhere", textOverflow: "clip", overflow: "visible", py: 0.25 },
+} as const;
+
 const GroupHeading: FC<{ children: string }> = ({ children }) => (
   <Typography variant="overline" component="h3" sx={{ color: colors.text.secondary, mt: 1 }}>
     {children}
@@ -198,7 +216,9 @@ const GroupHeading: FC<{ children: string }> = ({ children }) => (
  * A supply in two lines (#432): its name, as UI-SUP-010 names a supply, then
  * its CUPS and, for a supply the caller does not own, its owner. Both wrap,
  * never cut. A hidden separator keeps the accessible name one readable line:
- * "{nombre} · {CUPS} · de {titular}".
+ * "{nombre} · {CUPS} · de {titular}". The first line also carries the plant
+ * tag and, for a supply that left its community, its status, as the supply
+ * list names it (UI-SUP-013, #474); neither is ever cut either.
  */
 const SupplyLines: FC<{ supply: SupplyResponse; viewed?: boolean }> = ({ supply, viewed = false }) => {
   const name = supplyDisplayLabel(supply);
@@ -206,6 +226,7 @@ const SupplyLines: FC<{ supply: SupplyResponse; viewed?: boolean }> = ({ supply,
   // A supply named by its CUPS alone does not repeat it on the second line.
   const showsCode = name !== supply.code;
   const hasSecondLine = showsCode || !!owner;
+  const status = supplyStatusLabel(supply);
   return (
     <Box component="span" sx={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
       <Box component="span" sx={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: 1, minWidth: 0 }}>
@@ -217,6 +238,7 @@ const SupplyLines: FC<{ supply: SupplyResponse; viewed?: boolean }> = ({ supply,
           {name}
         </Typography>
         {supply.plant !== null && <Chip size="small" label="Punto de planta" />}
+        {status && <Chip size="small" label={status} sx={WRAPPING_CHIP_SX} />}
       </Box>
       {hasSecondLine && (
         <Typography component="span" variant="body2" sx={{ color: colors.text.secondary, overflowWrap: "anywhere", whiteSpace: "normal" }}>

@@ -69,6 +69,8 @@ const OWNER_ID = CAPTURED_PLANT_SUPPLY.user!.id;
 
 const HOME: SupplyResponse = { ...CAPTURED_PLANT_SUPPLY, id: "own-home", name: "Casa", code: "ES0021000000000001AA", plant: null };
 const DISABLED: SupplyResponse = { ...CAPTURED_PLANT_SUPPLY, id: "own-disabled", name: "Garaje", code: "ES0021000000000002AA", plant: null, enabled: false };
+/** Disabled since 15 July 2026: it keeps its figures until its exit (#474). */
+const LEFT: SupplyResponse = { ...CAPTURED_PLANT_SUPPLY, id: "own-left", name: "Almacén", code: "ES0021000000000005AA", plant: null, enabled: false, statusEffectiveDate: "2026-07-15" };
 const NAMELESS: SupplyResponse = { ...CAPTURED_PLANT_SUPPLY, id: "own-nameless", name: null, address: "Calle Mayor 1", code: "ES0021000000000003AA", plant: null };
 /** A supply somebody else owns, in the active community: never in the caller's own listing. */
 const SOMEONE_ELSES: SupplyResponse = { ...CAPTURED_PLANT_SUPPLY, id: "someone-elses", name: "Vecino", code: "ES0021000000000004AA", plant: null, user: { id: "another-user" } };
@@ -78,7 +80,7 @@ const PLANT_OPTION = `${CAPTURED_PLANT_SUPPLY.name}Punto de planta · ${CAPTURED
 const SELECTOR = /^Punto de suministro/;
 const ALL = "Todos mis puntos";
 const EMPTY = "No tienes puntos de suministro en esta comunidad";
-const FOOTER = "Solo aparecen tus puntos activos en esta comunidad.";
+const FOOTER = "Un punto dado de baja solo tiene datos hasta el día anterior a su fecha de baja.";
 
 const member = () =>
   buildCurrentUser({ id: OWNER_ID, memberships: { [COMMUNITY_A]: "COMMUNITY_MEMBER", [COMMUNITY_B]: "COMMUNITY_MEMBER" } });
@@ -159,7 +161,7 @@ describe("HistoricalAnalysisPage", () => {
     expect(trail.compareDocumentPosition(screen.getByRole("heading", { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  describe("UI-HIS-001 lists only the caller's own enabled supplies in the active community", () => {
+  describe("UI-HIS-001 lists the caller's own enabled supplies and those that left with a date, in the active community", () => {
     it("UI-HIS-001 AC1 offers a community admin their one own supply, never the community's other ten", async () => {
       mockLoggedUser = communityAdmin();
       const communitySupplies = Array.from({ length: 10 }, (_, index) => ({ ...SOMEONE_ELSES, id: `community-supply-${index}` }));
@@ -181,12 +183,47 @@ describe("HistoricalAnalysisPage", () => {
       expect(await openOptions()).toEqual([ALL, PLANT_OPTION]);
     });
 
-    it("UI-HIS-001 leaves a disabled supply out, and says only active supplies are listed", async () => {
-      serveSupplies([HOME, DISABLED]);
+    it("UI-HIS-001 AC1 lists the enabled supplies, then the one that left tagged with its exit, and not the undated one", async () => {
+      // A (enabled), B (left on 15 July 2026), C (disabled, no date) and P (a plant's own), listed out of order.
+      serveSupplies([LEFT, DISABLED, HOME, CAPTURED_PLANT_SUPPLY]);
+      renderPage();
+
+      expect(await openOptions()).toEqual([
+        ALL,
+        `Casa · ${HOME.code}`,
+        PLANT_OPTION,
+        `AlmacénDe baja desde el 15/07/2026 · ${LEFT.code}`,
+      ]);
+    });
+
+    it("UI-HIS-001 AC1 lists the enabled supplies first in the listing's order, then those that left, the most recent exit first", async () => {
+      const leftEarlier: SupplyResponse = { ...LEFT, id: "own-left-earlier", name: "Trastero", code: "ES0021000000000006AA", statusEffectiveDate: "2026-03-01" };
+      serveSupplies([leftEarlier, HOME, LEFT, CAPTURED_PLANT_SUPPLY]);
+      renderPage();
+
+      expect(await openOptions()).toEqual([
+        ALL,
+        `Casa · ${HOME.code}`,
+        PLANT_OPTION,
+        `AlmacénDe baja desde el 15/07/2026 · ${LEFT.code}`,
+        `TrasteroDe baja desde el 01/03/2026 · ${leftEarlier.code}`,
+      ]);
+    });
+
+    it("UI-HIS-001 AC2 says a disabled supply has data only until its exit when one is listed", () => {
+      serveSupplies([HOME, LEFT]);
       renderPage();
 
       expect(screen.getByText(FOOTER)).toBeInTheDocument();
+    });
+
+    it("UI-HIS-001 AC2 shows no footer to a caller whose listed supplies are all enabled", async () => {
+      serveSupplies([HOME, DISABLED]);
+      renderPage();
+
       expect(await openOptions()).toEqual([ALL, `Casa · ${HOME.code}`]);
+      expect(screen.queryByText(FOOTER)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Solo aparecen/)).not.toBeInTheDocument();
     });
 
     it("UI-HIS-001 labels a supply without a name by its address", async () => {
@@ -238,7 +275,7 @@ describe("HistoricalAnalysisPage", () => {
     it.each([
       ["somebody else's supply", SOMEONE_ELSES.id],
       ["a supply in another community", CAPTURED_OTHER_COMMUNITY_SUPPLY.id],
-      ["a disabled supply", DISABLED.id],
+      ["a disabled supply with no dated exit", DISABLED.id],
       ["an id that does not exist", "no-such-supply"],
     ])("UI-HIS-002 AC3 falls back to Todos mis puntos for %s, without an error, and removes the id", async (_case, supplyId) => {
       serveSupplies([HOME, DISABLED, CAPTURED_OTHER_COMMUNITY_SUPPLY]);
@@ -339,13 +376,18 @@ describe("HistoricalAnalysisPage", () => {
     });
 
     it("UI-HIS-001 is a dropdown with the same options and footer", async () => {
-      serveSupplies([CAPTURED_PLANT_SUPPLY, HOME, DISABLED]);
+      serveSupplies([LEFT, CAPTURED_PLANT_SUPPLY, HOME, DISABLED]);
       renderPage();
 
       expect(screen.getByText(FOOTER)).toBeInTheDocument();
       await userEvent.click(screen.getByRole("combobox", { name: "Punto de suministro" }));
       const options = within(screen.getByRole("listbox")).getAllByRole("option");
-      expect(options.map((option) => option.textContent)).toEqual([ALL, PLANT_OPTION, `Casa · ${HOME.code}`]);
+      expect(options.map((option) => option.textContent)).toEqual([
+        ALL,
+        PLANT_OPTION,
+        `Casa · ${HOME.code}`,
+        `AlmacénDe baja desde el 15/07/2026 · ${LEFT.code}`,
+      ]);
     });
   });
 });

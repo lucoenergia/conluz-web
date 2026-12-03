@@ -3,6 +3,7 @@ import { Box } from "@mui/material";
 import type { SupplyResponse } from "../../api/models";
 import {
   ANDRES_HOME_SUPPLY,
+  DISABLED_PLAZA_MAYOR_SUPPLY,
   NEIGHBOURHOOD_BAKERY_SUPPLY,
   SPORTS_CENTRE_ROOF_SUPPLY,
   TORRENT_HOME_SUPPLY,
@@ -64,4 +65,17 @@ export const ViewedByAnAdmin: Story = {
 export const WithoutAll: Story = {
   tags: ["design-sync"],
   args: { supplies: [TORRENT_HOME_SUPPLY, NEIGHBOURHOOD_BAKERY_SUPPLY], selected: NEIGHBOURHOOD_BAKERY_SUPPLY, showAll: false },
+};
+
+/**
+ * "Mi consumo y ahorro" lists a supply that left the community with a dated
+ * exit, after the enabled ones, tagged with its status; the footer says it has
+ * data only until then (#474).
+ */
+export const DisabledSupplyListed: Story = {
+  tags: ["design-sync"],
+  args: {
+    supplies: [TORRENT_HOME_SUPPLY, NEIGHBOURHOOD_BAKERY_SUPPLY, DISABLED_PLAZA_MAYOR_SUPPLY],
+    selected: DISABLED_PLAZA_MAYOR_SUPPLY,
+  },
 };
