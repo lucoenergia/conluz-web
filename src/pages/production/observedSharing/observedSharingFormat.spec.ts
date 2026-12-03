@@ -12,11 +12,7 @@ import {
   formatWindow,
   formatObservedDate,
   formatRegisteredPeriod,
-  unattributedRemainder,
 } from "./observedSharingFormat";
-
-/** The agreement's applied window, which a share's figures are computed over. */
-const APPLIED_WINDOW = { from: "2025-03-01", to: "2026-04-26" };
 
 // Intl writes a no-break space between the figure and the percent sign.
 const percent = (text: string) => text.replace(" %", "\u00a0%");
@@ -82,27 +78,6 @@ describe("observed sharing formatting", () => {
     );
     expect(application({ distributorFileSentOn: "2026-10-15" })).toBe("Pendiente de aplicar · enviado el 15/10/2026");
     expect(application({})).toBe("Sin observar");
-  });
-});
-
-describe("the unattributed production's rest", () => {
-  const rest = (unallocated: number, registeredShareWithoutData: number) =>
-    unattributedRemainder({ days: 422, unallocated, registeredShareWithoutData, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW });
-
-  test("UI-AGR-041: 3,03 % with 4,37 % of supplies without data leaves −1,3 points: the supplies with data received more", () => {
-    expect(rest(0.0303, 0.0437)).toEqual({ text: "-1,3 pp", kind: "receivedMore" });
-  });
-
-  test("UI-AGR-041: a positive rest beyond 0,1 points is production that reached no registered supply, with its sign", () => {
-    expect(rest(0.0574, 0)).toEqual({ text: "+5,7 pp", kind: "notDelivered" });
-  });
-
-  test("UI-AGR-041: ±0,1 points is rounding, its edges included, and one millionth beyond is not", () => {
-    expect(rest(0.031, 0.03)).toEqual({ text: "+0,1 pp", kind: "rounding" });
-    expect(rest(0.029, 0.03)).toEqual({ text: "-0,1 pp", kind: "rounding" });
-    expect(rest(0.03, 0.03)).toEqual({ text: "0,0 pp", kind: "rounding" });
-    expect(rest(0.031001, 0.03).kind).toBe("notDelivered");
-    expect(rest(0.028999, 0.03).kind).toBe("receivedMore");
   });
 });
 

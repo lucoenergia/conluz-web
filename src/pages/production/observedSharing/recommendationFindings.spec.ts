@@ -128,25 +128,25 @@ describe("recommendationFindings", () => {
         }),
       );
 
-      expect(findings.map((finding) => finding.kind)).toEqual(["IMPOSSIBLE_SHARE", Recommendation.REVIEW_ANOMALIES]);
+      expect(findings.map((finding) => finding.kind)).toEqual(["UNATTRIBUTED_PRODUCTION", Recommendation.REVIEW_ANOMALIES]);
       expect(findings[0]).toEqual({
-        kind: "IMPOSSIBLE_SHARE",
+        kind: "UNATTRIBUTED_PRODUCTION",
         tone: "warning",
         title: "Reparto mayor que la producción",
         // The percentage's space is the non-breaking one the formatter writes.
         detail: "Los puntos reciben un 47,5\u00a0% más de lo que produce la planta.",
-        link: { label: "Ver anomalías", to: "/plants/plant-a/sharing-agreements/observed/agreement-a#anomalias" },
+        link: { label: "Ver desglose", to: "/plants/plant-a/sharing-agreements/observed/agreement-a#produccion-no-atribuida" },
       });
     });
 
-    test("UI-AGR-039: with no anomaly in the agreement, the finding has no link", () => {
+    test("UI-AGR-039: with no anomaly in the agreement, the finding still links to the breakdown", () => {
       const [finding] = recommendationFindings("plant-a", withUnattributed(-0.4748, { recommendations: [Recommendation.NONE] }));
 
-      expect(finding.kind).toBe("IMPOSSIBLE_SHARE");
-      expect(finding.link).toBeUndefined();
+      expect(finding.kind).toBe("UNATTRIBUTED_PRODUCTION");
+      expect(finding.link?.label).toBe("Ver desglose");
     });
 
-    test.each([-0.0005, -0.001, 0, 0.0574])("UI-AGR-039: %s is no finding", (unallocated) => {
+    test.each([-0.0005, -0.001, 0, 0.0099])("UI-AGR-039: %s is no finding", (unallocated) => {
       expect(recommendationFindings("plant-a", withUnattributed(unallocated, { recommendations: [Recommendation.NONE] }))).toEqual([]);
     });
 

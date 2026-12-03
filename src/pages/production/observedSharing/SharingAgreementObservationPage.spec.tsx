@@ -116,7 +116,15 @@ function observationFixture(overrides: Partial<SharingAgreementObservationRespon
         }),
       ],
       anomalyCounts: buildSharingAnomalyCounts({ reverted: 1 }),
-      unallocatedShare: { days: 200, unallocated: 0.067, registeredShareWithoutData: 0.03, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW },
+      // 6,7 %: 3,0 points without data (Casa Oeste) and 3,7 points not registered.
+      unallocatedShare: {
+        days: 200,
+        unallocated: 0.067,
+        registeredShareWithoutData: 0.03,
+        unregisteredShare: 0.037,
+        supplies: [{ supply: OESTE, registeredBeta: 0.03, shareWithoutData: 0.03, deviation: 0, daysWithoutData: 200 }],
+        ...APPLIED_WINDOW,
+      },
       recommendations: [Recommendation.SET_DATES, Recommendation.REVIEW_ANOMALIES],
     }),
     coefficients: [
@@ -423,10 +431,15 @@ describe("SharingAgreementObservationPage", () => {
     const section = screen.getByRole("region", { name: "Qué revisar" });
 
     expect(within(section).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^Producción no atribuida/),
       "Fechas distintas de las registradas1 aplicado en otra fecha · 1 no distinguible · 1 salida en otra fechaFijar fechas",
       "1 anomalía1 vuelve a un coeficiente anteriorVer anomalías",
     ]);
-    expect(within(section).getAllByRole("link").map((link) => link.textContent)).toEqual(["Fijar fechas", "Ver anomalías"]);
+    expect(within(section).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Ver desglose",
+      "Fijar fechas",
+      "Ver anomalías",
+    ]);
     expect(within(section).getByRole("link", { name: "Ver anomalías" })).toHaveAttribute(
       "href",
       `/plants/${PLANT_ID}/sharing-agreements/observed/${AGREEMENT_ID}#anomalias`,
@@ -643,15 +656,15 @@ describe("SharingAgreementObservationPage", () => {
     const WARNING =
       "Imposible: los puntos reciben más energía de la que produce la planta. Algún dato de Datadis es erróneo; revisa las anomalías con β observada muy alta.";
 
-    async function renderWithUnattributed(unallocated: number) {
+    function renderWithUnattributed(unallocated: number) {
       const fixture = observationFixture();
+      const share = fixture.summary.unallocatedShare!;
       renderPage({
         observation: query.success<typeof getSharingAgreementObservation>({
           ...fixture,
-          summary: { ...fixture.summary, unallocatedShare: { days: 200, unallocated, registeredShareWithoutData: 0.03, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW } },
+          summary: { ...fixture.summary, unallocatedShare: { ...share, unallocated, unregisteredShare: unallocated - 0.03 } },
         }),
       });
-      await userEvent.setup().click(screen.getByRole("button", { name: /^Ver \d+ datos? más$/ }));
     }
 
     const findingTitles = () =>
@@ -659,68 +672,52 @@ describe("SharingAgreementObservationPage", () => {
         .getAllByRole("listitem")
         .map((item) => item.firstElementChild?.nextElementSibling?.firstElementChild?.textContent);
 
-    test("UI-AGR-039: −47,48 % keeps its value, in the warning tone, with the warning under it and the finding first", async () => {
-      await renderWithUnattributed(-0.4748);
+    const section = () => screen.getByRole("region", { name: "Producción no atribuida" });
 
-      expect(declaredStyle(screen.getByText("-47,5 %")).color).toBe(colors.warning.main);
-      expect(screen.getByText(WARNING)).toBeInTheDocument();
+    test("UI-AGR-039: −47,48 % keeps its value in the section, in the warning tone, with the warning, and the finding first", () => {
+      renderWithUnattributed(-0.4748);
+
+      expect(declaredStyle(within(section()).getByText("−47,5 %")).color).toBe(colors.warning.main);
+      expect(within(section()).getByText(WARNING)).toBeInTheDocument();
       expect(findingTitles()[0]).toBe("Reparto mayor que la producción");
       expect(screen.getByText("Los puntos reciben un 47,5 % más de lo que produce la planta.")).toBeInTheDocument();
     });
 
-    test("UI-AGR-039: −0,05 % is rounding: shown as it is, with no warning and no finding", async () => {
-      await renderWithUnattributed(-0.0005);
+    test("UI-AGR-039: −0,05 % is rounding: shown as it is, with no warning and no impossible finding", () => {
+      renderWithUnattributed(-0.0005);
 
-      expect(declaredStyle(screen.getByText("-0,1 %")).color).toBeUndefined();
+      expect(declaredStyle(within(section()).getByText("−0,1 %")).color).not.toBe(colors.warning.main);
       expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
       expect(findingTitles()).not.toContain("Reparto mayor que la producción");
     });
 
-    test("UI-AGR-039: 5,74 % shows with no warning and no finding", async () => {
-      await renderWithUnattributed(0.0574);
+    test("UI-AGR-039: 5,74 % shows with no warning and no impossible finding", () => {
+      renderWithUnattributed(0.0574);
 
-      expect(declaredStyle(screen.getByText("5,7 %")).color).toBeUndefined();
+      expect(declaredStyle(within(section()).getByText("5,7 %")).color).not.toBe(colors.warning.main);
       expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
       expect(findingTitles()).not.toContain("Reparto mayor que la producción");
     });
   });
 
-  describe("the unattributed production in the header", () => {
-    async function renderWithShare(unallocatedShare: { days: number; unallocated: number; registeredShareWithoutData: number }) {
-      const fixture = observationFixture();
-      renderPage({
-        observation: query.success<typeof getSharingAgreementObservation>({
-          ...fixture,
-          summary: { ...fixture.summary, unallocatedShare: { unregisteredShare: 0, supplies: [], ...unallocatedShare, ...APPLIED_WINDOW } },
-        }),
-      });
-      await userEvent.setup().click(screen.getByRole("button", { name: /^Ver \d+ datos? más$/ }));
-    }
+  describe("the unattributed production out of the header", () => {
+    test("UI-AGR-039: the header shows neither its value nor its explanation", () => {
+      renderPage();
+      const header = screen.getByTestId("detail-header");
 
-    test("UI-AGR-040: it is 'Producción no atribuida', with what it is and over how many measurable days", async () => {
-      await renderWithShare({ days: 422, unallocated: 0.0303, registeredShareWithoutData: 0.0437 });
+      expect(within(header).queryByText("Producción no atribuida")).not.toBeInTheDocument();
+      expect(within(header).queryByText(/^Parte de la producción/)).not.toBeInTheDocument();
+    });
 
-      expect(screen.getByText("Producción no atribuida")).toBeInTheDocument();
+    test("UI-AGR-040: its section says what it is and over how many measurable days", () => {
+      renderPage();
+
       expect(
-        screen.getByText(
-          "Parte de la producción de la planta que, según Datadis, no llegó a ningún punto con datos durante la aplicación de este acuerdo (422 días medibles del 01/03/2025 al 26/04/2026).",
+        within(screen.getByRole("region", { name: "Producción no atribuida" })).getByText(
+          "Parte de la producción de la planta que, según Datadis, no llegó a ningún punto con datos durante la aplicación de este acuerdo (200 días medibles del 01/03/2025 al 26/04/2026).",
         ),
       ).toBeInTheDocument();
       expect(document.body.textContent).not.toMatch(/Σβ|sin explicar/i);
-    });
-
-    test("UI-AGR-041: 3,03 % with 4,37 % of supplies without data reads '4,4 %' and 'Resto: −1,3 pp' with its sentence", async () => {
-      await renderWithShare({ days: 422, unallocated: 0.0303, registeredShareWithoutData: 0.0437 });
-
-      expect(screen.getByText("4,4 % corresponde a puntos que no tenían datos esos días")).toBeInTheDocument();
-      expect(screen.getByText("Resto: -1,3 pp. Los puntos con datos recibieron más de lo registrado.")).toBeInTheDocument();
-    });
-
-    test("UI-AGR-041: with no registered share of supplies without data, there is no such line", async () => {
-      await renderWithShare({ days: 422, unallocated: 0.0574, registeredShareWithoutData: 0 });
-
-      expect(screen.queryByText(/corresponde a puntos que no tenían datos/)).not.toBeInTheDocument();
-      expect(screen.getByText("Resto: +5,7 pp. Producción que no llegó a ningún punto registrado.")).toBeInTheDocument();
     });
   });
 
@@ -979,8 +976,6 @@ describe("SharingAgreementObservationPage", () => {
         }),
       });
 
-      await userEvent.setup().click(screen.getByRole("button", { name: /^Ver \d+ datos? más$/ }));
-
       expect(screen.getByText(/\(422 días medibles del 04\/03\/2025 al 31\/10\/2026\)\.$/)).toBeInTheDocument();
     });
   });
@@ -1000,10 +995,8 @@ describe("SharingAgreementObservationPage", () => {
       }
     });
 
-    test("UI-AGR-040: the explanatory line says the dates of the agreement's application period", async () => {
+    test("UI-AGR-040: the explanatory line says the dates of the agreement's application period", () => {
       renderPage();
-
-      await userEvent.setup().click(screen.getByRole("button", { name: /^Ver \d+ datos? más$/ }));
 
       expect(screen.getByText(/días medibles del 01\/03\/2025 al 26\/04\/2026\)\.$/)).toBeInTheDocument();
     });
@@ -1187,6 +1180,7 @@ describe("SharingAgreementObservationPage", () => {
       const findings = screen.getByRole("region", { name: "Qué revisar" });
 
       expect(within(findings).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+        expect.stringMatching(/^Producción no atribuida/),
         "5 anomalías1 coeficiente no registrado · 4 coeficientes no aplicadosVer anomalías",
       ]);
     });

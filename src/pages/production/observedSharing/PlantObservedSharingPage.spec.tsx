@@ -85,7 +85,7 @@ const INITIAL = buildObservationSummary({
   distributorFileSentOn: "2023-03-15",
   mostFrequentObservedDate: { from: null, to: "2023-04-01" },
   coefficientStatusCounts: buildObservationStatusCounts({ appliedSameDate: 3 }),
-  unallocatedShare: { days: 400, unallocated: 0.012, registeredShareWithoutData: 0, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW },
+  unallocatedShare: { days: 400, unallocated: 0.004, registeredShareWithoutData: 0, unregisteredShare: 0.004, supplies: [], ...APPLIED_WINDOW },
   recommendations: [Recommendation.NONE],
 });
 
@@ -120,7 +120,15 @@ const REVISED = buildObservationSummary({
     }),
   ],
   anomalyCounts: buildSharingAnomalyCounts({ unknownCoefficient: 1, reverted: 1 }),
-  unallocatedShare: { days: 200, unallocated: 0.067, registeredShareWithoutData: 0.03, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW },
+  // 6,7 %: 3,0 points without data (Casa Oeste) and 3,7 points not registered.
+  unallocatedShare: {
+    days: 200,
+    unallocated: 0.067,
+    registeredShareWithoutData: 0.03,
+    unregisteredShare: 0.037,
+    supplies: [{ supply: OESTE, registeredBeta: 0.03, shareWithoutData: 0.03, deviation: 0, daysWithoutData: 200 }],
+    ...APPLIED_WINDOW,
+  },
   recommendations: [Recommendation.SET_DATES, Recommendation.REVIEW_ANOMALIES],
 });
 
@@ -199,7 +207,7 @@ describe("PlantObservedSharingPage", () => {
     ]);
   });
 
-  test("UI-AGR-023: a card shows the sent date, the application, the status, leaving and anomaly counts, and the unattributed production", () => {
+  test("UI-AGR-023: a card shows the sent date, the application, the status, leaving and anomaly counts", () => {
     renderPage();
     const revised = card("Reparto 2025");
 
@@ -220,8 +228,6 @@ describe("PlantObservedSharingPage", () => {
     );
     expect(within(revised).getByText("Salen del reparto: 2 · 1 con fecha distinta")).toBeInTheDocument();
     expect(within(revised).getByText("Anomalías · 2")).toBeInTheDocument();
-    expect(within(revised).getByText("6,7 %")).toBeInTheDocument();
-    expect(within(revised).getByText("3,0 % corresponde a puntos que no tenían datos esos días")).toBeInTheDocument();
   });
 
   test("UI-AGR-023: a card with nothing observed says so, and leaves out the leaving and anomaly figures it has none of", () => {
@@ -233,7 +239,6 @@ describe("PlantObservedSharingPage", () => {
     expect(within(current).getByText("Sin observar", { ignore: "li *" })).toBeInTheDocument();
     expect(within(current).getByText("Sin anomalías")).toBeInTheDocument();
     expect(within(current).queryByText(/^Salen del reparto/)).not.toBeInTheDocument();
-    expect(within(current).getByText("—")).toBeInTheDocument();
   });
 
   test("UI-AGR-023: a card whose agreement is pending shows when its file was sent", () => {
@@ -263,10 +268,11 @@ describe("PlantObservedSharingPage", () => {
 
     const revised = findings("Reparto 2025");
     expect(revised.map((item) => item.textContent)).toEqual([
+      "Producción no atribuida6,7\u00a0% de la producción no llegó a ningún punto con datos: 3,0\u00a0% por puntos sin datos y 0,0 pp de desviaciones y +3,7 pp sin registrar o no observable.Ver desglose",
       "Fechas distintas de las registradas2 aplicados en otra fecha · 1 salida en otra fechaFijar fechas",
       "2 anomalías1 coeficiente no registrado · 1 vuelve a un coeficiente anteriorVer anomalías",
     ]);
-    expect(within(revised[1]).getByRole("link", { name: "Ver anomalías" })).toHaveAttribute(
+    expect(within(revised[2]).getByRole("link", { name: "Ver anomalías" })).toHaveAttribute(
       "href",
       `/plants/${PLANT_ID}/sharing-agreements/observed/revised#anomalias`,
     );
@@ -299,6 +305,7 @@ describe("PlantObservedSharingPage", () => {
 
     expect(within(revised).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Reparto 2025",
+      "Ver desglose",
       "Fijar fechas",
       "Ver anomalías",
     ]);
@@ -572,7 +579,7 @@ describe("PlantObservedSharingPage", () => {
         observation: query.success<typeof getPlantSharingObservation>(
           observationFixture({
             sharingAgreements: [
-              { ...REVISED, unallocatedShare: { days: 200, unallocated, registeredShareWithoutData: 0.03, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW } },
+              { ...REVISED, unallocatedShare: { ...REVISED.unallocatedShare!, unallocated, unregisteredShare: unallocated - 0.03 } },
               INITIAL,
               CURRENT,
             ],
@@ -582,26 +589,25 @@ describe("PlantObservedSharingPage", () => {
       return card("Reparto 2025");
     }
 
-    test("UI-AGR-039: −47,48 % keeps its value, in the warning tone, with the warning under it and the finding first", () => {
+    test("UI-AGR-039: −47,48 % is the card's first finding, in the warning tone, linking to the breakdown, with no value of its own", () => {
       const revised = renderWithUnattributed(-0.4748);
 
-      expect(declaredStyle(within(revised).getByText("-47,5 %")).color).toBe(colors.warning.main);
-      expect(within(revised).getByText("-47,5 %").closest("p")?.nextElementSibling).toHaveTextContent(WARNING);
       const findings = within(revised).getByText("Qué revisar").nextElementSibling as HTMLElement;
       const [first] = within(findings).getAllByRole("listitem");
       expect(first).toHaveTextContent(
-        /^Reparto mayor que la producciónLos puntos reciben un 47,5 % más de lo que produce la planta\.Ver anomalías$/,
+        /^Reparto mayor que la producciónLos puntos reciben un 47,5 % más de lo que produce la planta\.Ver desglose$/,
       );
-      expect(within(first).getByRole("link", { name: "Ver anomalías" })).toHaveAttribute(
+      expect(within(first).getByRole("link", { name: "Ver desglose" })).toHaveAttribute(
         "href",
-        `/plants/${PLANT_ID}/sharing-agreements/observed/revised#anomalias`,
+        `/plants/${PLANT_ID}/sharing-agreements/observed/revised#produccion-no-atribuida`,
       );
+      expect(within(revised).queryByText(/47,5 %$/)).not.toBeInTheDocument();
+      expect(within(revised).queryByText(WARNING)).not.toBeInTheDocument();
     });
 
-    test("UI-AGR-039: −0,05 % is rounding: shown as it is, with no warning and no finding", () => {
+    test("UI-AGR-039: −0,05 % is rounding: no warning and no impossible finding", () => {
       const revised = renderWithUnattributed(-0.0005);
 
-      expect(declaredStyle(within(revised).getByText("-0,1 %")).color).toBeUndefined();
       expect(within(revised).queryByText(WARNING)).not.toBeInTheDocument();
       expect(within(revised).queryByText("Reparto mayor que la producción")).not.toBeInTheDocument();
     });
@@ -612,7 +618,7 @@ describe("PlantObservedSharingPage", () => {
         observation: query.success<typeof getPlantSharingObservation>(
           observationFixture({
             sharingAgreements: [
-              { ...INITIAL, unallocatedShare: { days: 400, unallocated: -0.4748, registeredShareWithoutData: 0, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW } },
+              { ...INITIAL, unallocatedShare: { days: 400, unallocated: -0.4748, registeredShareWithoutData: 0, unregisteredShare: -0.4748, supplies: [], ...APPLIED_WINDOW } },
             ],
             unattributedAnomalies: [],
           }),
@@ -625,115 +631,28 @@ describe("PlantObservedSharingPage", () => {
       expect(screen.getByText("0 de 1")).toBeInTheDocument();
     });
 
-    test("UI-AGR-039: 5,74 % shows with no warning and no finding", () => {
+    test("UI-AGR-039: 5,74 % has no warning and no impossible finding", () => {
       const revised = renderWithUnattributed(0.0574);
 
-      expect(declaredStyle(within(revised).getByText("5,7 %")).color).toBeUndefined();
       expect(within(revised).queryByText(WARNING)).not.toBeInTheDocument();
       expect(within(revised).queryByText("Reparto mayor que la producción")).not.toBeInTheDocument();
     });
   });
 
   describe("the unattributed production on a card", () => {
-    const EXPLANATION =
-      "Parte de la producción de la planta que, según Datadis, no llegó a ningún punto con datos durante la aplicación de este acuerdo (422 días medibles del 01/03/2025 al 26/04/2026).";
+    test("UI-AGR-039: the card shows neither its value, its explanation nor its parts", () => {
+      renderPage();
+      const revised = card("Reparto 2025");
 
-    function renderWithShare(
-      unallocatedShare: { days: number; unallocated: number; registeredShareWithoutData: number; from?: string; to?: string },
-      suppliesWithoutValidDays = [OESTE],
-    ) {
-      renderPage({
-        observation: query.success<typeof getPlantSharingObservation>(
-          observationFixture({
-            analysis: buildObservationAnalysis({
-              analysedFrom: "2023-04-01",
-              analysedTo: "2026-10-31",
-              suppliesWithValidDays: [NORTE, SUR, ESTE],
-              suppliesWithoutValidDays,
-              notComputableSupplies: [TALLER],
-            }),
-            sharingAgreements: [{ ...REVISED, unallocatedShare: { unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW, ...unallocatedShare } }, INITIAL, CURRENT],
-          }),
-        ),
-      });
-      return card("Reparto 2025");
-    }
-
-    test("UI-AGR-040: it is 'Producción no atribuida', with what it is and over how many measurable days, always shown", () => {
-      const revised = renderWithShare({ days: 422, unallocated: 0.0303, registeredShareWithoutData: 0.0437 });
-
-      expect(within(revised).getByText("Producción no atribuida")).toBeInTheDocument();
-      expect(within(revised).getByText("3,0 %")).toBeInTheDocument();
-      expect(within(revised).getByText(EXPLANATION)).toBeVisible();
-    });
-
-    test("UI-AGR-040: the card's line gives its agreement's applied window, from the backend's from and to", () => {
-      const revised = renderWithShare({
-        days: 422,
-        unallocated: 0.0303,
-        registeredShareWithoutData: 0,
-        from: "2025-03-04",
-        to: "2026-10-31",
-      });
-
-      expect(within(revised).getByText(/\(422 días medibles del 04\/03\/2025 al 31\/10\/2026\)\.$/)).toBeVisible();
-    });
-
-    test("UI-AGR-040: one measurable day is said in the singular", () => {
-      const revised = renderWithShare({ days: 1, unallocated: 0.0303, registeredShareWithoutData: 0 });
-
-      expect(within(revised).getByText(/\(1 día medible del 01\/03\/2025 al 26\/04\/2026\)\.$/)).toBeInTheDocument();
+      expect(within(revised).queryByText("6,7 %")).not.toBeInTheDocument();
+      expect(within(revised).queryByText(/^Parte de la producción|corresponde a puntos que no tenían datos|^Resto:/)).not.toBeInTheDocument();
+      expect(within(card("Reparto 2026")).queryByText("—")).not.toBeInTheDocument();
     });
 
     test("UI-AGR-040: the formula and the old name are nowhere on the page", () => {
-      renderWithShare({ days: 422, unallocated: 0.0303, registeredShareWithoutData: 0.0437 });
+      renderPage();
 
       expect(document.body.textContent).not.toMatch(/Σβ|sin explicar/i);
-    });
-
-    test("UI-AGR-041: 3,03 % with 4,37 % of supplies without data reads '4,4 %' and 'Resto: −1,3 pp' with its sentence", () => {
-      const revised = renderWithShare({ days: 422, unallocated: 0.0303, registeredShareWithoutData: 0.0437 });
-
-      expect(within(revised).getByText("4,4 % corresponde a puntos que no tenían datos esos días")).toBeInTheDocument();
-      expect(
-        within(revised).getByText("Resto: -1,3 pp. Los puntos con datos recibieron más de lo registrado."),
-      ).toBeInTheDocument();
-    });
-
-    test("UI-AGR-041: the share of supplies without data shows even when every supply has some measurable day", () => {
-      const revised = renderWithShare({ days: 422, unallocated: 0.0303, registeredShareWithoutData: 0.0437 }, []);
-
-      expect(within(revised).getByText("4,4 % corresponde a puntos que no tenían datos esos días")).toBeInTheDocument();
-    });
-
-    test("UI-AGR-041: with no registered share of supplies without data, there is no such line, and the rest is the whole share", () => {
-      const revised = renderWithShare({ days: 422, unallocated: 0.0574, registeredShareWithoutData: 0 });
-
-      expect(within(revised).queryByText(/corresponde a puntos que no tenían datos/)).not.toBeInTheDocument();
-      expect(within(revised).getByText("Resto: +5,7 pp. Producción que no llegó a ningún punto registrado.")).toBeInTheDocument();
-    });
-
-    test("UI-AGR-041: a rest within ±0,1 points is rounding", () => {
-      const revised = renderWithShare({ days: 422, unallocated: 0.0445, registeredShareWithoutData: 0.0437 });
-
-      expect(within(revised).getByText("Resto: +0,1 pp. Dentro del margen de redondeo.")).toBeInTheDocument();
-    });
-
-    test("UI-AGR-041: an impossible share keeps its warning, and its breakdown", () => {
-      const revised = renderWithShare({ days: 422, unallocated: -0.4748, registeredShareWithoutData: 0.0437 });
-
-      expect(within(revised).getByText(/^Imposible: /)).toBeInTheDocument();
-      expect(
-        within(revised).getByText("Resto: -51,9 pp. Los puntos con datos recibieron más de lo registrado."),
-      ).toBeInTheDocument();
-    });
-
-    test("UI-AGR-040: with no share, the card shows '—' and nothing under it", () => {
-      renderPage();
-      const current = card("Reparto 2026");
-
-      expect(within(current).getByText("—")).toBeInTheDocument();
-      expect(within(current).queryByText(/^Parte de la producción|^Resto:/)).not.toBeInTheDocument();
     });
   });
 
@@ -893,6 +812,7 @@ describe("PlantObservedSharingPage", () => {
       expect(within(revised).getByText("Anomalías · 5")).toBeInTheDocument();
       const findings = within(within(revised).getByText("Qué revisar").nextElementSibling as HTMLElement).getAllByRole("listitem");
       expect(findings.map((item) => item.textContent)).toEqual([
+        expect.stringMatching(/^Producción no atribuida/),
         "5 anomalías1 coeficiente no registrado · 4 coeficientes no aplicadosVer anomalías",
       ]);
     });

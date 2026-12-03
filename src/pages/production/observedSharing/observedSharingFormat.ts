@@ -5,7 +5,6 @@ import {
   SharingAnomalyResponseType,
   type SharingAgreementObservationSummaryResponse,
   type SharingAnomalyResponse,
-  type UnallocatedShareResponse,
 } from "../../../api/models";
 import { formatLocalDate, SHORT_CALENDAR_DATE } from "../../../utils/formatCalendarDate";
 import { formatPercentage } from "../../../utils/formatPercentage";
@@ -71,8 +70,13 @@ export function isImpossibleUnattributedShare(unallocated: number | null | undef
   );
 }
 
-/** What the rest of an unattributed share says: beyond ±0.1 points, which way it goes; within, rounding. */
-export type UnattributedRemainderKind = "receivedMore" | "notDelivered" | "rounding";
+/** A share on the 0-1 scale in millionths, the precision the analysis rounds to: sums and thresholds compare exactly. */
+export const toMillionths = (value: number) => Math.round(value * COEFFICIENT_SCALE);
+
+/** A negative figure takes a real minus sign, not a hyphen. */
+const withMinusSign = (text: string) => text.replace("-", "−");
+
+const POINTS = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const SIGNED_POINTS = new Intl.NumberFormat("es-ES", {
   minimumFractionDigits: 1,
@@ -80,23 +84,15 @@ const SIGNED_POINTS = new Intl.NumberFormat("es-ES", {
   signDisplay: "exceptZero",
 });
 
-/**
- * The unattributed share left once the registered share of the supplies
- * without data those days is taken out (UI-AGR-041): the subtraction of two
- * values the analysis returned, in percentage points with its sign. Computed
- * in millionths, so no float error moves it across the ±0.1 points edge.
- */
-export function unattributedRemainder(share: UnallocatedShareResponse): {
-  text: string;
-  kind: UnattributedRemainderKind;
-} {
-  const unallocated = Math.round(share.unallocated * COEFFICIENT_SCALE);
-  const millionths = unallocated - Math.round(share.registeredShareWithoutData * COEFFICIENT_SCALE);
-  const kind: UnattributedRemainderKind =
-    millionths < -EQUAL_TOLERANCE ? "receivedMore" : millionths > EQUAL_TOLERANCE ? "notDelivered" : "rounding";
-  // A percentage point is 10 000 millionths of the 0-1 scale.
-  return { text: `${SIGNED_POINTS.format(millionths / 10_000)} pp`, kind };
-}
+/** A part of the production, in millionths, as percentage points with one decimal: "2,3 pp". */
+export const formatPoints = (millionths: number) => `${withMinusSign(POINTS.format(millionths / 10_000))} pp`;
+
+/** A part of the production, in millionths, as percentage points with its sign: "+2,0 pp", "−0,7 pp", "0,0 pp". */
+export const formatSignedPoints = (millionths: number) =>
+  `${withMinusSign(SIGNED_POINTS.format(millionths / 10_000))} pp`;
+
+/** A share of the production with one decimal and a real minus sign: "1,6 %", "−47,5 %". */
+export const formatProductionShare = (value: number) => withMinusSign(formatPercentageOrNone(value, 1));
 
 /**
  * A row's measurable days, "N de M": N its observedValidDays, M the

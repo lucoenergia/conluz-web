@@ -3,21 +3,31 @@ import {
   SharingAnomalyResponseType,
   type SharingAgreementObservationSummaryResponse,
 } from "../../../api/models";
-import { ANOMALY_COUNT_ORDER } from "./observedSharingLabels";
-import { formatPercentageOrNone, isImpossibleUnattributedShare } from "./observedSharingFormat";
-import { agreementObservationPath, OBSERVED_ANOMALIES_ANCHOR } from "./observedSharingRoutes";
+import { ANOMALY_COUNT_ORDER, UNATTRIBUTED_PRODUCTION_LABEL } from "./observedSharingLabels";
+import {
+  formatPercentageOrNone,
+  formatProductionShare,
+  formatSignedPoints,
+  isImpossibleUnattributedShare,
+  toMillionths,
+} from "./observedSharingFormat";
+import {
+  agreementObservationPath,
+  OBSERVED_ANOMALIES_ANCHOR,
+  UNATTRIBUTED_PRODUCTION_ANCHOR,
+} from "./observedSharingRoutes";
 import { applicationDatesPath } from "../applicationDates/applicationDatesRoutes";
 
 /** How a finding's icon reads: the dates in the accent, anomalies as a warning, the rest neutral. */
 export type FindingTone = "accent" | "neutral" | "warning";
 
 /**
- * What the analysis found (#418): a recommendation, or an impossible
- * unattributed production share, which is a value the analysis returned and not one of its
+ * What the analysis found (#418): a recommendation, or the unattributed
+ * production, which is a value the analysis returned and not one of its
  * recommendations (UI-AGR-039).
  */
 export interface RecommendationFinding {
-  kind: Exclude<Recommendation, "NONE"> | "IMPOSSIBLE_SHARE";
+  kind: Exclude<Recommendation, "NONE"> | "UNATTRIBUTED_PRODUCTION";
   tone: FindingTone;
   title: string;
   /** Empty when there is nothing to detail. */
@@ -48,30 +58,67 @@ const anomaliesLink = (plantId: string, agreementId: string) => ({
 });
 
 /**
- * An impossible unattributed production share as a finding (UI-AGR-039): by how much the
- * supplies received more than the plant produced, read from the share itself
- * and nothing else, with the agreement's anomalies when it has any.
+ * From 1 percentage point, the unattributed production or the registered share
+ * of the supplies without data is worth a look (UI-AGR-039).
  */
-function impossibleShareFinding(
+export const UNATTRIBUTED_FINDING_THRESHOLD = 0.01;
+
+/**
+ * The unattributed production as a finding (UI-AGR-039), when it or the
+ * registered share of the supplies without data reach the threshold, and
+ * always when it is impossible. Its sentence is made of the backend's own
+ * breakdown, so it adds up to the section it links to: the share without data,
+ * the supplies' deviations with the sign of their effect (receiving more
+ * leaves less unattributed), and the share not registered or not observable.
+ * An impossible share says instead by how much the supplies received more than
+ * the plant produced; it stays a single finding.
+ */
+function unattributedProductionFinding(
   plantId: string,
   summary: SharingAgreementObservationSummaryResponse,
 ): RecommendationFinding[] {
-  const unallocated = summary.unallocatedShare?.unallocated;
-  if (!isImpossibleUnattributedShare(unallocated)) return [];
+  const share = summary.unallocatedShare;
+  if (share === null) return [];
+  const link = {
+    label: "Ver desglose",
+    to: `${agreementObservationPath(plantId, summary.sharingAgreement.id)}#${UNATTRIBUTED_PRODUCTION_ANCHOR}`,
+  };
+  if (isImpossibleUnattributedShare(share.unallocated)) {
+    return [
+      {
+        kind: "UNATTRIBUTED_PRODUCTION",
+        tone: "warning",
+        title: "Reparto mayor que la producción",
+        detail: `Los puntos reciben un ${formatPercentageOrNone(-share.unallocated, 1)} más de lo que produce la planta.`,
+        link,
+      },
+    ];
+  }
+  const threshold = toMillionths(UNATTRIBUTED_FINDING_THRESHOLD);
+  if (Math.abs(toMillionths(share.unallocated)) < threshold && toMillionths(share.registeredShareWithoutData) < threshold) {
+    return [];
+  }
+  const deviations = -share.supplies.reduce((sum, supply) => sum + toMillionths(supply.deviation), 0);
+  const unregistered = toMillionths(share.unregisteredShare);
   return [
     {
-      kind: "IMPOSSIBLE_SHARE",
-      tone: "warning",
-      title: "Reparto mayor que la producción",
-      detail: `Los puntos reciben un ${formatPercentageOrNone(-unallocated, 1)} más de lo que produce la planta.`,
-      link: summary.anomalies.length > 0 ? anomaliesLink(plantId, summary.sharingAgreement.id) : undefined,
+      kind: "UNATTRIBUTED_PRODUCTION",
+      tone: "neutral",
+      title: UNATTRIBUTED_PRODUCTION_LABEL,
+      detail:
+        `${formatProductionShare(share.unallocated)} de la producción no llegó a ningún punto con datos: ` +
+        `${formatProductionShare(share.registeredShareWithoutData)} por puntos sin datos y ` +
+        `${formatSignedPoints(deviations)} de desviaciones` +
+        (unregistered !== 0 ? ` y ${formatSignedPoints(unregistered)} sin registrar o no observable` : "") +
+        ".",
+      link,
     },
   ];
 }
 
 /**
- * An agreement's findings: an impossible unattributed production share first, as it puts
- * every other figure in doubt, then its recommendations in the order the
+ * An agreement's findings: the unattributed production first, as an
+ * impossible one puts every other figure in doubt, then its recommendations in the order the
  * analysis returned them. "None" is no finding, so an agreement with nothing to
  * review has none. Figures come from the backend; nothing proposes a value.
  */
@@ -135,5 +182,5 @@ export function recommendationFindings(
         return [];
     }
   });
-  return [...impossibleShareFinding(plantId, summary), ...recommended];
+  return [...unattributedProductionFinding(plantId, summary), ...recommended];
 }

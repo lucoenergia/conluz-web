@@ -9,13 +9,11 @@ import {
   ANOMALY_TYPE_LABEL,
   COEFFICIENT_STATUS_LABEL,
   STATUS_COUNT_ORDER,
-  UNATTRIBUTED_PRODUCTION_LABEL,
 } from "./observedSharingLabels";
 import { formatAgreementApplication, formatDay } from "./observedSharingFormat";
 import { agreementObservationPath } from "./observedSharingRoutes";
 import type { SharingAgreementObservationSummaryResponse } from "../../../api/models";
 import { RecommendationFindings } from "./RecommendationFindings";
-import { UnattributedProduction } from "./UnattributedProduction";
 import { recommendationFindings } from "./recommendationFindings";
 
 const sectionLabelSx = { color: colors.text.subtle, fontWeight: 600 } as const;
@@ -75,8 +73,8 @@ interface ObservedAgreementCardProps {
 
 /**
  * One agreement as the analysis observed it (UI-AGR-023): its sent date, when
- * it was applied, its status counts, its anomalies by type, the part no supply
- * with data received, and its recommendations.
+ * it was applied, its status counts, its anomalies by type, and what to
+ * review, the unattributed production among it (UI-AGR-039).
  */
 export const ObservedAgreementCard: FC<ObservedAgreementCardProps> = ({ plantId, summary }) => {
   const agreement = summary.sharingAgreement;
@@ -151,13 +149,6 @@ export const ObservedAgreementCard: FC<ObservedAgreementCardProps> = ({ plantId,
             ))}
           </Box>
         )}
-      </Box>
-
-      <Box>
-        <Typography variant="body2" sx={sectionLabelSx}>
-          {UNATTRIBUTED_PRODUCTION_LABEL}
-        </Typography>
-        <UnattributedProduction share={summary.unallocatedShare} variant="body1" />
       </Box>
 
       {findings.length > 0 && (
