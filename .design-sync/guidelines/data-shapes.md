@@ -284,6 +284,8 @@ interface RecordListItem {
   fields?: RecordField[];
   /** Mutes the row, e.g. for a disabled record. */
   inactive?: boolean;
+  /** The id a link elsewhere on the page targets the row by. A row with one can take focus from that link (tabIndex -1), and comes into view below the app bar; it never becomes a link or a click target itself (UI-LST-002). */
+  anchorId?: string;
 }
 
 interface RecordField {
