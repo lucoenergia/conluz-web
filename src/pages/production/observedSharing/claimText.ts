@@ -11,8 +11,8 @@ import { groupAnomalies } from "./anomalyGroups";
 import { formatDay } from "./observedSharingFormat";
 
 /**
- * The anomalies the distributor answers for (UI-AGR-047). APPLIED_BEFORE_SENT
- * is left out: it usually means the sent date registered in Conluz is wrong.
+ * The anomalies the distributor answers for (UI-AGR-047). An early or a late
+ * application is left out.
  */
 const CLAIMABLE_TYPES: ReadonlySet<SharingAnomalyResponseType> = new Set([
   SharingAnomalyResponseType.NOT_APPLIED,

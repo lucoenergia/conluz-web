@@ -72,7 +72,8 @@ export const ANOMALY_TYPE_LABEL: Record<SharingAnomalyResponseType, string> = {
   REVERTED: "Vuelve a un coeficiente anterior",
   ENERGY_OUTSIDE_AGREEMENT: "Recibe energía fuera del acuerdo",
   NO_ENERGY_IN_AGREEMENT: "No recibe energía en el acuerdo",
-  APPLIED_BEFORE_SENT: "Aplicado antes del envío",
+  APPLIED_EARLY: "Aplicado antes de plazo",
+  APPLIED_LATE: "Aplicado tarde",
   NOT_APPLIED: "Coeficiente no aplicado",
 };
 
@@ -83,7 +84,8 @@ export const ANOMALY_COUNT_ORDER: { type: SharingAnomalyResponseType; count: key
   { type: SharingAnomalyResponseType.REVERTED, count: "reverted" },
   { type: SharingAnomalyResponseType.ENERGY_OUTSIDE_AGREEMENT, count: "energyOutsideAgreement" },
   { type: SharingAnomalyResponseType.NO_ENERGY_IN_AGREEMENT, count: "noEnergyInAgreement" },
-  { type: SharingAnomalyResponseType.APPLIED_BEFORE_SENT, count: "appliedBeforeSent" },
+  { type: SharingAnomalyResponseType.APPLIED_EARLY, count: "appliedEarly" },
+  { type: SharingAnomalyResponseType.APPLIED_LATE, count: "appliedLate" },
 ];
 
 /** A recommendation the analysis can make, other than "none". */

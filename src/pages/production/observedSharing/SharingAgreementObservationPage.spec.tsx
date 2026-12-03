@@ -1269,10 +1269,10 @@ describe("SharingAgreementObservationPage", () => {
       expect(screen.queryByRole("button", { name: CLAIM_BUTTON })).not.toBeInTheDocument();
     });
 
-    test("UI-AGR-046: the button is not rendered when the agreement's only anomaly is APPLIED_BEFORE_SENT", () => {
+    test("UI-AGR-046: the button is not rendered when the agreement's only anomaly is APPLIED_EARLY", () => {
       renderPage({
         observation: withAnomalies([
-          buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_BEFORE_SENT, expectedBeta: 0.03 }),
+          buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_EARLY, expectedBeta: 0.03 }),
         ]),
       });
 
@@ -1280,7 +1280,7 @@ describe("SharingAgreementObservationPage", () => {
       expect(screen.queryByRole("button", { name: CLAIM_BUTTON })).not.toBeInTheDocument();
     });
 
-    test("UI-AGR-047: the agreement's claim lists its claimable anomalies, in date order, and leaves out APPLIED_BEFORE_SENT", async () => {
+    test("UI-AGR-047: the agreement's claim lists its claimable anomalies, in date order, and leaves out APPLIED_EARLY", async () => {
       renderPage({
         observation: withAnomalies([
           buildSharingAnomaly({
@@ -1293,7 +1293,7 @@ describe("SharingAgreementObservationPage", () => {
           }),
           buildSharingAnomaly({
             supply: SUR,
-            type: SharingAnomalyResponseType.APPLIED_BEFORE_SENT,
+            type: SharingAnomalyResponseType.APPLIED_EARLY,
             start: { from: "2025-02-10", to: "2025-02-10" },
             end: "2025-02-19",
           }),

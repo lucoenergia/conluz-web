@@ -947,10 +947,10 @@ describe("PlantObservedSharingPage", () => {
       expect(screen.queryByRole("button", { name: CLAIM_BUTTON })).not.toBeInTheDocument();
     });
 
-    test("UI-AGR-046: the button is not rendered when the only anomaly is APPLIED_BEFORE_SENT", () => {
+    test("UI-AGR-046: the button is not rendered when the only anomaly is APPLIED_EARLY", () => {
       renderPage({
         observation: onlyAnomalies([
-          buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_BEFORE_SENT, expectedBeta: 0.03 }),
+          buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_EARLY, expectedBeta: 0.03 }),
         ]),
       });
 

@@ -750,7 +750,8 @@ export function buildSharingAnomalyCounts(overrides: Partial<SharingAnomalyCount
       reverted: 0,
       energyOutsideAgreement: 0,
       noEnergyInAgreement: 0,
-      appliedBeforeSent: 0,
+      appliedEarly: 0,
+      appliedLate: 0,
       notApplied: 0,
     } satisfies SharingAnomalyCountsResponse),
     ...overrides,
@@ -798,6 +799,7 @@ export function buildObservationSummary(
     ...({
       sharingAgreement: buildSharingAgreementReference(),
       distributorFileSentOn: null,
+      legalActivationDate: null,
       earliestObservedDate: null,
       mostFrequentObservedDate: null,
       coefficientStatusCounts: buildObservationStatusCounts(),

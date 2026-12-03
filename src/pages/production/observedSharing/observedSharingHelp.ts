@@ -53,6 +53,11 @@ export const HELP_TERMS: HelpTerm[] = [
     term: "Sale del reparto",
     meaning: "un punto que no está en este acuerdo, o que pasa a 0 % después de tener más de 0 en el acuerdo anterior.",
   },
+  {
+    term: "Activación legal",
+    meaning:
+      "la fecha desde la que el acuerdo debe aplicarse según la Orden TED/1247/2021: si el fichero se envía del día 1 al 10 de un mes, el día 1 del mes siguiente; si se envía a partir del día 11, el día 1 del mes posterior al siguiente. La fecha de envío registrada debe ser la del último fichero que la distribuidora aceptó: si rechazó uno y se volvió a enviar, registra la del envío aceptado.",
+  },
 ];
 
 /** What each coefficient status means. A Record, so a status the client gains does not compile without one. */
@@ -88,6 +93,9 @@ export const ANOMALY_TYPE_MEANING: Record<SharingAnomalyResponseType, string> = 
   REVERTED: "el punto vuelve a recibir el valor de un acuerdo antiguo después de aplicarse uno posterior.",
   NO_ENERGY_IN_AGREEMENT: "el punto tiene coeficiente pero recibe 0.",
   ENERGY_OUTSIDE_AGREEMENT: "el punto recibe energía sin tener coeficiente en ningún acuerdo.",
-  APPLIED_BEFORE_SENT: "el coeficiente se ve aplicado antes de la fecha en que se envió el fichero.",
+  APPLIED_EARLY:
+    "Datadis muestra el coeficiente, o la salida del reparto, aplicado antes de la fecha de activación legal del acuerdo. Puede indicar que la fecha de envío registrada no es correcta: revísala antes de reclamar.",
+  APPLIED_LATE:
+    "Datadis muestra el coeficiente, o la salida del reparto, aplicado después de la fecha de activación legal del acuerdo, o aún sin aplicar cuando esa fecha ya pasó.",
   NOT_APPLIED: "el acuerdo ya se aplica al resto de puntos, pero este punto no recibe su nuevo coeficiente.",
 };

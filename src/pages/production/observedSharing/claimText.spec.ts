@@ -40,9 +40,9 @@ const BLOQUE_A = buildObservationSummary({
       swappedWith: SUR,
     }),
     buildSharingAnomaly({
-      id: "este-applied-before-sent",
+      id: "este-applied-early",
       supply: ESTE,
-      type: Type.APPLIED_BEFORE_SENT,
+      type: Type.APPLIED_EARLY,
       start: day("2025-02-10"),
       end: "2025-02-19",
       expectedBeta: 0.05,
@@ -216,7 +216,7 @@ describe("buildClaimText", () => {
     expect(buildClaimText(OBSERVATION, PLANT)).toBe(EXPECTED);
   });
 
-  test("UI-AGR-047: one item per claimable anomaly part, attributed and not, in page order, and no APPLIED_BEFORE_SENT", () => {
+  test("UI-AGR-047: one item per claimable anomaly part, attributed and not, in page order, and no APPLIED_EARLY", () => {
     const claimed = items(buildClaimText(OBSERVATION, PLANT));
 
     // Casa Norte's three parts together, Casa Este before Casa Sur as on the
@@ -279,13 +279,13 @@ describe("buildClaimText", () => {
     ]);
   });
 
-  test("UI-AGR-047: an observation whose only anomaly is APPLIED_BEFORE_SENT claims nothing", () => {
-    const onlySentLate = buildPlantSharingObservation({
+  test("UI-AGR-047: an observation whose only anomaly is APPLIED_EARLY claims nothing", () => {
+    const onlyEarly = buildPlantSharingObservation({
       analysis: OBSERVATION.analysis,
       sharingAgreements: [{ ...BLOQUE_A, anomalies: [BLOQUE_A.anomalies[1]] }],
     });
 
-    expect(items(buildClaimText(onlySentLate, PLANT))).toEqual([]);
+    expect(items(buildClaimText(onlyEarly, PLANT))).toEqual([]);
   });
 
   test("UI-AGR-048: a swap names the other supply by its CUPS, on each of the two supplies", () => {

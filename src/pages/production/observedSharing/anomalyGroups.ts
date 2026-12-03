@@ -19,9 +19,7 @@ export interface AgreementAnomalies {
 
 /**
  * One agreement's anomalies by supply: supplies in the order they first
- * appear, each supply's anomalies in the order the analysis returned them. An
- * anomaly about every supply (APPLIED_BEFORE_SENT) still sits under the supply
- * it names.
+ * appear, each supply's anomalies in the order the analysis returned them.
  */
 export function groupBySupply(anomalies: SharingAnomalyResponse[]): SupplyAnomalies[] {
   const bySupply = new Map<string, SupplyAnomalies>();

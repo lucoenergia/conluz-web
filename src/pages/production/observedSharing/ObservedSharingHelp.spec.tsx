@@ -73,6 +73,10 @@ describe("ObservedSharingHelp", () => {
         "Sale del reparto",
         "un punto que no está en este acuerdo, o que pasa a 0 % después de tener más de 0 en el acuerdo anterior.",
       ],
+      [
+        "Activación legal",
+        "la fecha desde la que el acuerdo debe aplicarse según la Orden TED/1247/2021: si el fichero se envía del día 1 al 10 de un mes, el día 1 del mes siguiente; si se envía a partir del día 11, el día 1 del mes posterior al siguiente. La fecha de envío registrada debe ser la del último fichero que la distribuidora aceptó: si rechazó uno y se volvió a enviar, registra la del envío aceptado.",
+      ],
     ]);
   });
 
