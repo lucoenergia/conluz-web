@@ -12,8 +12,8 @@ import { groupAnomalies } from "./anomalyGroups";
 import { formatDay } from "./observedSharingFormat";
 
 /**
- * The anomalies the distributor answers for (UI-AGR-047). An early or a late
- * application is left out.
+ * The anomalies the distributor answers for (UI-AGR-047). An early application
+ * is claimed too: the help asks the admin to check the sent date first.
  */
 const CLAIMABLE_TYPES: ReadonlySet<SharingAnomalyResponseType> = new Set([
   SharingAnomalyResponseType.NOT_APPLIED,
@@ -21,6 +21,8 @@ const CLAIMABLE_TYPES: ReadonlySet<SharingAnomalyResponseType> = new Set([
   SharingAnomalyResponseType.REVERTED,
   SharingAnomalyResponseType.ENERGY_OUTSIDE_AGREEMENT,
   SharingAnomalyResponseType.NO_ENERGY_IN_AGREEMENT,
+  SharingAnomalyResponseType.APPLIED_EARLY,
+  SharingAnomalyResponseType.APPLIED_LATE,
 ]);
 
 /**
@@ -88,11 +90,20 @@ const registered = (expectedBeta: number | null) =>
 const observed = (observedBeta: number) => percentNumber(observedBeta, 2);
 
 /**
+ * The day the agreement had to be applied from (Orden TED/1247/2021): its
+ * legal activation date, never the anomaly's end, which may come before it.
+ * The backend sends an early or late anomaly only for an agreement with one;
+ * the placeholder keeps a contract break visible (UI-AGR-048).
+ */
+const legalDate = (summary: SharingAgreementObservationSummaryResponse | undefined) =>
+  summary?.legalActivationDate ? formatDay(summary.legalActivationDate) : "[FECHA DE ACTIVACIÓN LEGAL]";
+
+/**
  * What the distributor applied, by type, and, for a swap, the supply it is
  * swapped with by its CUPS. It follows the period, after a comma, so it starts
  * in lower case.
  */
-function sentence(anomaly: SharingAnomalyResponse): string {
+function sentence({ anomaly, summary }: ClaimItem): string {
   const expected = registered(anomaly.expectedBeta);
   const beta = observed(anomaly.observedBeta);
   switch (anomaly.type) {
@@ -110,6 +121,10 @@ function sentence(anomaly: SharingAnomalyResponse): string {
       return `recibe aproximadamente un ${beta} % de la energía de la instalación, aunque no figura en el reparto comunicado.`;
     case SharingAnomalyResponseType.NO_ENERGY_IN_AGREEMENT:
       return `no recibe energía de la instalación, aunque su coeficiente comunicado es ${expected} %.`;
+    case SharingAnomalyResponseType.APPLIED_EARLY:
+      return `se le aplicó el coeficiente comunicado de ${expected} % antes del ${legalDate(summary)}, fecha desde la que debía aplicarse según la Orden TED/1247/2021.`;
+    case SharingAnomalyResponseType.APPLIED_LATE:
+      return `se le aplicó aproximadamente un ${beta} % en lugar del coeficiente comunicado de ${expected} %, que según la Orden TED/1247/2021 debía aplicarse desde el ${legalDate(summary)}.`;
     default:
       throw new Error(`Not a claimable anomaly type: ${anomaly.type}`);
   }
@@ -145,8 +160,8 @@ export function buildClaimText(source: ClaimSource, plant: Pick<PlantResponse, "
   const cau = plant.regulatoryCode?.trim() || "[CAU]";
   const analysedTo = source.analysis.analysedTo ?? "";
   const items = claimItems(source).map(
-    ({ anomaly }, index) =>
-      `${index + 1}. CUPS ${anomaly.supply.code}.\n${period(anomaly.start, anomaly.end, analysedTo)}, ${sentence(anomaly)}`,
+    (item, index) =>
+      `${index + 1}. CUPS ${item.anomaly.supply.code}.\n${period(item.anomaly.start, item.anomaly.end, analysedTo)}, ${sentence(item)}`,
   );
 
   return [

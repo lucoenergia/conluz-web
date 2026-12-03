@@ -947,7 +947,7 @@ describe("PlantObservedSharingPage", () => {
       expect(screen.queryByRole("button", { name: CLAIM_BUTTON })).not.toBeInTheDocument();
     });
 
-    test("UI-AGR-046: the button is not rendered when the only anomaly is APPLIED_EARLY", () => {
+    test("UI-AGR-046: the button is rendered when the only anomaly is APPLIED_EARLY", () => {
       renderPage({
         observation: onlyAnomalies([
           buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_EARLY, expectedBeta: 0.03 }),
@@ -955,7 +955,7 @@ describe("PlantObservedSharingPage", () => {
       });
 
       expect(screen.getByRole("heading", { name: "Anomalías (1)" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: CLAIM_BUTTON })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: CLAIM_BUTTON })).toBeInTheDocument();
     });
 
     test("UI-AGR-046: the button is not rendered when the analysis is not computable, whatever the anomalies", () => {
