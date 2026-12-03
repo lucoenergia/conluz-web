@@ -59,11 +59,12 @@ const SwappedWith: FC<{ supply: SupplyReferenceResponse; groupOf: GroupOf; openG
 };
 
 /** One supply's anomalies: a table from the list width up, stacked rows below. */
-const AnomalyRows: FC<{ group: SupplyAnomalies; groupOf: GroupOf; openGroup: OpenGroup }> = ({
-  group,
-  groupOf,
-  openGroup,
-}) => {
+const AnomalyRows: FC<{
+  group: SupplyAnomalies;
+  legalActivationDate: string | null;
+  groupOf: GroupOf;
+  openGroup: OpenGroup;
+}> = ({ group, legalActivationDate, groupOf, openGroup }) => {
   const layout = useListLayout();
   const label = `Anomalías de ${supplyDisplayLabel(group.supply)}`;
   const swappedWith = (anomaly: SharingAnomalyResponse) =>
@@ -78,7 +79,7 @@ const AnomalyRows: FC<{ group: SupplyAnomalies; groupOf: GroupOf; openGroup: Ope
           title: ANOMALY_TYPE_LABEL[anomaly.type],
           lines: [
             `Inicio: ${formatObservedDate(anomaly.start)} · Fin: ${formatAnomalyEnd(anomaly.end)}`,
-            formatAnomalyDetail(anomaly),
+            formatAnomalyDetail(anomaly, legalActivationDate),
             ...(anomaly.swappedWith ? [swappedWith(anomaly)] : []),
           ],
         }))}
@@ -100,7 +101,7 @@ const AnomalyRows: FC<{ group: SupplyAnomalies; groupOf: GroupOf; openGroup: Ope
           header: "Detalle",
           render: (anomaly) => (
             <>
-              {formatAnomalyDetail(anomaly)}
+              {formatAnomalyDetail(anomaly, legalActivationDate)}
               {anomaly.swappedWith && (
                 <Box component="span" sx={{ display: "block", overflowWrap: "anywhere" }}>
                   {swappedWith(anomaly)}
@@ -127,13 +128,15 @@ const supplyGroupId = (agreementKey: string, supplyId: string) => `observed-anom
  */
 const SupplyAnomaliesItem: FC<{
   group: SupplyAnomalies;
+  /** The legal activation date of the agreement the anomalies are attributed to (UI-AGR-024). */
+  legalActivationDate: string | null;
   id: string;
   expanded: boolean;
   onToggle: (id: string, expanded: boolean) => void;
   heading: "h3" | "h4";
   groupOf: GroupOf;
   openGroup: OpenGroup;
-}> = ({ group, id, expanded, onToggle, heading, groupOf, openGroup }) => (
+}> = ({ group, legalActivationDate, id, expanded, onToggle, heading, groupOf, openGroup }) => (
   <Accordion
     disableGutters
     expanded={expanded}
@@ -162,7 +165,7 @@ const SupplyAnomaliesItem: FC<{
       </Box>
     </AccordionSummary>
     <AccordionDetails sx={{ p: 0 }}>
-      <AnomalyRows group={group} groupOf={groupOf} openGroup={openGroup} />
+      <AnomalyRows group={group} legalActivationDate={legalActivationDate} groupOf={groupOf} openGroup={openGroup} />
     </AccordionDetails>
   </Accordion>
 );
@@ -216,6 +219,7 @@ export const ObservedAnomalies: FC<ObservedAnomaliesProps> = ({ groups, showAgre
                 <SupplyAnomaliesItem
                   key={supplyGroup.supply.id}
                   group={supplyGroup}
+                  legalActivationDate={group.legalActivationDate}
                   id={id}
                   expanded={isExpanded(id)}
                   onToggle={setExpanded}
