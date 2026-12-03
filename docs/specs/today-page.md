@@ -6,9 +6,9 @@
 | **Status** | Active |
 | **Routes** | `/today`, `/today?supplyId=<id>`; the "Ver datos de hoy" action on `/supply-points/:supplyPointId` |
 | **Roles** | A caller who may read the active community (`canRead`): members and community admins. Another member's supply, in the selector's "Punto que estás consultando" group: a caller the active community grants `canManage`, on a supply that reports `canRead` |
-| **Domain rules** | n/a (the data is `getSupplyEnergyToday`, lucoenergia/conluz#595) |
+| **Domain rules** | ADR-0007 in lucoenergia/conluz (a disabled supply is out of its community, lucoenergia/conluz#647); the data is `getSupplyEnergyToday`, lucoenergia/conluz#595 |
 | **Design reference** | Claude Design canvas "Datos de hoy", alternative 1 "Nodos", final artboards |
-| **Last reviewed against code** | #433 |
+| **Last reviewed against code** | #474 |
 
 ## Purpose
 
@@ -33,36 +33,42 @@ A community admin can look at any supply of the community the same way, from its
 
 - **Status:** Active
 - **Rule:** The selector MUST be the shared supply selector of "Mi consumo y ahorro", listing only the
-  user's own supply points in the active community, excluding plant-backing ones, and without the
-  "Todos mis puntos" option.
+  user's own supply points in the active community that are enabled today, excluding plant-backing
+  ones, and without the "Todos mis puntos" option. A supply disabled today MUST NOT be listed,
+  whether or not its exit is dated.
   - Each option reads "{nombre} · {CUPS}", the name as UI-SUP-010 names a supply. The one in
     `?supplyId=` is selected, or else the first.
   - The header, the selector's loading skeleton and the no-supply state are those of "Mi consumo y
     ahorro". A caller left with no supply to show sees the neutral "No tienes puntos de suministro en
     esta comunidad", not a failure, and no selector.
 - **Rationale:** There is one selector across the app. A plant's own supply point receives no share of
-  the plant's production.
-- **Implements:** n/a
-- **Source:** #432
+  the plant's production, and neither does a supply out of its community today. "Mi consumo y
+  ahorro" lists a supply that left with a dated exit for its history (UI-HIS-001); this page has
+  only today to show, and it has nothing today.
+- **Implements:** ADR-0007 in lucoenergia/conluz
+- **Source:** #432; changed in #474 (supplies disabled today are not listed)
 
 ### UI-TDY-003 — Another member's supply is reached only from its detail page, in the selector's own group
 
 - **Status:** Active
 - **Rule:** A supply the user does not own MUST be reachable only via "Ver datos de hoy" in
   `SupplyDetailHeader`, and MUST appear only in the selector's "Punto que estás consultando" group,
-  as in "Mi consumo y ahorro"; the action MUST NOT be rendered for plant-backing supplies.
-  - The action is rendered when the supply reports `canRead` and does not back a plant. It leads to
-    `/today?supplyId=<id>`. It is not part of the latest published month's block.
+  as in "Mi consumo y ahorro"; the action MUST NOT be rendered for plant-backing supplies, nor for
+  supplies disabled today.
+  - The action is rendered when the supply reports `canRead`, does not back a plant and is enabled.
+    It leads to `/today?supplyId=<id>`. It is not part of the latest published month's block.
   - A `?supplyId=` that is not one of the caller's own is shown only when it passes "Mi consumo y
-    ahorro"'s lookup (UI-HIS-001): the active community's `canManage`, and an enabled supply of the
-    active community that reports `canRead`. The group names its owner, and choosing one of the
-    caller's own supplies drops it.
+    ahorro"'s lookup (UI-HIS-001) under this page's rule: the active community's `canManage`, and a
+    supply of the active community that is enabled and reports `canRead`. The group names its
+    owner, and choosing one of the caller's own supplies drops it.
   - A community admin with no own supply sees that group alone, as in "Mi consumo y ahorro" (#385).
-  - An unknown, unreadable or plant-backing id is ignored, as if the page had none, without an
-    error. A failed lookup, with no own supply to show instead, offers a retry.
-- **Rationale:** The admin view is the same in every page that shows a supply's data.
-- **Implements:** n/a
-- **Source:** #432
+  - An unknown, unreadable, plant-backing or disabled id, the caller's own or not, is ignored, as if
+    the page had none, without an error. A failed lookup, with no own supply to show instead, offers a retry.
+- **Rationale:** The admin view is the same in every page that shows a supply's data. A supply out of
+  its community today has no data here, so neither the action nor the address leads to it.
+- **Implements:** ADR-0007 in lucoenergia/conluz
+- **Source:** #432; changed in #474 (supplies disabled today are not accepted, and the action is not
+  rendered for them)
 
 ### UI-TDY-004 — Every answer has its designed state
 

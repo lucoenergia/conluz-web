@@ -6,15 +6,16 @@
 | **Status** | Active |
 | **Routes** | `/historical-analysis` |
 | **Roles** | A caller who may read the active community (`canRead`): members and community admins |
-| **Domain rules** | EPR-001, EPR-003, EPR-004 (lucoenergia/conluz#409); EPR-005 (lucoenergia/conluz#545, #546); SEM-001 (lucoenergia/conluz#408); SEM-002, SEM-003, SEM-004, ENM-006, ENM-007, ENM-008 (lucoenergia/conluz#411); MCS-001, MCS-002 (lucoenergia/conluz#410); SCS-001 (lucoenergia/conluz#545); MCS-003 (lucoenergia/conluz#546); ADR-0005 in lucoenergia/conluz |
+| **Domain rules** | EPR-001, EPR-003, EPR-004 (lucoenergia/conluz#409); EPR-005 (lucoenergia/conluz#545, #546); SEM-001 (lucoenergia/conluz#408); SEM-002, SEM-003, SEM-004, ENM-006, ENM-007, ENM-008 (lucoenergia/conluz#411); MCS-001, MCS-002 (lucoenergia/conluz#410); SCS-001 (lucoenergia/conluz#545); MCS-003 (lucoenergia/conluz#546); SEM-005, SCS-003 (lucoenergia/conluz#652); SUP-016 (lucoenergia/conluz#647); ADR-0005, ADR-0007 in lucoenergia/conluz |
 | **Design reference** | Claude Design round 2 copy deck; round 3 copy deck for the period (#248); the member consumption analysis design, option A, for the evolution charts (#250) and the data table and CSV (#251); its round 3, for the mobile charts and the paired terms (#361) |
-| **Last reviewed against code** | #432 |
+| **Last reviewed against code** | #474 |
 
 Scope: the page shell, its menu entry and its supply selector (#247), the period: its anchor,
 selector, custom range picker, header and query string (#248), the period's card and totals
 (#249), the energy and savings evolution charts (#250), and the data table with its CSV download
 (#251), and a community admin's way in to a supply of the community from its detail page (#252),
 including an admin who owns no supplies (#385);
+the supplies that left their community, listed with their exit date (#474);
 the mobile charts and the terms paired across the charts, the table and the CSV (#361); a single
 day shown hour by hour (#378).
 All of them read the period through `useHistoricalPeriod`
@@ -28,23 +29,31 @@ here too, and opens another member's supply from its detail page, one at a time.
 
 ## Rules
 
-### UI-HIS-001 — The selector lists the caller's own enabled supplies, and a community admin may open any enabled supply of the active community
+### UI-HIS-001 — The selector lists the caller's own supplies that have figures, and a community admin may open any such supply of the active community
 
 - **Status:** Active
 - **Rule:**
-  - The page MUST list the caller's own enabled supplies in the active community and "Todos mis
-    puntos", for members and community admins alike. The selector, labelled "Punto de suministro",
-    MUST offer "Todos mis puntos" first among them, as the default, then one option per supply.
-    A supply MUST be shown in two lines, in the closed field, its options and the bottom sheet
+  - The page MUST list "Todos mis puntos" and the caller's own supplies in the active community
+    that are enabled or disabled with a `statusEffectiveDate`, for members and community admins
+    alike. A supply disabled with no `statusEffectiveDate` MUST NOT be listed. The selector,
+    labelled "Punto de suministro", MUST offer "Todos mis puntos" first among them, as the default,
+    then the enabled supplies in the order the listing returns them, then the disabled ones, the
+    most recent `statusEffectiveDate` first.
+  - A supply MUST be shown in two lines, in the closed field, its options and the bottom sheet
     alike: its name first, falling back to the address as UI-SUP-010 does, then its CUPS. Both lines
     MUST wrap and MUST NOT be truncated, with no ellipsis and no tooltip; "Todos mis puntos" stays
     one line. An option MUST be tagged "Punto de planta", on its first line, exactly when the
-    supply's `plant` reference is non-null. The footer
-    "Solo aparecen tus puntos activos en esta comunidad." MUST be shown under it. Below `sm` the
-    selector MUST open as a bottom sheet.
-  - A community admin MAY open any enabled supply of the active community through `?supplyId=`. It
-    is looked up only when the active community reports `canManage`, and selectable only when it is
-    enabled, belongs to the active community and reports `canRead`.
+    supply's `plant` reference is non-null. A disabled supply MUST be tagged on its first line with
+    its status label, "De baja desde el {dd/mm/aaaa}", as the supply list labels it (UI-SUP-013);
+    the tag wraps and is never truncated. Below `sm` the selector MUST open as a bottom sheet.
+  - The footer "Un punto dado de baja solo tiene datos hasta el día anterior a su fecha de baja."
+    MUST be shown under the selector exactly when it lists a disabled supply, in either group.
+    Otherwise there MUST be no footer.
+  - A community admin MAY open any supply of the active community through `?supplyId=` that the
+    selector would list for its owner. It is looked up only when the active community reports
+    `canManage`, and selectable only when it is enabled or disabled with a `statusEffectiveDate`,
+    belongs to the active community and reports `canRead`. A supply disabled with no
+    `statusEffectiveDate` is ignored, as an unknown id is (UI-HIS-002).
   - That supply MUST be shown in its own group, "Punto que estás consultando", above the caller's
     own, its second line reading "{CUPS} · de {titular}" when the response carries the owner's
     member record and "{CUPS}" when it does not. Choosing any other option MUST remove it from the
@@ -53,7 +62,8 @@ here too, and opens another member's supply from its detail page, one at a time.
     the same height and styled alike, the footer under the supply field only. Below `sm` they are
     stacked.
   - For a caller who owns no supplies, the selector MUST list only the viewed supply, with no
-    "Todos mis puntos" and no footer, in the dropdown and in the bottom sheet alike.
+    "Todos mis puntos", in the dropdown and in the bottom sheet alike; the footer follows the rule
+    above, so it is shown only when the viewed supply is disabled.
   - "Todos mis puntos" MUST stay the caller's own supplies, read from the caller's own membership.
     For a caller who owns no supplies the membership MUST NOT be asked at all: not its latest
     published month, not its figures, not its series.
@@ -61,20 +71,24 @@ here too, and opens another member's supply from its detail page, one at a time.
   energy, so the list is never the community's whole. A community admin still sees every figure of
   the supplies they manage, through this one analysis page, opened from the supply's detail page
   (UI-SUP-015), rather than a second analysis screen. The caller's own listing spans every
-  community they belong to, so it is narrowed to the active one. A disabled supply is hidden until
-  what a disabled supply means is decided, and the footer says so. The plant tag reads the
+  community they belong to, so it is narrowed to the active one. A supply that left its community
+  keeps its history until its exit, and its figures stop there (ADR-0007, SEM-005), so it is listed,
+  after the supplies still in it and labelled as the supply list labels it, and the footer says
+  what its data covers; with none listed, the footer would explain nothing. A supply disabled
+  before status changes were dated has no active hour, so no figures at all (SUP-016), and the
+  page would have nothing to show for it. The plant tag reads the
   reference the backend sets for a plant's own supply (lucoenergia/conluz#411), never the supply's
   name. The owner's member record, when the response carries one, says whose supply the admin is
   reading, with no second request. For a caller who owns no supplies, "Todos mis puntos" would
-  always be empty and the footer would describe a list that is not there, so neither is offered,
-  and the membership they would read is never asked. A name, a CUPS and an owner do not fit one
+  always be empty, so it is not offered, and the membership they would read is never asked. A name, a CUPS and an owner do not fit one
   line on a phone, and a cut name or CUPS is a wrong supply waiting to happen, so a supply takes two
   lines and is never truncated; the period selector beside it matches its field, so the row reads as
   one set of filters.
-- **Implements:** n/a
+- **Implements:** SEM-005, SUP-016; ADR-0007 in lucoenergia/conluz
 - **Source:** #247; changed in #252 (a community admin opens a supply of the community); changed
   in #385 (a community admin who owns no supplies); changed in #432 (two lines, never truncated,
-  the row with the period selector)
+  the row with the period selector); changed in #474 (supplies disabled with a dated exit are
+  listed, labelled, after the enabled ones; the footer)
 
 ### UI-HIS-002 — The selection is held in the address, and does not survive a community switch
 
@@ -87,10 +101,11 @@ here too, and opens another member's supply from its detail page, one at a time.
     supplies, once the listing has succeeded; for any other id, once the active community's
     `canManage` and, where it is granted, the supply's lookup have answered. While any of them is
     pending, or the listing has failed, the parameter MUST be left as it is.
-  - For a community admin, an enabled supply of the active community that reports `canRead` is
-    selectable (UI-HIS-001). Somebody else's supply for a caller without `canManage`, a supply of
-    another community, a disabled one, one that does not report `canRead`, an unknown id and a
-    failed lookup are not.
+  - For a community admin, a supply of the active community that is enabled or disabled with a
+    `statusEffectiveDate`, and that reports `canRead`, is selectable (UI-HIS-001). Somebody else's
+    supply for a caller without `canManage`, a supply of another community, one disabled with no
+    `statusEffectiveDate`, one that does not report `canRead`, an unknown id and a failed lookup
+    are not.
   - A refused or missing lookup MUST NOT be retried.
   - A community switch MUST drop the parameter, and the page remounts on "Todos mis puntos".
 - **Rationale:** Another page can link here with a supply preselected. A stale or foreign link is an
@@ -100,18 +115,19 @@ here too, and opens another member's supply from its detail page, one at a time.
   belongs to one community, so its id cannot follow the caller into another.
 - **Implements:** n/a
 - **Source:** #247; changed in #252 (a community admin's selectable supplies); changed in #385 (the
-  fallback for a caller who owns no supplies)
+  fallback for a caller who owns no supplies); changed in #474 (a supply disabled with a dated exit
+  is selectable)
 
 ### UI-HIS-003 — No own supply here is a neutral state, not a failure
 
 - **Status:** Active
 - **Rule:**
   - The neutral notice "No tienes puntos de suministro en esta comunidad", with no alert colour and
-    no controls, MUST be shown only when the caller owns no enabled supply in the active community
-    and there is no selectable viewed supply (UI-HIS-001), and never while either is still being
-    resolved: while the listing, the active community's `canManage` or the supply's lookup is
-    pending, a placeholder MUST be shown instead. This holds for a member and a community admin
-    alike.
+    no controls, MUST be shown only when the caller owns no supply in the active community that the
+    selector lists (UI-HIS-001) and there is no selectable viewed supply, and never while either is
+    still being resolved: while the listing, the active community's `canManage` or the supply's
+    lookup is pending, a placeholder MUST be shown instead. This holds for a member and a community
+    admin alike.
   - A failed listing MUST NOT show that notice nor the selector, and MUST report the error as the
     supply list does.
   - For a caller who owns no supplies, a lookup of the viewed supply that failed (a server or
@@ -123,7 +139,7 @@ here too, and opens another member's supply from its detail page, one at a time.
   to fall back to, the caller is offered the retry instead.
 - **Implements:** n/a
 - **Source:** #247; changed in #385 (a community admin who owns no supplies opens a supply of the
-  community)
+  community); changed in #474 (a supply disabled with a dated exit counts as one to show)
 
 ### UI-HIS-004 — The community menu leads here right after Datos de hoy
 
@@ -584,6 +600,24 @@ here too, and opens another member's supply from its detail page, one at a time.
   `startsAt`.
 - **Source:** #378
 
+### UI-HIS-029 — A selected supply that left its community says since when, and has gaps from that day
+
+- **Status:** Active
+- **Rule:**
+  - With a disabled supply selected, a neutral note MUST be shown under the selectors, never an
+    alert: "Este punto está de baja desde el {dd/mm/aaaa}. Desde ese día no tiene datos.", the date
+    being its `statusEffectiveDate`.
+  - Its period MUST be anchored as any supply's is (UI-HIS-005): its own latest published month,
+    which the backend resolves over its active hours.
+  - The days of a period from the exit on MUST show as gaps (UI-HIS-015), never as an error. A
+    custom range after its latest published month is clamped to it, as any range is (UI-HIS-008).
+- **Rationale:** The admin and the member read why the chart is empty after the exit. The backend
+  already cuts the supply's figures and series at its exit and returns its out days as gaps, so the
+  page needs no rule of its own for them: the existing gap states say what is missing, and the note
+  says why.
+- **Implements:** SEM-001, SEM-005, SCS-003 (lucoenergia/conluz#652); ADR-0007 in lucoenergia/conluz
+- **Source:** #474
+
 ## States
 
 | State | Rendered | Actions available |
@@ -592,7 +626,7 @@ here too, and opens another member's supply from its detail page, one at a time.
 | Empty | The title and the neutral notice (UI-HIS-003) | None |
 | No own supply, another supply being resolved | The title and a placeholder where the selector goes, with `?supplyId=` left as it is (UI-HIS-003) | None |
 | No own supply, viewed supply failed to load | The title and an error with "Reintentar", with `?supplyId=` left as it is (UI-HIS-003) | Retrying |
-| No own supply, viewed supply | The title, the supply selector holding only "Punto que estás consultando", with no "Todos mis puntos" and no footer (UI-HIS-001), and below it what any selected supply shows | Choosing a period |
+| No own supply, viewed supply | The title, the supply selector holding only "Punto que estás consultando", with no "Todos mis puntos", and a footer only when that supply is disabled (UI-HIS-001), and below it what any selected supply shows | Choosing a period |
 | Supplies, another supply being resolved | The title and the supply selector on "Todos mis puntos", with `?supplyId=` left as it is (UI-HIS-002) | Choosing a supply |
 | Supplies, anchor pending | The title, the supply selector and a placeholder where the period selector goes | Choosing a supply |
 | Supplies, nothing published | The title, the supply selector and the neutral "Todavía no hay datos publicados" (UI-HIS-005) | Choosing a supply |
@@ -606,6 +640,7 @@ here too, and opens another member's supply from its detail page, one at a time.
 | Supplies, period, table pending | Under the evolution card, a placeholder where the data table goes, and "Descargar CSV" disabled | Choosing a supply or a period |
 | Supplies, period, table failed | Under the evolution card, the neutral line "La tabla estará disponible cuando se carguen tus datos." and "Descargar CSV" disabled; the failure itself is reported, with "Reintentar", only by the period card (UI-HIS-010) or the evolution charts (UI-HIS-019) that own the request | Choosing a supply or a period; retrying from the block that reports the failure |
 | Supplies, period, table | Under the evolution card, "Tus datos": a row per slot (UI-HIS-021), the totals row (UI-HIS-022), seven rows until "Ver todos"; below `sm`, a card per row | Choosing a supply or a period; "Ver todos" / "Ver menos"; "Descargar CSV" (UI-HIS-023, UI-HIS-024) |
+| Supplies, a disabled supply selected | Whatever the states above give for it, with the neutral note "Este punto está de baja desde el {dd/mm/aaaa}. Desde ese día no tiene datos." under the selectors, and the days from its exit as gaps (UI-HIS-029) | Choosing a supply or a period |
 | Error | The title only; the error is reported as on the supply list | None |
 
 Every state also shows the page's breadcrumb above the title (UI-LAY-003).
@@ -614,5 +649,4 @@ Every state also shows the page's breadcrumb above the title (UI-LAY-003).
 
 | Exception | Reason | Expires when | Source |
 | --- | --- | --- | --- |
-| Disabled supplies are hidden from the selector | What a disabled supply means is not decided yet | The disabled-supply decision is made | #247 |
 | Below `sm`, each energy row of the evolution card shows `consumptionKWh`, computed in the client as `selfConsumptionKWh + gridImportKWh` of the same bucket (`evolutionSeries.ts` `slotOf`, read as `consumptionKWh` by `consumptionSeries.ts`, shown by `EnergyEvolutionRows.tsx`, UI-HIS-025) | Departs from UI-HIS-010, under which the client never computes a sum shown as text. Accepted because it adds two fields of one bucket, for one slot, never across buckets or periods. Since each field is rounded to 3 decimals, it can differ from a server total by at most 0.001 kWh. A backend field would add a column to the five consumption bucket schemas behind the six series operations for this one figure | A series bucket carries a server-computed consumption total, or another client needs that total | #378 |
