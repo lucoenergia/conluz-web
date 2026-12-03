@@ -53,6 +53,15 @@ export const HELP_TERMS: HelpTerm[] = [
     ],
   },
   {
+    term: "Días incompletos",
+    meaning:
+      "los días del periodo analizado en que Datadis no tiene datos de un punto para todas las horas, contados desde su primer dato publicado. Se listan para todo el periodo analizado, no solo para el de un acuerdo. Explican la parte sin datos de la producción no atribuida.",
+  },
+  {
+    term: "Horas sin datos",
+    meaning: "las horas de esos días que no tienen ningún dato publicado en Datadis.",
+  },
+  {
     term: "Sale del reparto",
     meaning: "un punto que no está en este acuerdo, o que pasa a 0 % después de tener más de 0 en el acuerdo anterior.",
   },

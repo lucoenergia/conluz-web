@@ -29,6 +29,7 @@ import { OBSERVED_SHARING_ICON } from "../plantDetail/sectionIcons";
 import { groupBySupply } from "./anomalyGroups";
 import { agreementClaimSource, claimableAnomalies } from "./claimText";
 import { ClaimTextDialog } from "./ClaimTextDialog";
+import { DataGaps } from "./DataGaps";
 import { ObservationChip } from "./ObservationChip";
 import { ObservationNotComputable } from "./ObservationNotComputable";
 import { ObservationProgress } from "./ObservationProgress";
@@ -661,7 +662,9 @@ const ObservedState: FC<{
       </Box>
 
       {summary.unallocatedShare !== null && (
-        <UnattributedProductionSection share={summary.unallocatedShare} rowHash={rowHash} />
+        <UnattributedProductionSection share={summary.unallocatedShare} rowHash={rowHash}>
+          <DataGaps analysis={observation.analysis} heading="h3" headingId="observation-data-gaps" />
+        </UnattributedProductionSection>
       )}
     </>
   );

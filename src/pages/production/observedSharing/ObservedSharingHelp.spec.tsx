@@ -73,6 +73,11 @@ describe("ObservedSharingHelp", () => {
           "Total: la producción no atribuida, igual a «Sin datos» más «Sin registrar o no observable», menos «Recibido de más». Si la cifra total es negativa, algún dato de Datadis es erróneo.",
       ],
       [
+        "Días incompletos",
+        "los días del periodo analizado en que Datadis no tiene datos de un punto para todas las horas, contados desde su primer dato publicado. Se listan para todo el periodo analizado, no solo para el de un acuerdo. Explican la parte sin datos de la producción no atribuida.",
+      ],
+      ["Horas sin datos", "las horas de esos días que no tienen ningún dato publicado en Datadis."],
+      [
         "Sale del reparto",
         "un punto que no está en este acuerdo, o que pasa a 0 % después de tener más de 0 en el acuerdo anterior.",
       ],

@@ -20,6 +20,7 @@ import { ObservationChip } from "./ObservationChip";
 import { ObservedAgreementCard } from "./ObservedAgreementCard";
 import { ObservedAnomalies } from "./ObservedAnomalies";
 import { ClaimTextDialog } from "./ClaimTextDialog";
+import { DataGaps } from "./DataGaps";
 import { claimableAnomalies } from "./claimText";
 import { ObservedSharingHelp } from "./ObservedSharingHelp";
 import { ObservationNotComputable } from "./ObservationNotComputable";
@@ -213,6 +214,10 @@ const AnalysedState: FC<{ plantId: string; plant: PlantResponse; observation: Pl
       </Box>
 
       <NotComputableSupplies observation={observation} />
+
+      <Box sx={sxStyles.pageContainer}>
+        <DataGaps analysis={observation.analysis} heading="h2" headingId="observed-data-gaps" />
+      </Box>
     </>
   );
 };
