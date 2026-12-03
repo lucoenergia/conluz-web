@@ -95,6 +95,7 @@ function observationFixture(overrides: Partial<SharingAgreementObservationRespon
         status: SharingAgreementReferenceResponseStatus.PUBLISHED,
       }),
       distributorFileSentOn: "2025-02-10",
+      legalActivationDate: "2025-03-01",
       mostFrequentObservedDate: { from: "2025-03-01", to: "2025-03-01" },
       coefficientStatusCounts: buildObservationStatusCounts({
         appliedSameDate: 2,
@@ -511,6 +512,26 @@ describe("SharingAgreementObservationPage", () => {
       "href",
       `/plants/${PLANT_ID}/sharing-agreements/${AGREEMENT_ID}`,
     );
+  });
+
+  test("UI-AGR-050: 'Fichero enviado' shows the legal activation date under the sent date, and nothing more without one", () => {
+    renderPage();
+    const header = screen.getByTestId("detail-header");
+
+    expect(within(header).getByText("10/02/2025")).toBeInTheDocument();
+    expect(within(header).getByText("Activación legal 01/03/2025")).toBeInTheDocument();
+    cleanup();
+
+    const fixture = observationFixture();
+    renderPage({
+      observation: query.success<typeof getSharingAgreementObservation>({
+        ...fixture,
+        summary: { ...fixture.summary, distributorFileSentOn: null, legalActivationDate: null },
+      }),
+    });
+
+    expect(within(screen.getByTestId("detail-header")).getByText("Sin registrar")).toBeInTheDocument();
+    expect(screen.queryByText(/Activación legal/)).not.toBeInTheDocument();
   });
 
   test("shows the catalogue's text when the agreement is not observable", () => {
@@ -1269,18 +1290,29 @@ describe("SharingAgreementObservationPage", () => {
       expect(screen.queryByRole("button", { name: CLAIM_BUTTON })).not.toBeInTheDocument();
     });
 
-    test("UI-AGR-046: the button is not rendered when the agreement's only anomaly is APPLIED_BEFORE_SENT", () => {
+    test("UI-AGR-046: the button is rendered when the agreement's only anomaly is APPLIED_EARLY", () => {
       renderPage({
         observation: withAnomalies([
-          buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_BEFORE_SENT, expectedBeta: 0.03 }),
+          buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_EARLY, expectedBeta: 0.03 }),
         ]),
       });
 
       expect(screen.getByRole("heading", { name: "Anomalías de este acuerdo (1)" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: CLAIM_BUTTON })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: CLAIM_BUTTON })).toBeInTheDocument();
     });
 
-    test("UI-AGR-047: the agreement's claim lists its claimable anomalies, in date order, and leaves out APPLIED_BEFORE_SENT", async () => {
+    test("UI-AGR-046: the button is rendered when the agreement's only anomaly is APPLIED_LATE", () => {
+      renderPage({
+        observation: withAnomalies([
+          buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_LATE, expectedBeta: 0.03 }),
+        ]),
+      });
+
+      expect(screen.getByRole("heading", { name: "Anomalías de este acuerdo (1)" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: CLAIM_BUTTON })).toBeInTheDocument();
+    });
+
+    test("UI-AGR-047: the agreement's claim lists its claimable anomalies, APPLIED_EARLY included, in date order", async () => {
       renderPage({
         observation: withAnomalies([
           buildSharingAnomaly({
@@ -1293,9 +1325,10 @@ describe("SharingAgreementObservationPage", () => {
           }),
           buildSharingAnomaly({
             supply: SUR,
-            type: SharingAnomalyResponseType.APPLIED_BEFORE_SENT,
+            type: SharingAnomalyResponseType.APPLIED_EARLY,
             start: { from: "2025-02-10", to: "2025-02-10" },
             end: "2025-02-19",
+            expectedBeta: 0.0412,
           }),
           buildSharingAnomaly({
             supply: NORTE,
@@ -1314,8 +1347,8 @@ describe("SharingAgreementObservationPage", () => {
       expect(items).toEqual([
         `1. CUPS ${NORTE.code}.\nDel 01/03/2025 al 30/06/2025, no se le ha aplicado el coeficiente comunicado de 3,1500 %; recibe aproximadamente un 1,23 %.`,
         `2. CUPS ${NORTE.code}.\nDesde el 01/09/2025 hasta la fecha de los últimos datos publicados (31/10/2026), no se le ha aplicado el coeficiente comunicado de 3,1500 %; recibe aproximadamente un 4,12 %.`,
+        `3. CUPS ${SUR.code}.\nDel 10/02/2025 al 19/02/2025, se le aplicó el coeficiente comunicado de 4,1200 % antes del 01/03/2025, fecha desde la que debía aplicarse según la Orden TED/1247/2021.`,
       ]);
-      expect(text).not.toContain(SUR.code);
     });
 
     test("UI-AGR-046, UI-AGR-049: opening the dialog and copying make no request", async () => {

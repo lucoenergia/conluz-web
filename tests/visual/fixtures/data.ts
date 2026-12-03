@@ -2141,13 +2141,14 @@ const NO_COUNTS = {
 const ORIGINAL_OBSERVED: SharingAgreementObservationSummaryResponse = {
   sharingAgreement: { id: "00000000-1111-2222-3333-444444444444", name: "Reparto original 2022", status: "SUPERSEDED" },
   distributorFileSentOn: "2023-03-15",
+  legalActivationDate: "2023-05-01",
   earliestObservedDate: { from: null, to: "2023-04-01" },
   mostFrequentObservedDate: { from: null, to: "2023-04-01" },
   coefficientStatusCounts: { ...NO_COUNTS, appliedSameDate: 4, noData: 1 },
   leavingStatusCounts: NO_COUNTS,
   leavesDistributionStatusCounts: NO_COUNTS,
   anomalies: [],
-  anomalyCounts: { unknownCoefficient: 0, reverted: 0, energyOutsideAgreement: 0, noEnergyInAgreement: 0, appliedBeforeSent: 0, notApplied: 0 },
+  anomalyCounts: { unknownCoefficient: 0, reverted: 0, energyOutsideAgreement: 0, noEnergyInAgreement: 0, appliedEarly: 0, appliedLate: 0, notApplied: 0 },
   unallocatedShare: { days: 700, unallocated: 0.042, registeredShareWithoutData: 0.03, from: "2023-04-01", to: "2025-03-03" },
   recommendations: ["NONE"],
 };
@@ -2204,6 +2205,7 @@ const IN_FORCE_ANOMALIES: SharingAgreementObservationSummaryResponse["anomalies"
 const IN_FORCE_OBSERVED: SharingAgreementObservationSummaryResponse = {
   sharingAgreement: { id: "eeeeeeee-ffff-0000-1111-222222222222", name: "Reparto vecinos bloque A", status: "PUBLISHED" },
   distributorFileSentOn: "2025-02-10",
+  legalActivationDate: "2025-03-01",
   earliestObservedDate: { from: "2025-02-26", to: "2025-03-04" },
   mostFrequentObservedDate: { from: "2025-02-26", to: "2025-03-04" },
   coefficientStatusCounts: { ...NO_COUNTS, appliedSameDate: 1, appliedDifferentDate: 1, notDistinguishable: 1, noData: 1 },
@@ -2211,7 +2213,7 @@ const IN_FORCE_OBSERVED: SharingAgreementObservationSummaryResponse = {
   // Casa Norte, which drops to 0 % on its date (FIXED_AGREEMENT_OBSERVATION, #623).
   leavesDistributionStatusCounts: { ...NO_COUNTS, appliedSameDate: 1 },
   anomalies: IN_FORCE_ANOMALIES,
-  anomalyCounts: { unknownCoefficient: 1, reverted: 1, energyOutsideAgreement: 0, noEnergyInAgreement: 0, appliedBeforeSent: 0, notApplied: 2 },
+  anomalyCounts: { unknownCoefficient: 1, reverted: 1, energyOutsideAgreement: 0, noEnergyInAgreement: 0, appliedEarly: 0, appliedLate: 0, notApplied: 2 },
   unallocatedShare: { days: 600, unallocated: 0.067, registeredShareWithoutData: 0.03, from: "2025-03-04", to: "2026-10-31" },
   recommendations: ["SET_DATES", "REVIEW_ANOMALIES"],
 };

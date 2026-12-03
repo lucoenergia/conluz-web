@@ -24,8 +24,8 @@ describe("anomaly grouping", () => {
 
   test("UI-AGR-024: an anomaly about the whole agreement still sits under the supply it names", () => {
     const groups = groupBySupply([
-      anomaly("a1", "A", SharingAnomalyResponseType.APPLIED_BEFORE_SENT),
-      anomaly("a2", "B", SharingAnomalyResponseType.APPLIED_BEFORE_SENT),
+      anomaly("a1", "A", SharingAnomalyResponseType.APPLIED_EARLY),
+      anomaly("a2", "B", SharingAnomalyResponseType.APPLIED_EARLY),
     ]);
 
     expect(groups.map((group) => group.supply.id)).toEqual(["A", "B"]);

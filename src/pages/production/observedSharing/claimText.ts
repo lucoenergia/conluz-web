@@ -3,6 +3,7 @@ import {
   type ObservedDateResponse,
   type PlantResponse,
   type PlantSharingObservationResponse,
+  type SharingAgreementObservationSummaryResponse,
   type SharingAgreementObservationResponse,
   type SharingAnomalyResponse,
 } from "../../../api/models";
@@ -11,8 +12,8 @@ import { groupAnomalies } from "./anomalyGroups";
 import { formatDay } from "./observedSharingFormat";
 
 /**
- * The anomalies the distributor answers for (UI-AGR-047). APPLIED_BEFORE_SENT
- * is left out: it usually means the sent date registered in Conluz is wrong.
+ * The anomalies the distributor answers for (UI-AGR-047). An early application
+ * is claimed too: the help asks the admin to check the sent date first.
  */
 const CLAIMABLE_TYPES: ReadonlySet<SharingAnomalyResponseType> = new Set([
   SharingAnomalyResponseType.NOT_APPLIED,
@@ -20,6 +21,8 @@ const CLAIMABLE_TYPES: ReadonlySet<SharingAnomalyResponseType> = new Set([
   SharingAnomalyResponseType.REVERTED,
   SharingAnomalyResponseType.ENERGY_OUTSIDE_AGREEMENT,
   SharingAnomalyResponseType.NO_ENERGY_IN_AGREEMENT,
+  SharingAnomalyResponseType.APPLIED_EARLY,
+  SharingAnomalyResponseType.APPLIED_LATE,
 ]);
 
 /**
@@ -41,22 +44,36 @@ export const agreementClaimSource = (observation: SharingAgreementObservationRes
   unattributedAnomalies: [],
 });
 
+/** A claimable anomaly with the summary of the agreement it is attributed to, if any. */
+interface ClaimItem {
+  anomaly: SharingAnomalyResponse;
+  summary?: SharingAgreementObservationSummaryResponse;
+}
+
 /**
  * The source's claimable anomalies, attributed and not (UI-AGR-047): supplies in
  * the order the page lists them (UI-AGR-024), grouped as the page groups them
  * and then filtered, so a supply keeps its place even when its first anomaly
  * is not claimable; each supply's parts by start date, which the page does not
  * do. A stable sort keeps the analysis's order between parts starting the same day.
+ * Each carries its agreement's summary, which the anomaly itself does not hold.
  */
-export function claimableAnomalies(source: ClaimSource): SharingAnomalyResponse[] {
-  return groupAnomalies(source.sharingAgreements, source.unattributedAnomalies).flatMap((group) =>
-    group.supplies.flatMap(({ anomalies }) =>
+function claimItems(source: ClaimSource): ClaimItem[] {
+  const summaries = new Map(source.sharingAgreements.map((summary) => [summary.sharingAgreement.id, summary]));
+  return groupAnomalies(source.sharingAgreements, source.unattributedAnomalies).flatMap((group) => {
+    const summary = group.agreement && summaries.get(group.agreement.id);
+    return group.supplies.flatMap(({ anomalies }) =>
       anomalies
         .filter((anomaly) => CLAIMABLE_TYPES.has(anomaly.type))
-        .sort((a, b) => startDay(a).localeCompare(startDay(b))),
-    ),
-  );
+        .sort((a, b) => startDay(a).localeCompare(startDay(b)))
+        .map((anomaly) => ({ anomaly, summary })),
+    );
+  });
 }
+
+/** The source's claimable anomalies, in the order the claim lists them (UI-AGR-047). */
+export const claimableAnomalies = (source: ClaimSource): SharingAnomalyResponse[] =>
+  claimItems(source).map(({ anomaly }) => anomaly);
 
 /**
  * A share on the 0-1 scale as a Spanish percentage number with its decimals and
@@ -73,11 +90,20 @@ const registered = (expectedBeta: number | null) =>
 const observed = (observedBeta: number) => percentNumber(observedBeta, 2);
 
 /**
+ * The day the agreement had to be applied from (Orden TED/1247/2021): its
+ * legal activation date, never the anomaly's end, which may come before it.
+ * The backend sends an early or late anomaly only for an agreement with one;
+ * the placeholder keeps a contract break visible (UI-AGR-048).
+ */
+const legalDate = (summary: SharingAgreementObservationSummaryResponse | undefined) =>
+  summary?.legalActivationDate ? formatDay(summary.legalActivationDate) : "[FECHA DE ACTIVACIÓN LEGAL]";
+
+/**
  * What the distributor applied, by type, and, for a swap, the supply it is
  * swapped with by its CUPS. It follows the period, after a comma, so it starts
  * in lower case.
  */
-function sentence(anomaly: SharingAnomalyResponse): string {
+function sentence({ anomaly, summary }: ClaimItem): string {
   const expected = registered(anomaly.expectedBeta);
   const beta = observed(anomaly.observedBeta);
   switch (anomaly.type) {
@@ -95,6 +121,10 @@ function sentence(anomaly: SharingAnomalyResponse): string {
       return `recibe aproximadamente un ${beta} % de la energía de la instalación, aunque no figura en el reparto comunicado.`;
     case SharingAnomalyResponseType.NO_ENERGY_IN_AGREEMENT:
       return `no recibe energía de la instalación, aunque su coeficiente comunicado es ${expected} %.`;
+    case SharingAnomalyResponseType.APPLIED_EARLY:
+      return `se le aplicó el coeficiente comunicado de ${expected} % antes del ${legalDate(summary)}, fecha desde la que debía aplicarse según la Orden TED/1247/2021.`;
+    case SharingAnomalyResponseType.APPLIED_LATE:
+      return `se le aplicó aproximadamente un ${beta} % en lugar del coeficiente comunicado de ${expected} %, que según la Orden TED/1247/2021 debía aplicarse desde el ${legalDate(summary)}.`;
     default:
       throw new Error(`Not a claimable anomaly type: ${anomaly.type}`);
   }
@@ -129,9 +159,9 @@ function period(start: ObservedDateResponse, end: string | null, analysedTo: str
 export function buildClaimText(source: ClaimSource, plant: Pick<PlantResponse, "regulatoryCode">): string {
   const cau = plant.regulatoryCode?.trim() || "[CAU]";
   const analysedTo = source.analysis.analysedTo ?? "";
-  const items = claimableAnomalies(source).map(
-    (anomaly, index) =>
-      `${index + 1}. CUPS ${anomaly.supply.code}.\n${period(anomaly.start, anomaly.end, analysedTo)}, ${sentence(anomaly)}`,
+  const items = claimItems(source).map(
+    (item, index) =>
+      `${index + 1}. CUPS ${item.anomaly.supply.code}.\n${period(item.anomaly.start, item.anomaly.end, analysedTo)}, ${sentence(item)}`,
   );
 
   return [

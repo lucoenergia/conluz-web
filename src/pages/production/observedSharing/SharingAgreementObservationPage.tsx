@@ -9,6 +9,7 @@ import {
   type ObservationStatusCountsResponse,
   type PlantResponse,
   type SharingAgreementObservationResponse,
+  type SharingAgreementObservationSummaryResponse,
 } from "../../../api/models";
 import { BreadCrumb } from "../../../components/Breadcrumb";
 import { DetailHeader } from "../../../components/DetailHeader";
@@ -69,6 +70,26 @@ const statusCount = (counts: ObservationStatusCountsResponse, status: Coefficien
 
 /** How many coefficient rows show before "Mostrar todos". */
 const INITIAL_ROWS = 10;
+
+/**
+ * The "Fichero enviado" fact: the sent date, with the legal activation date
+ * under it when the agreement has one (UI-AGR-050).
+ */
+function sentOnValue(summary: SharingAgreementObservationSummaryResponse): ReactNode {
+  if (!summary.distributorFileSentOn) return "Sin registrar";
+  const sentOn = formatDay(summary.distributorFileSentOn);
+  if (!summary.legalActivationDate) return sentOn;
+  return (
+    <>
+      <Box component="span" sx={{ display: "block" }}>
+        {sentOn}
+      </Box>
+      <Box component="span" sx={{ display: "block", fontWeight: 400, color: colors.text.subtle }}>
+        {`Activación legal ${formatDay(summary.legalActivationDate)}`}
+      </Box>
+    </>
+  );
+}
 
 /**
  * An observed β beside the registered one. Within ±0.1 percentage points it
@@ -681,7 +702,7 @@ export const SharingAgreementObservationPage: FC = () => {
                       {
                         label: "Fichero enviado",
                         shortLabel: "Enviado",
-                        value: summary.distributorFileSentOn ? formatDay(summary.distributorFileSentOn) : "Sin registrar",
+                        value: sentOnValue(summary),
                       },
                       { label: "Aplicación", value: formatAgreementApplication(summary) },
                       { label: "Anomalías", value: String(summary.anomalies.length) },

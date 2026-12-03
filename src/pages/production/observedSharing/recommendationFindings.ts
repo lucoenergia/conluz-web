@@ -34,7 +34,8 @@ const ANOMALY_TYPE_COUNTED: Record<SharingAnomalyResponseType, [singular: string
   REVERTED: ["vuelve a un coeficiente anterior", "vuelven a un coeficiente anterior"],
   ENERGY_OUTSIDE_AGREEMENT: ["recibe energía fuera del acuerdo", "reciben energía fuera del acuerdo"],
   NO_ENERGY_IN_AGREEMENT: ["no recibe energía en el acuerdo", "no reciben energía en el acuerdo"],
-  APPLIED_BEFORE_SENT: ["aplicado antes del envío", "aplicados antes del envío"],
+  APPLIED_EARLY: ["aplicado antes de plazo", "aplicados antes de plazo"],
+  APPLIED_LATE: ["aplicado tarde", "aplicados tarde"],
   NOT_APPLIED: ["coeficiente no aplicado", "coeficientes no aplicados"],
 };
 

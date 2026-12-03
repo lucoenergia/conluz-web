@@ -32,6 +32,11 @@ export interface SharingAgreementObservationSummaryResponse {
   leavesDistributionStatusCounts: ObservationStatusCountsResponse;
   /** Number of its leaving rows in each status */
   leavingStatusCounts: ObservationStatusCountsResponse;
+  /**
+     * Local day the agreement's coefficients take effect by law (Orden TED/1247/2021): the 1st of the month after distributorFileSentOn when it is the 1st to the 10th, the 1st of the second month after it from the 11th on. Null when no sent date is recorded.
+     * @nullable
+     */
+  legalActivationDate: string | null;
   /** Most frequent observed application date of its coefficients. Null when none was observed. */
   mostFrequentObservedDate: SharingAgreementObservationSummaryResponseMostFrequentObservedDate;
   /** What to do with the agreement, in this order: SET_DATES, DEACTIVATE, REVIEW_ANOMALIES; NONE when none applies. Empty when the plant is not computable. Never a coefficient value. */

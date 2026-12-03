@@ -110,7 +110,8 @@ export const ObservedAgreementCard: FC<ObservedAgreementCardProps> = ({ plantId,
         <SharingAgreementStatusChip status={agreement.status} />
         <Typography variant="body2" sx={{ color: colors.text.body }}>
           {summary.distributorFileSentOn
-            ? `Fichero enviado el ${formatDay(summary.distributorFileSentOn)}`
+            ? `Fichero enviado el ${formatDay(summary.distributorFileSentOn)}` +
+              (summary.legalActivationDate ? ` · Activación legal el ${formatDay(summary.legalActivationDate)}` : "")
             : "Fichero enviado: sin registrar"}
         </Typography>
         <Typography sx={{ fontWeight: 600 }}>{formatAgreementApplication(summary)}</Typography>
