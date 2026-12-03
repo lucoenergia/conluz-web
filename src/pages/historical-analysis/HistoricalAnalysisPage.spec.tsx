@@ -334,6 +334,14 @@ describe("HistoricalAnalysisPage", () => {
       expect(container.querySelector(".MuiAlert-root")).toBeNull();
     });
 
+    it("UI-HIS-003 offers the selector, not the neutral notice, to a caller whose only supply here left with a date", async () => {
+      serveSupplies([LEFT, DISABLED]);
+      renderPage();
+
+      expect(screen.queryByText(EMPTY)).not.toBeInTheDocument();
+      expect(await openOptions()).toEqual([ALL, `AlmacénDe baja desde el 15/07/2026 · ${LEFT.code}`]);
+    });
+
     it("UI-HIS-003 shows no neutral notice while the listing is pending", () => {
       serveListing(query.loading<Awaited<ReturnType<typeof getSuppliesByUserId>>>() as Listing);
       renderPage();
