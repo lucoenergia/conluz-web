@@ -186,6 +186,31 @@ describe("UI-LST-002 only the title links to a record's detail", () => {
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 
+  it("UI-LST-002 links the title to the same record's row on the same page, without leaving it", async () => {
+    const user = userEvent.setup();
+    const HashProbe = () => <output aria-label="Ancla">{useLocation().hash}</output>;
+    renderWithProviders(
+      <>
+        <RecordList
+          items={SUPPLIES.map((item) => ({ ...item, href: `#supply-row-${item.id}`, anchorId: `supply-row-${item.id}` }))}
+          label="Suministros"
+        />
+        <LocationProbe />
+        <HashProbe />
+      </>,
+      { route: "/supplies" },
+    );
+
+    const link = screen.getByRole("link", { name: "Local de Bruno" });
+    expect(link).toHaveAttribute("href", "/supplies#supply-row-s2");
+    expect(link.closest("li")).toHaveAttribute("id", "supply-row-s2");
+
+    await user.click(link);
+
+    expect(location()).toHaveTextContent(/^\/supplies$/);
+    expect(screen.getByRole("status", { name: "Ancla" })).toHaveTextContent("#supply-row-s2");
+  });
+
   it("UI-LST-002 renders the title as plain text where no detail route exists", () => {
     renderList(SUPPLIES.map((item) => ({ ...item, href: undefined })));
 

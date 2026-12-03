@@ -137,7 +137,8 @@ const approximateBeta = (value: number) =>
  *
  * An early or late application states instead the day its agreement had to
  * be applied from, its legal activation date, and a late one what the supply
- * received meanwhile. Its end never stands in for an application date: it can
+ * received meanwhile. A late one whose expected β is 0 is a supply that had to
+ * leave the sharing, and says so. Its end never stands in for an application date: it can
  * come from a coefficient not applied or from the next agreement. Without a
  * legal activation date, a contract break, the evidence stays the generic one.
  */
@@ -152,6 +153,12 @@ export function formatAnomalyDetail(
       return `Se aplicó antes del ${legal}, fecha desde la que debía aplicarse. Revisa que la fecha de envío registrada sea correcta · ${days}.`;
     }
     if (anomaly.type === SharingAnomalyResponseType.APPLIED_LATE && anomaly.expectedBeta !== null) {
+      if (toMillionths(anomaly.expectedBeta) === 0) {
+        const share = `aproximadamente un ${approximateBeta(anomaly.observedBeta)}`;
+        return anomaly.end === null
+          ? `Debía salir del reparto desde el ${legal} y sigue recibiendo ${share} · ${days}.`
+          : `Debía salir del reparto desde el ${legal} (Orden TED/1247/2021). Hasta el ${formatDay(anomaly.end)} siguió recibiendo ${share} · ${days}.`;
+      }
       const received = `aproximadamente un ${approximateBeta(anomaly.observedBeta)} en lugar del ${formatBeta(anomaly.expectedBeta)} comunicado`;
       return anomaly.end === null
         ? `Debía aplicarse desde el ${legal} y sigue sin aplicarse: recibe ${received} · ${days}.`

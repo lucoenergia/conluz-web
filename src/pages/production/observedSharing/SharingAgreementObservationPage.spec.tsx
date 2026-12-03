@@ -1922,6 +1922,41 @@ describe("the unattributed production's breakdown (#477)", () => {
       );
     });
 
+    test("UI-AGR-024: a late leaving says the supply had to leave the sharing, with an end and still open", () => {
+      const anomalies = renderWithAnomalies([
+        {
+          id: "leaving-sur",
+          supply: SUR,
+          type: SharingAnomalyResponseType.APPLIED_LATE,
+          start: { from: "2025-03-01", to: "2025-03-01" },
+          end: "2025-11-30",
+          expectedBeta: 0,
+          observedBeta: 0.0308,
+          observedValidDays: 89,
+        },
+        {
+          id: "leaving-este",
+          supply: ESTE,
+          type: SharingAnomalyResponseType.APPLIED_LATE,
+          start: { from: "2025-03-01", to: "2025-03-01" },
+          end: null,
+          expectedBeta: 0,
+          observedBeta: 0.0315,
+          observedValidDays: 1,
+        },
+      ]);
+
+      expect(within(anomalies).getByRole("row", { name: /^Aplicado tarde.*30\/11\/2025/ })).toHaveTextContent(
+        "Debía salir del reparto desde el 01/03/2025 (Orden TED/1247/2021). Hasta el 30/11/2025 siguió recibiendo aproximadamente un 3,08 % · 89 días medibles.",
+        { normalizeWhitespace: true },
+      );
+      expect(within(anomalies).getByRole("row", { name: /^Aplicado tarde.*en curso/ })).toHaveTextContent(
+        "Debía salir del reparto desde el 01/03/2025 y sigue recibiendo aproximadamente un 3,15 % · 1 día medible.",
+        { normalizeWhitespace: true },
+      );
+      expect(anomalies.textContent).not.toMatch(/comunicado/);
+    });
+
     test("UI-AGR-024: an early application asks to check the sent date, and never says when it was applied", () => {
       const anomalies = renderWithAnomalies([
         {

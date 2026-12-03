@@ -8,7 +8,7 @@
 | **Roles** | Whoever each list's own page admits; see `members.md`, `community-admins.md`, `platform-admins.md`, `supplies.md`, `plants.md` |
 | **Domain rules** | n/a |
 | **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `ListPagination` |
-| **Last reviewed against code** | #465 |
+| **Last reviewed against code** | #477 |
 
 <!-- Domain rules are cited by ID; the prefix registry in lucoenergia/conluz → docs/specs/README.md maps each prefix to its file. -->
 
@@ -32,14 +32,16 @@ shared record list components; each list's own rules stay in its screen's spec d
 - **Implements:** n/a
 - **Source:** #347
 
-### UI-LST-002 — Only the name links, and only to a detail that exists
+### UI-LST-002 — Only the name links, and only to a detail or a row that exists
 
 - **Status:** Active
-- **Rule:** Only the title (narrow) or the name cell (wide) MAY link to a record's detail, and only
-  where a detail route exists. The row MUST NOT be a link or have a hover state.
-- **Rationale:** Keeps identifiers selectable as text.
+- **Rule:** Only the title (narrow) or the name cell (wide) MAY link. It MAY link to the record's
+  detail, where a detail route exists, or to the same record's row on the same page (an in-page
+  anchor). The row MUST NOT be a link or have a hover state.
+- **Rationale:** Keeps identifiers selectable as text. The in-page anchor lets a list that summarises
+  records shown elsewhere on the page lead to their rows (UI-AGR-051).
 - **Implements:** n/a
-- **Source:** #347
+- **Source:** #347, #477
 
 ### UI-LST-003 — The actions column is drawn only when a row on screen has actions
 

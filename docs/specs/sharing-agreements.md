@@ -358,9 +358,13 @@ is in force today.
   MUST read instead "Debía aplicarse desde el L (Orden TED/1247/2021). Hasta el E recibió
   aproximadamente un Y % en lugar del X % comunicado · N días medibles.", E its end, or, without an
   end, "Debía aplicarse desde el L y sigue sin aplicarse: recibe aproximadamente un Y % en lugar
-  del X % comunicado · N días medibles.", Y with 2 decimals and X with 4; and an `APPLIED_EARLY`
-  anomaly's "Se aplicó antes del L, fecha desde la que debía aplicarse. Revisa que la fecha de envío
-  registrada sea correcta · N días medibles.", every date as dd/mm/aaaa. The evidence MUST NOT
+  del X % comunicado · N días medibles.", Y with 2 decimals and X with 4. When X is 0, a supply
+  that had to leave the sharing, it MUST read instead "Debía salir del reparto desde el L (Orden
+  TED/1247/2021). Hasta el E siguió recibiendo aproximadamente un Y % · N días medibles.", or,
+  without an end, "Debía salir del reparto desde el L y sigue recibiendo aproximadamente un Y % · N
+  días medibles.". An `APPLIED_EARLY` anomaly's evidence MUST read "Se aplicó antes del L, fecha
+  desde la que debía aplicarse. Revisa que la fecha de envío registrada sea correcta · N días
+  medibles.". Every date is dd/mm/aaaa. The evidence MUST NOT
   state an application date taken from the anomaly's end; without a legal activation date, it
   MUST stay the generic one. Wherever the view
   counts those days, it MUST call them "días medibles", never "días válidos". UNKNOWN_COEFFICIENT
@@ -374,7 +378,9 @@ is in force today.
   attributed. A late application read like any other β mismatch: it said neither when the
   coefficient was due nor whether the supply still receives a wrong β. The end of an anomaly can
   come from a coefficient not applied or from the next agreement, so it is no application date; the
-  legal activation date is the one the distributor answers for. An observed β is a median, so it
+  legal activation date is the one the distributor answers for. A supply leaving the sharing had
+  no coefficient communicated for it, so "en lugar del 0,0000 % comunicado" misstated what was
+  sent: the distributor had to stop sharing with it. An observed β is a median, so it
   is approximate, as in the claim (UI-AGR-048). Without a legal date, a contract break, the view
   invents none.
 - **Implements:** n/a

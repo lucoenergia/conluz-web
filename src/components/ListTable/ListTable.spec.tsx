@@ -114,6 +114,32 @@ describe("UI-LST-002 only the name links to a record's detail", () => {
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 
+  it("UI-LST-002 links the name to the same record's row on the same page, without leaving it", async () => {
+    const user = userEvent.setup();
+    const HashProbe = () => <output aria-label="Ancla">{useLocation().hash}</output>;
+    renderWithProviders(
+      <>
+        <ListTable
+          {...props}
+          title={{ ...props.title, href: (supply) => `#supply-row-${supply.id}` }}
+          getRowId={(supply) => `supply-row-${supply.id}`}
+        />
+        <LocationProbe />
+        <HashProbe />
+      </>,
+      { route: "/supplies" },
+    );
+
+    const link = screen.getByRole("link", { name: "Local de Bruno" });
+    expect(link).toHaveAttribute("href", "/supplies#supply-row-s2");
+    expect(link.closest("tr")).toHaveAttribute("id", "supply-row-s2");
+
+    await user.click(link);
+
+    expect(location()).toHaveTextContent(/^\/supplies$/);
+    expect(screen.getByRole("status", { name: "Ancla" })).toHaveTextContent("#supply-row-s2");
+  });
+
   it("UI-LST-002 renders the name as plain text where no detail route exists", () => {
     renderWithProviders(<ListTable {...props} title={{ ...props.title, href: undefined }} />);
 
