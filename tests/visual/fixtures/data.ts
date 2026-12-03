@@ -2141,7 +2141,7 @@ const NO_COUNTS = {
 const ORIGINAL_OBSERVED: SharingAgreementObservationSummaryResponse = {
   sharingAgreement: { id: "00000000-1111-2222-3333-444444444444", name: "Reparto original 2022", status: "SUPERSEDED" },
   distributorFileSentOn: "2023-03-15",
-  legalActivationDate: null,
+  legalActivationDate: "2023-05-01",
   earliestObservedDate: { from: null, to: "2023-04-01" },
   mostFrequentObservedDate: { from: null, to: "2023-04-01" },
   coefficientStatusCounts: { ...NO_COUNTS, appliedSameDate: 4, noData: 1 },
@@ -2205,7 +2205,7 @@ const IN_FORCE_ANOMALIES: SharingAgreementObservationSummaryResponse["anomalies"
 const IN_FORCE_OBSERVED: SharingAgreementObservationSummaryResponse = {
   sharingAgreement: { id: "eeeeeeee-ffff-0000-1111-222222222222", name: "Reparto vecinos bloque A", status: "PUBLISHED" },
   distributorFileSentOn: "2025-02-10",
-  legalActivationDate: null,
+  legalActivationDate: "2025-03-01",
   earliestObservedDate: { from: "2025-02-26", to: "2025-03-04" },
   mostFrequentObservedDate: { from: "2025-02-26", to: "2025-03-04" },
   coefficientStatusCounts: { ...NO_COUNTS, appliedSameDate: 1, appliedDifferentDate: 1, notDistinguishable: 1, noData: 1 },
