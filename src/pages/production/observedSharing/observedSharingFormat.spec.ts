@@ -11,12 +11,11 @@ import {
   formatMeasurableDays,
   formatWindow,
   formatObservedDate,
+  formatPoints,
+  formatProductionShare,
   formatRegisteredPeriod,
-  unattributedRemainder,
+  formatSignedPoints,
 } from "./observedSharingFormat";
-
-/** The agreement's applied window, which a share's figures are computed over. */
-const APPLIED_WINDOW = { from: "2025-03-01", to: "2026-04-26" };
 
 // Intl writes a no-break space between the figure and the percent sign.
 const percent = (text: string) => text.replace(" %", "\u00a0%");
@@ -59,10 +58,10 @@ describe("observed sharing formatting", () => {
   });
 
   test("UI-AGR-024: an anomaly's detail is its expected and observed β and the measurable days it rests on", () => {
-    expect(formatAnomalyDetail({ expectedBeta: 0.0315, observedBeta: 0.0412, observedValidDays: 21 })).toBe(
+    expect(formatAnomalyDetail({ type: "UNKNOWN_COEFFICIENT", end: null, expectedBeta: 0.0315, observedBeta: 0.0412, observedValidDays: 21 }, null)).toBe(
       percent("β esperada 3,1500 % · β observada 4,1200 % · 21 días medibles").replace(" %", "\u00a0%"),
     );
-    expect(formatAnomalyDetail({ expectedBeta: null, observedBeta: 0.0412, observedValidDays: 1 })).toBe(
+    expect(formatAnomalyDetail({ type: "UNKNOWN_COEFFICIENT", end: null, expectedBeta: null, observedBeta: 0.0412, observedValidDays: 1 }, null)).toBe(
       percent("β observada 4,1200 % · 1 día medible"),
     );
   });
@@ -85,27 +84,6 @@ describe("observed sharing formatting", () => {
   });
 });
 
-describe("the unattributed production's rest", () => {
-  const rest = (unallocated: number, registeredShareWithoutData: number) =>
-    unattributedRemainder({ days: 422, unallocated, registeredShareWithoutData, ...APPLIED_WINDOW });
-
-  test("UI-AGR-041: 3,03 % with 4,37 % of supplies without data leaves −1,3 points: the supplies with data received more", () => {
-    expect(rest(0.0303, 0.0437)).toEqual({ text: "-1,3 pp", kind: "receivedMore" });
-  });
-
-  test("UI-AGR-041: a positive rest beyond 0,1 points is production that reached no registered supply, with its sign", () => {
-    expect(rest(0.0574, 0)).toEqual({ text: "+5,7 pp", kind: "notDelivered" });
-  });
-
-  test("UI-AGR-041: ±0,1 points is rounding, its edges included, and one millionth beyond is not", () => {
-    expect(rest(0.031, 0.03)).toEqual({ text: "+0,1 pp", kind: "rounding" });
-    expect(rest(0.029, 0.03)).toEqual({ text: "-0,1 pp", kind: "rounding" });
-    expect(rest(0.03, 0.03)).toEqual({ text: "0,0 pp", kind: "rounding" });
-    expect(rest(0.031001, 0.03).kind).toBe("notDelivered");
-    expect(rest(0.028999, 0.03).kind).toBe("receivedMore");
-  });
-});
-
 describe("a row's measurable days", () => {
   test("UI-AGR-042: N de M, both from the row, for a coefficient and a leaving row", () => {
     expect(formatMeasurableDays({ status: "APPLIED_SAME_DATE", observedValidDays: 426, windowDays: 426 })).toBe("426 de 426");
@@ -124,5 +102,60 @@ describe("a figure's window", () => {
 
   test("UI-AGR-042: none without dates", () => {
     expect(formatWindow(null, null)).toBeNull();
+  });
+});
+
+describe("the evidence of an early or late application (#477)", () => {
+  const LEGAL = "2025-01-01";
+  const late = { type: "APPLIED_LATE", expectedBeta: 0.041667, observedBeta: 0.0308, observedValidDays: 89 } as const;
+
+  test("UI-AGR-024: a late one with an end states the legal activation date and what the supply received until then", () => {
+    const detail = formatAnomalyDetail({ ...late, end: "2025-11-30" }, LEGAL);
+
+    expect(detail).toBe(
+      percent(
+        "Debía aplicarse desde el 01/01/2025 (Orden TED/1247/2021). Hasta el 30/11/2025 recibió aproximadamente un 3,08 % en lugar del 4,1667 % comunicado · 89 días medibles.",
+      ).replace(" %", "\u00a0%"),
+    );
+    expect(detail).not.toMatch(/se aplicó el/);
+  });
+
+  test("UI-AGR-024: a late one without an end says the supply still has not received its value", () => {
+    expect(formatAnomalyDetail({ ...late, end: null }, LEGAL)).toBe(
+      percent(
+        "Debía aplicarse desde el 01/01/2025 y sigue sin aplicarse: recibe aproximadamente un 3,08 % en lugar del 4,1667 % comunicado · 89 días medibles.",
+      ).replace(" %", "\u00a0%"),
+    );
+  });
+
+  test("UI-AGR-024: an early one says it was applied before the legal activation date, asks to check the sent date, and never says when", () => {
+    const detail = formatAnomalyDetail(
+      { type: "APPLIED_EARLY", end: "2024-12-31", expectedBeta: 0.041667, observedBeta: 0.041667, observedValidDays: 1 },
+      LEGAL,
+    );
+
+    expect(detail).toBe(
+      "Se aplicó antes del 01/01/2025, fecha desde la que debía aplicarse. Revisa que la fecha de envío registrada sea correcta · 1 día medible.",
+    );
+    expect(detail).not.toContain("31/12/2024");
+  });
+
+  test("UI-AGR-024: without a legal activation date both keep the generic evidence, and so does any other type with one", () => {
+    const generic = percent("β esperada 4,1667 % · β observada 3,0800 % · 89 días medibles").replace(" %", "\u00a0%");
+
+    expect(formatAnomalyDetail({ ...late, end: "2025-11-30" }, null)).toBe(generic);
+    expect(formatAnomalyDetail({ ...late, type: "APPLIED_EARLY", end: null }, null)).toBe(generic);
+    expect(formatAnomalyDetail({ ...late, type: "REVERTED", end: null }, LEGAL)).toBe(generic);
+  });
+});
+
+describe("the parts of the production (#477)", () => {
+  test("UI-AGR-026: points and shares have one decimal, a negative one a real minus sign, and a rounded zero none", () => {
+    expect(formatSignedPoints(-7_000)).toBe("−0,7 pp");
+    expect(formatSignedPoints(20_000)).toBe("+2,0 pp");
+    expect(formatSignedPoints(-300)).toBe("0,0 pp");
+    expect(formatPoints(23_000)).toBe("2,3 pp");
+    expect(formatProductionShare(-0.4748)).toBe("−47,5\u00a0%");
+    expect(formatProductionShare(0.016)).toBe("1,6\u00a0%");
   });
 });

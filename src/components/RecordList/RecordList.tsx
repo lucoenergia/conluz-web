@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from "react";
 import { Link as RouterLink } from "react-router";
-import { Box, IconButton, Link, Skeleton, Typography } from "@mui/material";
+import { Box, IconButton, Link, Skeleton, Typography, type Theme } from "@mui/material";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { colors, fontSizes } from "../../theme/tokens";
@@ -34,7 +34,19 @@ export interface RecordListItem {
   fields?: RecordField[];
   /** Mutes the row, e.g. for a disabled record. */
   inactive?: boolean;
+  /**
+   * The id a link elsewhere on the page targets the row by. A row with one can
+   * take focus from that link (tabIndex -1), and comes into view below the app
+   * bar; it never becomes a link or a click target itself (UI-LST-002).
+   */
+  anchorId?: string;
 }
+
+/** A row a link targets comes into view below the app bar; programmatic focus draws no ring a pointer did not ask for. */
+const anchorSx = {
+  scrollMarginTop: (theme: Theme) => theme.spacing(10),
+  "&:focus:not(:focus-visible)": { outline: "none" },
+} as const;
 
 /** Footprint of a Checkbox (24px icon + 9px padding either side), so a row
  *  without one keeps its avatar where the others have theirs. */
@@ -111,7 +123,13 @@ export const RecordList: FC<RecordListProps> = ({
         const hasActions = !!rowActions && (rowActions.has?.(item) ?? true);
         const textColor = item.inactive ? colors.text.muted : colors.text.primary;
         return (
-          <Box component="li" key={item.id} sx={rowSx}>
+          <Box
+            component="li"
+            key={item.id}
+            id={item.anchorId}
+            tabIndex={item.anchorId === undefined ? undefined : -1}
+            sx={item.anchorId === undefined ? rowSx : { ...rowSx, ...anchorSx }}
+          >
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
               {hasSelectionSlot && (
                 <Box sx={{ width: SELECTION_SLOT_WIDTH, flexShrink: 0, display: "flex", justifyContent: "center" }}>

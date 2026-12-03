@@ -29,6 +29,7 @@ import { OBSERVED_SHARING_ICON } from "../plantDetail/sectionIcons";
 import { groupBySupply } from "./anomalyGroups";
 import { agreementClaimSource, claimableAnomalies } from "./claimText";
 import { ClaimTextDialog } from "./ClaimTextDialog";
+import { DataGaps } from "./DataGaps";
 import { ObservationChip } from "./ObservationChip";
 import { ObservationNotComputable } from "./ObservationNotComputable";
 import { ObservationProgress } from "./ObservationProgress";
@@ -43,7 +44,6 @@ import {
   LEAVING_STATUS_LABEL,
   STATUS_COUNT_ORDER,
   STATUS_TONE,
-  UNATTRIBUTED_PRODUCTION_LABEL,
   type ObservationTone,
 } from "./observedSharingLabels";
 import {
@@ -56,10 +56,10 @@ import {
   formatRegisteredPeriod,
   NO_VALUE,
 } from "./observedSharingFormat";
-import { OBSERVED_ANOMALIES_ANCHOR, observedSharingPath } from "./observedSharingRoutes";
+import { OBSERVED_ANOMALIES_ANCHOR, observedSharingPath, UNATTRIBUTED_PRODUCTION_ANCHOR } from "./observedSharingRoutes";
 import { RecommendationFindings } from "./RecommendationFindings";
 import { recommendationFindings } from "./recommendationFindings";
-import { UnattributedProduction } from "./UnattributedProduction";
+import { UnattributedProductionSection } from "./UnattributedProductionSection";
 import { useSharingAgreementObservationData } from "./useSharingAgreementObservationData";
 
 /** How many coefficient rows the agreement counts in a status; 0 for a status it does not count. */
@@ -70,6 +70,15 @@ const statusCount = (counts: ObservationStatusCountsResponse, status: Coefficien
 
 /** How many coefficient rows show before "Mostrar todos". */
 const INITIAL_ROWS = 10;
+
+/** The sections a link can lead to, by their heading's id. */
+const SECTION_ANCHORS = [OBSERVED_ANOMALIES_ANCHOR, UNATTRIBUTED_PRODUCTION_ANCHOR];
+
+/** The id of a supply's row under "Por punto de suministro", which the breakdown links to (UI-AGR-051). */
+const supplyRowId = (supplyId: string) => `observed-supply-${supplyId}`;
+
+/** The id of a supply's row under "Salen del reparto", for a supply absent from the agreement. */
+const leavingRowId = (supplyId: string) => `observed-leaving-${supplyId}`;
 
 /**
  * The "Fichero enviado" fact: the sent date, with the legal activation date
@@ -273,6 +282,7 @@ const CoefficientRows: FC<{
           label="Puntos de suministro del acuerdo"
           items={shown.map((row) => ({
             id: row.coefficientId,
+            anchorId: supplyRowId(row.supply.id),
             title: supplyDisplayLabel(row.supply),
             status: status(row),
             lines: [row.supply.code],
@@ -284,6 +294,7 @@ const CoefficientRows: FC<{
         <ListTable<CoefficientObservationResponse>
           rows={shown}
           getRowKey={(row) => row.coefficientId}
+          getRowId={(row) => supplyRowId(row.supply.id)}
           isLoading={false}
           title={{
             header: "Punto de suministro",
@@ -355,6 +366,8 @@ const leavingSectionRows = (
 
 const LeavingRows: FC<{ rows: LeavingSectionRow[] }> = ({ rows }) => {
   const key = (item: LeavingSectionRow) => (item.kind === "absent" ? item.row.previousCoefficientId : item.row.coefficientId);
+  // A supply dropping to 0 % is targeted at its coefficient row, which it also keeps.
+  const anchor = (item: LeavingSectionRow) => (item.kind === "absent" ? leavingRowId(item.row.supply.id) : undefined);
   const status = (item: LeavingSectionRow) =>
     item.kind === "absent" ? (
       <RowStatus label={LEAVING_STATUS_LABEL[item.row.status]} tone={STATUS_TONE[item.row.status]} anomalyLabels={[]} />
@@ -425,6 +438,7 @@ const LeavingRows: FC<{ rows: LeavingSectionRow[] }> = ({ rows }) => {
           label="Puntos que salen del reparto"
           items={rows.map((item) => ({
             id: key(item),
+            anchorId: anchor(item),
             title: supplyDisplayLabel(item.row.supply),
             status: status(item),
             lines: [item.row.supply.code],
@@ -436,6 +450,7 @@ const LeavingRows: FC<{ rows: LeavingSectionRow[] }> = ({ rows }) => {
         <ListTable<LeavingSectionRow>
           rows={rows}
           getRowKey={key}
+          getRowId={anchor}
           isLoading={false}
           title={{
             header: "Suministro",
@@ -505,7 +520,16 @@ const ObservedState: FC<{
     if (isStatusFilter(filter) || isStatusFilter(next)) setShowAll(false);
     setFilter(next);
   };
-  const anomalyGroups = useMemo(() => [{ supplies: groupBySupply(summary.anomalies), count: summary.anomalies.length }], [summary]);
+  const anomalyGroups = useMemo(
+    () => [
+      {
+        legalActivationDate: summary.legalActivationDate,
+        supplies: groupBySupply(summary.anomalies),
+        count: summary.anomalies.length,
+      },
+    ],
+    [summary],
+  );
   const anomalyLabelsBySupply = useMemo(() => {
     const labels = new Map<string, string[]>();
     for (const anomaly of summary.anomalies) {
@@ -524,6 +548,47 @@ const ObservedState: FC<{
   // A status filters the supply rows alone: the leaving ones show as under "Todos" (UI-AGR-045).
   const leavingSource = isStatusFilter(filter) ? all : shown;
   const leavingRows = leavingSectionRows(leavingSource.leavingRows, leavingSource.coefficients);
+
+  // A supply of the breakdown leads to its coefficient row, or, for a supply
+  // absent from the agreement, to its leaving row; to none when the page lists
+  // neither (UI-AGR-051).
+  const rowHash = (supplyId: string) => {
+    if (all.coefficients.some((row) => row.supply.id === supplyId)) return `#${supplyRowId(supplyId)}`;
+    if (all.leavingRows.some((row) => row.supply.id === supplyId)) return `#${leavingRowId(supplyId)}`;
+    return undefined;
+  };
+
+  // Following a supply's link reveals its row first, even when the filter or
+  // the first ten rows hide it: the filter returns to "Todos", the list shows
+  // every row. Each navigation is handled once, while rendering, so the row is
+  // on the page when the effect below brings it into view and focuses it.
+  const { hash, key: locationKey } = useLocation();
+  const [handledLocation, setHandledLocation] = useState<string | null>(null);
+  const [pendingRow, setPendingRow] = useState<string | null>(null);
+  if (handledLocation !== locationKey) {
+    setHandledLocation(locationKey);
+    const target = hash.slice(1);
+    const coefficientIndex = all.coefficients.findIndex((row) => supplyRowId(row.supply.id) === target);
+    const leaving = all.leavingRows.some((row) => leavingRowId(row.supply.id) === target);
+    if (coefficientIndex !== -1 || leaving) {
+      const hidden =
+        coefficientIndex !== -1
+          ? !shown.coefficients.some((row) => supplyRowId(row.supply.id) === target)
+          : !leavingSource.leavingRows.some((row) => leavingRowId(row.supply.id) === target);
+      if (hidden) setFilter("all");
+      // Leaving a status starts over from the first rows (UI-AGR-045), unless the row lies beyond them.
+      if (coefficientIndex >= INITIAL_ROWS) setShowAll(true);
+      else if (hidden && isStatusFilter(filter)) setShowAll(false);
+      setPendingRow(target);
+    }
+  }
+  useEffect(() => {
+    if (pendingRow === null) return;
+    const row = document.getElementById(pendingRow);
+    row?.scrollIntoView({ block: "start" });
+    row?.focus({ preventScroll: true });
+    setPendingRow(null);
+  }, [pendingRow]);
 
   return (
     <>
@@ -595,6 +660,12 @@ const ObservedState: FC<{
           )}
         </Box>
       </Box>
+
+      {summary.unallocatedShare !== null && (
+        <UnattributedProductionSection share={summary.unallocatedShare} rowHash={rowHash}>
+          <DataGaps analysis={observation.analysis} heading="h3" headingId="observation-data-gaps" />
+        </UnattributedProductionSection>
+      )}
     </>
   );
 };
@@ -606,21 +677,23 @@ const ObservedState: FC<{
  */
 export const SharingAgreementObservationPage: FC = () => {
   const { plantId = "", sharingAgreementId = "" } = useParams();
-  const { hash } = useLocation();
+  const { hash, key: locationKey } = useLocation();
   const { plant, observation, isLoading, isNotFound, notObservableMessage, error, refetch } =
     useSharingAgreementObservationData(plantId, sharingAgreementId);
   const summary = observation?.summary;
   const agreementPath = `/plants/${plantId}/sharing-agreements/${sharingAgreementId}`;
 
-  // "Revisar anomalías" leads here, to the anomalies: once they are on screen,
-  // bring them into view and move focus to their heading.
+  // "Ver anomalías" leads here, to the anomalies, and "Ver desglose" to the
+  // unattributed production: once they are on screen, bring them into view and
+  // move focus to their heading. Following the same link again does it again.
   const hasObservation = observation !== undefined;
   useEffect(() => {
-    if (!hasObservation || hash !== `#${OBSERVED_ANOMALIES_ANCHOR}`) return;
-    const heading = document.getElementById(OBSERVED_ANOMALIES_ANCHOR);
+    const anchor = hash.slice(1);
+    if (!hasObservation || !SECTION_ANCHORS.includes(anchor)) return;
+    const heading = document.getElementById(anchor);
     heading?.scrollIntoView({ block: "start" });
     heading?.focus({ preventScroll: true });
-  }, [hasObservation, hash]);
+  }, [hasObservation, hash, locationKey]);
 
   let body: ReactNode;
   if (notObservableMessage !== undefined) {
@@ -706,18 +779,6 @@ export const SharingAgreementObservationPage: FC = () => {
                       },
                       { label: "Aplicación", value: formatAgreementApplication(summary) },
                       { label: "Anomalías", value: String(summary.anomalies.length) },
-                    ]
-                  : undefined
-              }
-              details={
-                summary && observation.analysis.computable
-                  ? [
-                      {
-                        label: UNATTRIBUTED_PRODUCTION_LABEL,
-                        value: <UnattributedProduction share={summary.unallocatedShare} variant="body2" />,
-                        // Its explanation and breakdown read as sentences, not in a quarter column.
-                        wide: true,
-                      },
                     ]
                   : undefined
               }

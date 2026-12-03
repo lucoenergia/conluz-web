@@ -196,3 +196,15 @@ describe("UI-LST-003 the actions column", () => {
     expect(screen.queryByRole("columnheader", { name: "Acciones" })).not.toBeInTheDocument();
   });
 });
+
+describe("a row a link targets", () => {
+  it("carries the id getRowId gives it, and takes focus from code only", () => {
+    render(<ListTable {...baseProps} getRowId={(row) => (row.selectable ? `row-${row.id}` : undefined)} />);
+
+    const [, anaRow, brunoRow] = screen.getAllByRole("row");
+    expect(anaRow).toHaveAttribute("id", "row-a");
+    expect(anaRow).toHaveAttribute("tabindex", "-1");
+    expect(brunoRow).not.toHaveAttribute("id");
+    expect(brunoRow).not.toHaveAttribute("tabindex");
+  });
+});

@@ -9,6 +9,9 @@ import {
   buildSharingAgreementReference,
   buildSharingAnomaly,
   buildSharingAnomalyCounts,
+  buildSupplyReference,
+  buildUnallocatedShare,
+  buildUnallocatedSupply,
 } from "../../../test/fixtures";
 import { ANOMALY_COUNT_ORDER, ANOMALY_TYPE_LABEL } from "./observedSharingLabels";
 import { recommendationFindings } from "./recommendationFindings";
@@ -117,7 +120,7 @@ describe("recommendationFindings", () => {
 
   describe("UI-AGR-039: an impossible unattributed production share", () => {
     const withUnattributed = (unallocated: number, overrides: Parameters<typeof buildObservationSummary>[0] = {}) =>
-      summary({ unallocatedShare: { days: 200, unallocated, registeredShareWithoutData: 0, ...APPLIED_WINDOW }, ...overrides });
+      summary({ unallocatedShare: { days: 200, unallocated, registeredShareWithoutData: 0, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW }, ...overrides });
 
     test("UI-AGR-039: below −0,1 points it is the first finding, stating by how much, with the agreement's anomalies", () => {
       const findings = recommendationFindings(
@@ -128,25 +131,25 @@ describe("recommendationFindings", () => {
         }),
       );
 
-      expect(findings.map((finding) => finding.kind)).toEqual(["IMPOSSIBLE_SHARE", Recommendation.REVIEW_ANOMALIES]);
+      expect(findings.map((finding) => finding.kind)).toEqual(["UNATTRIBUTED_PRODUCTION", Recommendation.REVIEW_ANOMALIES]);
       expect(findings[0]).toEqual({
-        kind: "IMPOSSIBLE_SHARE",
+        kind: "UNATTRIBUTED_PRODUCTION",
         tone: "warning",
         title: "Reparto mayor que la producción",
         // The percentage's space is the non-breaking one the formatter writes.
         detail: "Los puntos reciben un 47,5\u00a0% más de lo que produce la planta.",
-        link: { label: "Ver anomalías", to: "/plants/plant-a/sharing-agreements/observed/agreement-a#anomalias" },
+        link: { label: "Ver desglose", to: "/plants/plant-a/sharing-agreements/observed/agreement-a#produccion-no-atribuida" },
       });
     });
 
-    test("UI-AGR-039: with no anomaly in the agreement, the finding has no link", () => {
+    test("UI-AGR-039: with no anomaly in the agreement, the finding still links to the breakdown", () => {
       const [finding] = recommendationFindings("plant-a", withUnattributed(-0.4748, { recommendations: [Recommendation.NONE] }));
 
-      expect(finding.kind).toBe("IMPOSSIBLE_SHARE");
-      expect(finding.link).toBeUndefined();
+      expect(finding.kind).toBe("UNATTRIBUTED_PRODUCTION");
+      expect(finding.link?.label).toBe("Ver desglose");
     });
 
-    test.each([-0.0005, -0.001, 0, 0.0574])("UI-AGR-039: %s is no finding", (unallocated) => {
+    test.each([-0.0005, -0.001, 0, 0.0099])("UI-AGR-039: %s is no finding", (unallocated) => {
       expect(recommendationFindings("plant-a", withUnattributed(unallocated, { recommendations: [Recommendation.NONE] }))).toEqual([]);
     });
 
@@ -190,5 +193,98 @@ describe("recommendationFindings", () => {
     test("UI-AGR-043: a not applied coefficient is labelled 'Coeficiente no aplicado'", () => {
       expect(ANOMALY_TYPE_LABEL[SharingAnomalyResponseType.NOT_APPLIED]).toBe("Coeficiente no aplicado");
     });
+  });
+});
+
+describe("the unattributed production as a finding (#477)", () => {
+  const point = (id: string) => buildSupplyReference({ id, code: `ES00310000000000${id}JN0F`, name: `Casa ${id}` });
+  const findingOf = (share: Parameters<typeof buildUnallocatedShare>[0]) =>
+    recommendationFindings(
+      "plant-a",
+      summary({ unallocatedShare: buildUnallocatedShare(share), recommendations: [Recommendation.REVIEW_ANOMALIES] }),
+    ).filter((finding) => finding.kind === "UNATTRIBUTED_PRODUCTION");
+
+  test("UI-AGR-039: at 1,6 % with 2,3 % without data, it sums up the backend's breakdown and links to it", () => {
+    const findings = findingOf({
+      supplies: [
+        buildUnallocatedSupply({ supply: point("01"), shareWithoutData: 0.015 }),
+        buildUnallocatedSupply({ supply: point("02"), shareWithoutData: 0.008, deviation: 0.004 }),
+        buildUnallocatedSupply({ supply: point("03"), deviation: 0.003 }),
+      ],
+    });
+
+    expect(findings).toEqual([
+      {
+        kind: "UNATTRIBUTED_PRODUCTION",
+        tone: "neutral",
+        title: "Producción no atribuida",
+        detail: "1,6\u00a0% de la producción no llegó a ningún punto con datos: 2,3\u00a0% por puntos sin datos y −0,7 pp de desviaciones.",
+        link: { label: "Ver desglose", to: "/plants/plant-a/sharing-agreements/observed/agreement-a#produccion-no-atribuida" },
+      },
+    ]);
+  });
+
+  test("UI-AGR-039: at 0,4 % with 0,6 % without data, there is none", () => {
+    expect(
+      findingOf({
+        supplies: [
+          buildUnallocatedSupply({ supply: point("01"), shareWithoutData: 0.006 }),
+          buildUnallocatedSupply({ supply: point("02"), deviation: 0.002 }),
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  test("UI-AGR-039: the share not registered or not observable is its own part of the sentence, so it adds up", () => {
+    const [finding] = findingOf({
+      unregisteredShare: 0.02,
+      supplies: [
+        buildUnallocatedSupply({ supply: point("01"), shareWithoutData: 0.005 }),
+        buildUnallocatedSupply({ supply: point("02"), deviation: -0.001 }),
+      ],
+    });
+
+    // 2,6 % = 0,5 points without data + 0,1 points received less + 2,0 points not registered.
+    expect(finding.detail).toBe(
+      "2,6\u00a0% de la producción no llegó a ningún punto con datos: 0,5\u00a0% por puntos sin datos y +0,1 pp de desviaciones y +2,0 pp sin registrar o no observable.",
+    );
+  });
+
+  test("UI-AGR-039: 1 point of unattributed production alone is enough, and just under it is not", () => {
+    expect(findingOf({ unregisteredShare: 0.01 })).toHaveLength(1);
+    expect(findingOf({ unregisteredShare: 0.009999 })).toEqual([]);
+  });
+
+  test("UI-AGR-039: 1 point without data alone is enough, though the total stays under it", () => {
+    const findings = findingOf({
+      supplies: [
+        buildUnallocatedSupply({ supply: point("01"), shareWithoutData: 0.01 }),
+        buildUnallocatedSupply({ supply: point("02"), deviation: 0.008 }),
+      ],
+    });
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0].detail).toMatch(/^0,2\u00a0% de la producción/);
+  });
+
+  test("UI-AGR-039: an impossible value is always one finding, the impossible one, first, with no second one for the same figure", () => {
+    const findings = recommendationFindings(
+      "plant-a",
+      summary({
+        unallocatedShare: buildUnallocatedShare({
+          supplies: [
+            buildUnallocatedSupply({ supply: point("01"), shareWithoutData: 0.03 }),
+            buildUnallocatedSupply({ supply: point("02"), deviation: 0.5048 }),
+          ],
+        }),
+        recommendations: [Recommendation.SET_DATES],
+      }),
+    );
+
+    expect(findings.map((finding) => finding.title)).toEqual([
+      "Reparto mayor que la producción",
+      "Fechas distintas de las registradas",
+    ]);
+    expect(findings[0]).toMatchObject({ tone: "warning", detail: "Los puntos reciben un 47,5\u00a0% más de lo que produce la planta." });
   });
 });

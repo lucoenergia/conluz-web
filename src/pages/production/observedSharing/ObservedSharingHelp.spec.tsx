@@ -65,10 +65,18 @@ describe("ObservedSharingHelp", () => {
       ],
       [
         "Producción no atribuida (1 − Σβ)",
-        "de toda la energía que produjo la planta en los días medibles en que se aplicaba el acuerdo, la parte que Datadis no muestra en ningún punto con datos. Σβ es la suma de lo que recibieron los puntos. Se divide en dos:" +
-          "la parte registrada de los puntos que no tenían datos esos días, que es normal y no indica un error;" +
-          "un resto. Cerca de 0 es redondeo. Positivo: producción que no llegó a ningún punto registrado (puede haber un punto sin registrar o coeficientes que no suman 100 %). Negativo: los puntos con datos recibieron más de lo registrado, y si la cifra total es negativa, algún dato de Datadis es erróneo.",
+        "de toda la energía que produjo la planta en los días medibles en que se aplicaba el acuerdo, la parte que Datadis no muestra en ningún punto con datos. Σβ es la suma de lo que recibieron los puntos. Su desglose, en puntos porcentuales (pp) de la producción, la reparte así:" +
+          "Sin datos: la parte registrada de un punto en los días en que no tenía datos, con cuántos fueron. Es normal y no indica un error;" +
+          "Recibido de más (+) / de menos (−): lo que el punto recibió en los días con datos, menos lo que le correspondía por su β registrada. Positivo: recibió más de lo registrado, y la producción no atribuida baja; negativo: recibió menos, y sube;" +
+          "Resto de puntos: la suma de los puntos que no llegan a 0,05 pp en ninguna de las dos columnas;" +
+          "Sin registrar o no observable: la parte que el acuerdo no registra en ningún punto (sus coeficientes no suman 100 %) y la de los puntos cuya energía el análisis no puede observar;" +
+          "Total: la producción no atribuida, igual a «Sin datos» más «Sin registrar o no observable», menos «Recibido de más». Si la cifra total es negativa, algún dato de Datadis es erróneo.",
       ],
+      [
+        "Días incompletos",
+        "los días del periodo analizado en que Datadis no tiene datos de un punto para todas las horas, contados desde su primer dato publicado. Se listan para todo el periodo analizado, no solo para el de un acuerdo. Explican la parte sin datos de la producción no atribuida.",
+      ],
+      ["Horas sin datos", "las horas de esos días que no tienen ningún dato publicado en Datadis."],
       [
         "Sale del reparto",
         "un punto que no está en este acuerdo, o que pasa a 0 % después de tener más de 0 en el acuerdo anterior.",
@@ -192,7 +200,21 @@ describe("ObservedSharingHelp", () => {
 
     expect(entries(within(dialog).getByRole("region", { name: "Términos" }))).toContainEqual([
       "Producción no atribuida (1 − Σβ)",
-      expect.stringContaining("si la cifra total es negativa, algún dato de Datadis es erróneo."),
+      expect.stringContaining("Si la cifra total es negativa, algún dato de Datadis es erróneo."),
     ]);
+  });
+
+  test("UI-AGR-038: explains the unattributed production's breakdown, its columns and sign, the share not registered or not observable, and the data gaps", async () => {
+    const { dialog } = await openHelp();
+    const glossary = Object.fromEntries(entries(within(dialog).getByRole("region", { name: "Términos" })));
+    const breakdown = glossary["Producción no atribuida (1 − Σβ)"];
+
+    for (const part of ["Sin datos:", "Recibido de más (+) / de menos (−):", "Resto de puntos:", "Sin registrar o no observable:", "Total:"]) {
+      expect(breakdown, part).toContain(part);
+    }
+    expect(breakdown).toContain("Positivo: recibió más de lo registrado, y la producción no atribuida baja; negativo: recibió menos, y sube");
+    expect(breakdown).not.toMatch(/\bresto\b\. Cerca de 0/);
+    expect(glossary["Días incompletos"]).toMatch(/^los días del periodo analizado en que Datadis no tiene datos de un punto para todas las horas/);
+    expect(glossary["Horas sin datos"]).toBe("las horas de esos días que no tienen ningún dato publicado en Datadis.");
   });
 });

@@ -2,9 +2,9 @@ import {
   CoefficientObservationResponseStatus,
   type LeavingObservationResponseStatus,
   type ObservedDateResponse,
+  SharingAnomalyResponseType,
   type SharingAgreementObservationSummaryResponse,
   type SharingAnomalyResponse,
-  type UnallocatedShareResponse,
 } from "../../../api/models";
 import { formatLocalDate, SHORT_CALENDAR_DATE } from "../../../utils/formatCalendarDate";
 import { formatPercentage } from "../../../utils/formatPercentage";
@@ -70,8 +70,13 @@ export function isImpossibleUnattributedShare(unallocated: number | null | undef
   );
 }
 
-/** What the rest of an unattributed share says: beyond ±0.1 points, which way it goes; within, rounding. */
-export type UnattributedRemainderKind = "receivedMore" | "notDelivered" | "rounding";
+/** A share on the 0-1 scale in millionths, the precision the analysis rounds to: sums and thresholds compare exactly. */
+export const toMillionths = (value: number) => Math.round(value * COEFFICIENT_SCALE);
+
+/** A negative figure takes a real minus sign, not a hyphen. */
+const withMinusSign = (text: string) => text.replace("-", "−");
+
+const POINTS = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const SIGNED_POINTS = new Intl.NumberFormat("es-ES", {
   minimumFractionDigits: 1,
@@ -79,23 +84,15 @@ const SIGNED_POINTS = new Intl.NumberFormat("es-ES", {
   signDisplay: "exceptZero",
 });
 
-/**
- * The unattributed share left once the registered share of the supplies
- * without data those days is taken out (UI-AGR-041): the subtraction of two
- * values the analysis returned, in percentage points with its sign. Computed
- * in millionths, so no float error moves it across the ±0.1 points edge.
- */
-export function unattributedRemainder(share: UnallocatedShareResponse): {
-  text: string;
-  kind: UnattributedRemainderKind;
-} {
-  const unallocated = Math.round(share.unallocated * COEFFICIENT_SCALE);
-  const millionths = unallocated - Math.round(share.registeredShareWithoutData * COEFFICIENT_SCALE);
-  const kind: UnattributedRemainderKind =
-    millionths < -EQUAL_TOLERANCE ? "receivedMore" : millionths > EQUAL_TOLERANCE ? "notDelivered" : "rounding";
-  // A percentage point is 10 000 millionths of the 0-1 scale.
-  return { text: `${SIGNED_POINTS.format(millionths / 10_000)} pp`, kind };
-}
+/** A part of the production, in millionths, as percentage points with one decimal: "2,3 pp". */
+export const formatPoints = (millionths: number) => `${withMinusSign(POINTS.format(millionths / 10_000))} pp`;
+
+/** A part of the production, in millionths, as percentage points with its sign: "+2,0 pp", "−0,7 pp", "0,0 pp". */
+export const formatSignedPoints = (millionths: number) =>
+  `${withMinusSign(SIGNED_POINTS.format(millionths / 10_000))} pp`;
+
+/** A share of the production with one decimal and a real minus sign: "1,6 %", "−47,5 %". */
+export const formatProductionShare = (value: number) => withMinusSign(formatPercentageOrNone(value, 1));
 
 /**
  * A row's measurable days, "N de M": N its observedValidDays, M the
@@ -125,20 +122,46 @@ export function formatWindow(from: string | null, to: string | null): string | n
   return from === null || to === null ? null : `del ${formatDay(from)} al ${formatDay(to)}`;
 }
 
+/** "1 día medible", "N días medibles". */
+const measurableDaysCount = (days: number) => `${days} ${days === 1 ? "día medible" : "días medibles"}`;
+
+/** An observed β is approximate: 2 decimals, after "aproximadamente" (UI-AGR-024). */
+const approximateBeta = (value: number) =>
+  formatPercentage(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 /**
  * The evidence behind an anomaly (UI-AGR-024): "β esperada 3,1500 % ·
  * β observada 4,1200 % · 21 días medibles". The expected β is the backend's,
  * never derived here (UI-AGR-031); an anomaly attributed to no agreement has
  * none, and leaves it out.
+ *
+ * An early or late application states instead the day its agreement had to
+ * be applied from, its legal activation date, and a late one what the supply
+ * received meanwhile. Its end never stands in for an application date: it can
+ * come from a coefficient not applied or from the next agreement. Without a
+ * legal activation date, a contract break, the evidence stays the generic one.
  */
 export function formatAnomalyDetail(
-  anomaly: Pick<SharingAnomalyResponse, "expectedBeta" | "observedBeta" | "observedValidDays">,
+  anomaly: Pick<SharingAnomalyResponse, "type" | "end" | "expectedBeta" | "observedBeta" | "observedValidDays">,
+  legalActivationDate: string | null,
 ): string {
-  const days = anomaly.observedValidDays;
+  const days = measurableDaysCount(anomaly.observedValidDays);
+  if (legalActivationDate !== null) {
+    const legal = formatDay(legalActivationDate);
+    if (anomaly.type === SharingAnomalyResponseType.APPLIED_EARLY) {
+      return `Se aplicó antes del ${legal}, fecha desde la que debía aplicarse. Revisa que la fecha de envío registrada sea correcta · ${days}.`;
+    }
+    if (anomaly.type === SharingAnomalyResponseType.APPLIED_LATE && anomaly.expectedBeta !== null) {
+      const received = `aproximadamente un ${approximateBeta(anomaly.observedBeta)} en lugar del ${formatBeta(anomaly.expectedBeta)} comunicado`;
+      return anomaly.end === null
+        ? `Debía aplicarse desde el ${legal} y sigue sin aplicarse: recibe ${received} · ${days}.`
+        : `Debía aplicarse desde el ${legal} (Orden TED/1247/2021). Hasta el ${formatDay(anomaly.end)} recibió ${received} · ${days}.`;
+    }
+  }
   return [
     anomaly.expectedBeta !== null && `β esperada ${formatBeta(anomaly.expectedBeta)}`,
     `β observada ${formatBeta(anomaly.observedBeta)}`,
-    `${days} ${days === 1 ? "día medible" : "días medibles"}`,
+    days,
   ]
     .filter(Boolean)
     .join(" · ");

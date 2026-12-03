@@ -12,6 +12,7 @@ import {
   TableHead,
   TableRow,
   Typography,
+  type Theme,
 } from "@mui/material";
 import { visuallyHidden } from "@mui/utils";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
@@ -75,6 +76,12 @@ export interface ListTableProps<T> {
    * actions on the selection live outside the table, never in a row.
    */
   selection?: ListTableSelection<T>;
+  /**
+   * The id a link elsewhere on the page targets the row by. A row with one can
+   * take focus from that link (tabIndex -1), and comes into view below the app
+   * bar; it never becomes a link or a click target itself (UI-LST-002).
+   */
+  getRowId?: (row: T) => string | undefined;
 }
 
 export interface ListTableSelection<T> {
@@ -84,6 +91,23 @@ export interface ListTableSelection<T> {
 
 /** Room for the kebab button and the cell's padding. */
 const ACTIONS_COLUMN_WIDTH = "72px";
+
+/**
+ * What a row a link targets carries: its id, focus from that link only, and a
+ * margin that brings it into view below the app bar. Programmatic focus draws
+ * no ring a pointer did not ask for.
+ */
+const rowTargetProps = (id: string | undefined) =>
+  id === undefined
+    ? {}
+    : {
+        id,
+        tabIndex: -1,
+        sx: {
+          scrollMarginTop: (theme: Theme) => theme.spacing(10),
+          "&:focus:not(:focus-visible)": { outline: "none" },
+        },
+      };
 
 /** The name: at most two lines, cut after that, and at least 32px tall when it is a link. */
 const nameSx = {
@@ -114,6 +138,7 @@ export const ListTable = <T,>({
   rowActions,
   isInactive,
   selection,
+  getRowId,
 }: ListTableProps<T>) => {
   const hasActions = (row: T) => !!rowActions && (rowActions.has?.(row) ?? true);
   // While loading, the column is reserved when it may be needed, so the table
@@ -187,7 +212,7 @@ export const ListTable = <T,>({
               const secondary = title.secondary?.(row) ?? [];
               const nameColor = inactive ? colors.text.muted : colors.text.primary;
               return (
-                <TableRow key={getRowKey(row)}>
+                <TableRow key={getRowKey(row)} {...rowTargetProps(getRowId?.(row))}>
                   {selection && <TableCell padding="checkbox">{selection.render(row)}</TableCell>}
                   <TableCell>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>

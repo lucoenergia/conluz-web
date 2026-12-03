@@ -193,3 +193,15 @@ describe("UI-LST-002 only the title links to a record's detail", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });
+
+describe("a record a link targets", () => {
+  it("carries its anchorId, and takes focus from code only", () => {
+    render(<RecordList items={[{ ...ITEMS[0], anchorId: "record-u1" }, ITEMS[1]]} label="Usuarios" />);
+
+    const [ana, bruno] = within(screen.getByRole("list", { name: "Usuarios" })).getAllByRole("listitem");
+    expect(ana).toHaveAttribute("id", "record-u1");
+    expect(ana).toHaveAttribute("tabindex", "-1");
+    expect(bruno).not.toHaveAttribute("id");
+    expect(bruno).not.toHaveAttribute("tabindex");
+  });
+});
