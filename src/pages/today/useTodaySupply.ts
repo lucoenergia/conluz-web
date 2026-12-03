@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { SupplyResponse } from "../../api/models";
 import { useOwnSupplies } from "../historical-analysis/useOwnSupplies";
 import { useSelectedSupply } from "../historical-analysis/useSelectedSupply";
+import { isListableToday } from "../../utils/supplyListability";
 
 export interface TodaySupply {
   /** The caller's own supplies in the active community, without the ones backing a plant; `undefined` until the listing has succeeded. */
@@ -34,9 +35,9 @@ export interface TodaySupply {
  * show without the parameter.
  */
 export function useTodaySupply(): TodaySupply {
-  const { supplies, isLoading, error } = useOwnSupplies();
+  const { supplies, isLoading, error } = useOwnSupplies(isListableToday);
   const own = useMemo(() => supplies?.filter((supply) => !supply.plant), [supplies]);
-  const resolved = useSelectedSupply(own);
+  const resolved = useSelectedSupply(own, isListableToday);
 
   const viewed = resolved.viewed && !resolved.viewed.plant ? resolved.viewed : null;
   const ownSelected = resolved.selected && resolved.selected !== resolved.viewed ? resolved.selected : null;

@@ -21,6 +21,7 @@ import { readMonthAnchor, useMemberAnchorQuery } from "./useMemberAnchorQuery";
 import { useHistoricalPeriodState, type HistoricalPeriodState } from "../../components/period/useHistoricalPeriodState";
 import { useOwnSupplies } from "./useOwnSupplies";
 import { useSelectedSupply } from "./useSelectedSupply";
+import { isListableInAnalysis } from "../../utils/supplyListability";
 import { BreadCrumb } from "../../components/Breadcrumb";
 import { HISTORICAL_ANALYSIS_PATH } from "../../utils/routes";
 
@@ -37,8 +38,8 @@ import { HISTORICAL_ANALYSIS_PATH } from "../../utils/routes";
  * caller with nothing to show once that supply has been resolved.
  */
 export const HistoricalAnalysisPage: FC = () => {
-  const { supplies, isLoading, error } = useOwnSupplies();
-  const { selected, viewed, isResolving, lookupFailed, retryLookup, select } = useSelectedSupply(supplies);
+  const { supplies, isLoading, error } = useOwnSupplies(isListableInAnalysis);
+  const { selected, viewed, isResolving, lookupFailed, retryLookup, select } = useSelectedSupply(supplies, isListableInAnalysis);
   const ownsSupplies = supplies !== undefined && supplies.length > 0;
   // A caller who owns none here may still be viewing a supply they manage (#385).
   const noSupplyToShow = supplies?.length === 0 && viewed === null;

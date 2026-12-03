@@ -29,6 +29,7 @@ vi.mock(import("../../context/logged-user.context"), async (importOriginal) => (
 
 import { createAppQueryClient } from "../../queryClient";
 import { useSelectedSupply } from "./useSelectedSupply";
+import { isListableInAnalysis } from "../../utils/supplyListability";
 import { HOME } from "../../components/evolution/consumptionSeries.testData";
 import { COMMUNITY_ID, OWNER_ID } from "./historicalAnalysis.testData";
 
@@ -59,7 +60,7 @@ describe("UI-HIS-002 a refused or missing supply is not asked for again (#252)",
     queryClient.setDefaultOptions({ ...defaults, queries: { ...defaults.queries, retryDelay: 0 } });
 
     const { result } = renderHookWithProviders(
-      () => ({ selection: useSelectedSupply([HOME]), params: useSearchParams()[0] }),
+      () => ({ selection: useSelectedSupply([HOME], isListableInAnalysis), params: useSearchParams()[0] }),
       { route: `/historical-analysis?supplyId=${MISSING_ID}`, activeCommunityId: COMMUNITY_ID, queryClient },
     );
 

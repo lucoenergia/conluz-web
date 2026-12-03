@@ -27,10 +27,11 @@ export interface SelectedSupply {
  *
  * One of `supplies`, the caller's own, is selected as it is. Any other id is
  * looked up only for a caller the active community grants `canManage`, and is
- * selectable when it is an enabled supply of the active community that opens
- * its figures to the caller (UI-HIS-001, #252). Everything else -- a member
- * following an admin's link, another community's supply, a disabled one, a
- * missing one, or a lookup that failed -- falls back to "Todos mis puntos" and
+ * selectable when it is a supply of the active community that the page lists
+ * (`isListable`, the rule `supplies` was narrowed by) and that opens its
+ * figures to the caller (UI-HIS-001, #252). Everything else -- a member
+ * following an admin's link, another community's supply, one the page does
+ * not list, a missing one, or a lookup that failed -- falls back to "Todos mis puntos" and
  * is removed from the address, without an error. For a caller who owns no
  * supplies there is no "Todos mis puntos": a failed lookup keeps the id, so
  * the page can offer a retry (#385).
@@ -44,7 +45,10 @@ export interface SelectedSupply {
  * while the listing, the capability or the lookup is pending, or after the
  * listing failed (`supplies` undefined), the address is left alone.
  */
-export function useSelectedSupply(supplies: SupplyResponse[] | undefined): SelectedSupply {
+export function useSelectedSupply(
+  supplies: SupplyResponse[] | undefined,
+  isListable: (supply: SupplyResponse) => boolean,
+): SelectedSupply {
   const [searchParams, setSearchParams] = useSearchParams();
   const supplyId = searchParams.get(SUPPLY_ID_PARAM);
   const own = (supplyId && supplies?.find((supply) => supply.id === supplyId)) || null;
@@ -58,7 +62,7 @@ export function useSelectedSupply(supplies: SupplyResponse[] | undefined): Selec
   const found = mayLookUp ? lookup.supply : undefined;
   const viewed =
     found &&
-    found.enabled &&
+    isListable(found) &&
     outcomeFromResource(found.capabilities, "canRead").state === "allowed"
       ? found
       : null;
