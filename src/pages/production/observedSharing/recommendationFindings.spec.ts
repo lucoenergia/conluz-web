@@ -117,7 +117,7 @@ describe("recommendationFindings", () => {
 
   describe("UI-AGR-039: an impossible unattributed production share", () => {
     const withUnattributed = (unallocated: number, overrides: Parameters<typeof buildObservationSummary>[0] = {}) =>
-      summary({ unallocatedShare: { days: 200, unallocated, registeredShareWithoutData: 0, ...APPLIED_WINDOW }, ...overrides });
+      summary({ unallocatedShare: { days: 200, unallocated, registeredShareWithoutData: 0, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW }, ...overrides });
 
     test("UI-AGR-039: below −0,1 points it is the first finding, stating by how much, with the agreement's anomalies", () => {
       const findings = recommendationFindings(

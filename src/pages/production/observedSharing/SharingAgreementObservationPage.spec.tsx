@@ -116,7 +116,7 @@ function observationFixture(overrides: Partial<SharingAgreementObservationRespon
         }),
       ],
       anomalyCounts: buildSharingAnomalyCounts({ reverted: 1 }),
-      unallocatedShare: { days: 200, unallocated: 0.067, registeredShareWithoutData: 0.03, ...APPLIED_WINDOW },
+      unallocatedShare: { days: 200, unallocated: 0.067, registeredShareWithoutData: 0.03, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW },
       recommendations: [Recommendation.SET_DATES, Recommendation.REVIEW_ANOMALIES],
     }),
     coefficients: [
@@ -648,7 +648,7 @@ describe("SharingAgreementObservationPage", () => {
       renderPage({
         observation: query.success<typeof getSharingAgreementObservation>({
           ...fixture,
-          summary: { ...fixture.summary, unallocatedShare: { days: 200, unallocated, registeredShareWithoutData: 0.03, ...APPLIED_WINDOW } },
+          summary: { ...fixture.summary, unallocatedShare: { days: 200, unallocated, registeredShareWithoutData: 0.03, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW } },
         }),
       });
       await userEvent.setup().click(screen.getByRole("button", { name: /^Ver \d+ datos? más$/ }));
@@ -691,7 +691,7 @@ describe("SharingAgreementObservationPage", () => {
       renderPage({
         observation: query.success<typeof getSharingAgreementObservation>({
           ...fixture,
-          summary: { ...fixture.summary, unallocatedShare: { ...unallocatedShare, ...APPLIED_WINDOW } },
+          summary: { ...fixture.summary, unallocatedShare: { unregisteredShare: 0, supplies: [], ...unallocatedShare, ...APPLIED_WINDOW } },
         }),
       });
       await userEvent.setup().click(screen.getByRole("button", { name: /^Ver \d+ datos? más$/ }));
@@ -755,7 +755,7 @@ describe("SharingAgreementObservationPage", () => {
         observation: query.success<typeof getSharingAgreementObservation>({
           ...fixture,
           // The agreement's window: 335 measurable days.
-          summary: { ...fixture.summary, unallocatedShare: { days: 335, unallocated: 0.03, registeredShareWithoutData: 0, ...APPLIED_WINDOW } },
+          summary: { ...fixture.summary, unallocatedShare: { days: 335, unallocated: 0.03, registeredShareWithoutData: 0, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW } },
           coefficients: fixture.coefficients.map((row) => {
             if (row.supply.id === NORTE.id) {
               return { ...row, observedDate: { from: null, to: "2025-01-09" }, observedValidDays: 426, windowDays: 426 };
@@ -974,7 +974,7 @@ describe("SharingAgreementObservationPage", () => {
           ...fixture,
           summary: {
             ...fixture.summary,
-            unallocatedShare: { days: 422, unallocated: 0.03, registeredShareWithoutData: 0, from: "2025-03-04", to: "2026-10-31" },
+            unallocatedShare: { days: 422, unallocated: 0.03, registeredShareWithoutData: 0, unregisteredShare: 0, supplies: [], from: "2025-03-04", to: "2026-10-31" },
           },
         }),
       });

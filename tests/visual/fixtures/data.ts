@@ -2149,7 +2149,7 @@ const ORIGINAL_OBSERVED: SharingAgreementObservationSummaryResponse = {
   leavesDistributionStatusCounts: NO_COUNTS,
   anomalies: [],
   anomalyCounts: { unknownCoefficient: 0, reverted: 0, energyOutsideAgreement: 0, noEnergyInAgreement: 0, appliedEarly: 0, appliedLate: 0, notApplied: 0 },
-  unallocatedShare: { days: 700, unallocated: 0.042, registeredShareWithoutData: 0.03, from: "2023-04-01", to: "2025-03-03" },
+  unallocatedShare: { days: 700, unallocated: 0.042, registeredShareWithoutData: 0.03, unregisteredShare: 0, supplies: [], from: "2023-04-01", to: "2025-03-03" },
   recommendations: ["NONE"],
 };
 
@@ -2214,7 +2214,7 @@ const IN_FORCE_OBSERVED: SharingAgreementObservationSummaryResponse = {
   leavesDistributionStatusCounts: { ...NO_COUNTS, appliedSameDate: 1 },
   anomalies: IN_FORCE_ANOMALIES,
   anomalyCounts: { unknownCoefficient: 1, reverted: 1, energyOutsideAgreement: 0, noEnergyInAgreement: 0, appliedEarly: 0, appliedLate: 0, notApplied: 2 },
-  unallocatedShare: { days: 600, unallocated: 0.067, registeredShareWithoutData: 0.03, from: "2025-03-04", to: "2026-10-31" },
+  unallocatedShare: { days: 600, unallocated: 0.067, registeredShareWithoutData: 0.03, unregisteredShare: 0, supplies: [], from: "2025-03-04", to: "2026-10-31" },
   recommendations: ["SET_DATES", "REVIEW_ANOMALIES"],
 };
 

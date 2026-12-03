@@ -87,7 +87,7 @@ describe("observed sharing formatting", () => {
 
 describe("the unattributed production's rest", () => {
   const rest = (unallocated: number, registeredShareWithoutData: number) =>
-    unattributedRemainder({ days: 422, unallocated, registeredShareWithoutData, ...APPLIED_WINDOW });
+    unattributedRemainder({ days: 422, unallocated, registeredShareWithoutData, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW });
 
   test("UI-AGR-041: 3,03 % with 4,37 % of supplies without data leaves −1,3 points: the supplies with data received more", () => {
     expect(rest(0.0303, 0.0437)).toEqual({ text: "-1,3 pp", kind: "receivedMore" });
