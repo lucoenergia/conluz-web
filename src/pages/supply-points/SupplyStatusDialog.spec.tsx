@@ -280,13 +280,13 @@ describe("SupplyStatusDialog", () => {
     it.each<[string, RestErrorDetail["params"], string]>([
       [
         "a closed coefficient",
-        { sharingAgreementId: "a-1", validFrom: "2025-01-01", validTo: "2026-06-30" },
-        "El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto entre el 01/01/2025 y el 30/06/2026. Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior al fin de ese coeficiente.",
+        { sharingAgreementId: "a-1", validFrom: "2025-01-01", validTo: "2026-07-01" },
+        "El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto entre el 01/01/2025 y el 30/06/2026. Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior a ese periodo.",
       ],
       [
         "an open coefficient",
         { sharingAgreementId: "a-1", validFrom: "2025-01-01", validTo: null as unknown as string },
-        "El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto desde el 01/01/2025, sin fecha de fin. Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior al fin de ese coeficiente.",
+        "El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto desde el 01/01/2025, sin fecha de fin. Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior a ese periodo.",
       ],
     ])(
       "UI-SUP-039 shows the overlap with %s above the submit, with its period, and keeps the overlay open",

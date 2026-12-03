@@ -204,11 +204,16 @@ function numericDayParam(value: string | null | undefined): string | undefined {
 }
 
 /**
- * A disabled supply with a coefficient above 0 over the status change's date
- * (lucoenergia/conluz#647): the coefficient's period, from `validFrom` to
- * `validTo`, open-ended when `validTo` is null. Without a readable `validFrom`
- * the period is left out.
+ * The last day a period includes, as dd/mm/aaaa, from its exclusive end: the
+ * first day outside it (EPR-001). Shown as is, "hasta el {end}" would read the
+ * end as included. Undefined when absent, null or unreadable.
  */
+function lastDayIncludedParam(exclusiveEnd: string | null | undefined): string | undefined {
+  if (!exclusiveEnd || !numericDayParam(exclusiveEnd)) return undefined;
+  const [year, month, day] = exclusiveEnd.split("-").map(Number);
+  return numericDayParam(new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10));
+}
+
 /**
  * A coefficient refused for its supply's out period (lucoenergia/conluz#649),
  * from `outFrom`, null when the supply was out from the start of its history,
@@ -217,7 +222,7 @@ function numericDayParam(value: string | null | undefined): string | undefined {
  */
 const SUPPLY_OUT_OF_COMMUNITY: ApiErrorTemplate = (params) => {
   const from = numericDayParam(params?.outFrom);
-  const to = numericDayParam(params?.outTo);
+  const to = lastDayIncludedParam(params?.outTo);
   const period =
     from && to
       ? `entre el ${from} y el ${to}`
@@ -230,11 +235,18 @@ const SUPPLY_OUT_OF_COMMUNITY: ApiErrorTemplate = (params) => {
   return params?.cups ? `${params.cups}: ${text}` : `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 };
 
+/**
+ * A disabled supply with a coefficient above 0 over the status change's date
+ * (lucoenergia/conluz#647): the coefficient's period, from `validFrom` to the
+ * day before `validTo`, open-ended when `validTo` is null. `validTo` itself is
+ * the first day a later date may take. Without a readable `validFrom` the
+ * period is left out.
+ */
 const SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT: ApiErrorTemplate = (params) => {
   const from = numericDayParam(params?.validFrom);
-  const to = numericDayParam(params?.validTo);
+  const to = lastDayIncludedParam(params?.validTo);
   const period = !from ? "" : to ? ` entre el ${from} y el ${to}` : ` desde el ${from}, sin fecha de fin`;
-  return `El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto${period}. Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior al fin de ese coeficiente.`;
+  return `El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto${period}. Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior a ese periodo.`;
 };
 
 const API_ERROR_TEMPLATES: Partial<Record<Exclude<RestErrorDetailCode, null>, ApiErrorTemplate>> = {

@@ -72,7 +72,7 @@ export const OverlapRefused: Story = {
   tags: ["design-sync"],
   args: {
     refusal:
-      "El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto desde el 01/01/2025, sin fecha de fin. Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior al fin de ese coeficiente.",
+      "El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto desde el 01/01/2025, sin fecha de fin. Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior a ese periodo.",
   },
 };
 

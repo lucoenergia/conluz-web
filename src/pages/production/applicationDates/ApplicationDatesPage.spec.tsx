@@ -1021,7 +1021,7 @@ describe("ApplicationDatesPage", () => {
 
       expect(
         within(rowOf("Casa Este")).getByText(
-          `${ESTE.code}: el punto está fuera de la comunidad desde siempre hasta el 15/03/2025, así que no puede recibir un coeficiente mayor que 0.`,
+          `${ESTE.code}: el punto está fuera de la comunidad desde siempre hasta el 14/03/2025, así que no puede recibir un coeficiente mayor que 0.`,
         ),
       ).toBeVisible();
     });

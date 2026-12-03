@@ -804,16 +804,27 @@ describe("UI-ERR-009 the supply status codes and their effects elsewhere (#472)"
   });
 
   describe("SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT", () => {
-    const ADVICE = "Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior al fin de ese coeficiente.";
+    const ADVICE = "Sácalo del reparto con un nuevo acuerdo, o elige una fecha posterior a ese periodo.";
 
-    it("UI-ERR-009 states the coefficient's period, as dd/mm/aaaa", () => {
+    // validTo is exclusive: the first day a later date may take (EPR-001).
+    it("UI-ERR-009 states the coefficient's period to its last day included, as dd/mm/aaaa", () => {
       expect(
         translate("SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT", {
           sharingAgreementId: "a-1",
           validFrom: "2025-01-01",
-          validTo: "2026-06-30",
+          validTo: "2026-07-01",
         }),
       ).toBe(`El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto entre el 01/01/2025 y el 30/06/2026. ${ADVICE}`);
+    });
+
+    it("UI-ERR-009 shows a 1 January exclusive end as 31 December of the year before", () => {
+      expect(
+        translate("SUPPLY_OUT_PERIOD_OVERLAPS_PARTITION_COEFFICIENT", {
+          sharingAgreementId: "a-1",
+          validFrom: "2025-03-01",
+          validTo: "2026-01-01",
+        }),
+      ).toBe(`El punto tiene un coeficiente mayor que 0 en un acuerdo de reparto entre el 01/03/2025 y el 31/12/2025. ${ADVICE}`);
     });
 
     it("UI-ERR-009 words an open coefficient as having no end date", () => {
@@ -838,9 +849,11 @@ describe("UI-ERR-009 the supply status codes and their effects elsewhere (#472)"
     const REASON = "así que no puede recibir un coeficiente mayor que 0.";
 
     it.each<[string, string | null, string | null, string]>([
-      ["a closed out period", "2026-01-01", "2026-03-01", "entre el 01/01/2026 y el 01/03/2026"],
+      // outTo is exclusive, the day the supply rejoined: shown as the day before (EPR-001).
+      ["a closed out period", "2026-01-01", "2026-03-01", "entre el 01/01/2026 y el 28/02/2026"],
       ["a supply still out", "2026-01-01", null, "desde el 01/01/2026, sin fecha de fin"],
-      ["a supply out from the start of its history", null, "2026-03-01", "desde siempre hasta el 01/03/2026"],
+      ["a supply out from the start of its history", null, "2026-07-01", "desde siempre hasta el 30/06/2026"],
+      ["a period ending on 1 January", "2025-06-01", "2026-01-01", "entre el 01/06/2025 y el 31/12/2025"],
       ["a supply out from the start and still out", null, null, "desde siempre, sin fecha de fin"],
     ])("UI-ERR-009 names the CUPS and the out period of %s", (_, outFrom, outTo, period) => {
       expect(translate("SUPPLY_OUT_OF_COMMUNITY", { coefficientId: "co-1", cups: CUPS, outFrom, outTo })).toBe(
