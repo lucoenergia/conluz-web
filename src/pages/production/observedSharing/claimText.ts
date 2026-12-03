@@ -3,6 +3,7 @@ import {
   type ObservedDateResponse,
   type PlantResponse,
   type PlantSharingObservationResponse,
+  type SharingAgreementObservationSummaryResponse,
   type SharingAgreementObservationResponse,
   type SharingAnomalyResponse,
 } from "../../../api/models";
@@ -41,22 +42,36 @@ export const agreementClaimSource = (observation: SharingAgreementObservationRes
   unattributedAnomalies: [],
 });
 
+/** A claimable anomaly with the summary of the agreement it is attributed to, if any. */
+interface ClaimItem {
+  anomaly: SharingAnomalyResponse;
+  summary?: SharingAgreementObservationSummaryResponse;
+}
+
 /**
  * The source's claimable anomalies, attributed and not (UI-AGR-047): supplies in
  * the order the page lists them (UI-AGR-024), grouped as the page groups them
  * and then filtered, so a supply keeps its place even when its first anomaly
  * is not claimable; each supply's parts by start date, which the page does not
  * do. A stable sort keeps the analysis's order between parts starting the same day.
+ * Each carries its agreement's summary, which the anomaly itself does not hold.
  */
-export function claimableAnomalies(source: ClaimSource): SharingAnomalyResponse[] {
-  return groupAnomalies(source.sharingAgreements, source.unattributedAnomalies).flatMap((group) =>
-    group.supplies.flatMap(({ anomalies }) =>
+function claimItems(source: ClaimSource): ClaimItem[] {
+  const summaries = new Map(source.sharingAgreements.map((summary) => [summary.sharingAgreement.id, summary]));
+  return groupAnomalies(source.sharingAgreements, source.unattributedAnomalies).flatMap((group) => {
+    const summary = group.agreement && summaries.get(group.agreement.id);
+    return group.supplies.flatMap(({ anomalies }) =>
       anomalies
         .filter((anomaly) => CLAIMABLE_TYPES.has(anomaly.type))
-        .sort((a, b) => startDay(a).localeCompare(startDay(b))),
-    ),
-  );
+        .sort((a, b) => startDay(a).localeCompare(startDay(b)))
+        .map((anomaly) => ({ anomaly, summary })),
+    );
+  });
 }
+
+/** The source's claimable anomalies, in the order the claim lists them (UI-AGR-047). */
+export const claimableAnomalies = (source: ClaimSource): SharingAnomalyResponse[] =>
+  claimItems(source).map(({ anomaly }) => anomaly);
 
 /**
  * A share on the 0-1 scale as a Spanish percentage number with its decimals and
@@ -129,8 +144,8 @@ function period(start: ObservedDateResponse, end: string | null, analysedTo: str
 export function buildClaimText(source: ClaimSource, plant: Pick<PlantResponse, "regulatoryCode">): string {
   const cau = plant.regulatoryCode?.trim() || "[CAU]";
   const analysedTo = source.analysis.analysedTo ?? "";
-  const items = claimableAnomalies(source).map(
-    (anomaly, index) =>
+  const items = claimItems(source).map(
+    ({ anomaly }, index) =>
       `${index + 1}. CUPS ${anomaly.supply.code}.\n${period(anomaly.start, anomaly.end, analysedTo)}, ${sentence(anomaly)}`,
   );
 
