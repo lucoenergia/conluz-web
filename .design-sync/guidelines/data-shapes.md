@@ -273,7 +273,7 @@ interface RecordListItem {
   /** Leading avatar or icon. Optional — omit for records without one. */
   avatar?: ReactNode;
   title: string;
-  /** The record's detail route. The title becomes its link; the row never does (UI-LST-002). */
+  /** The record's detail route, or its row's anchor elsewhere on the page ("#…"). The title becomes its link; the row never does (UI-LST-002). */
   href?: string;
   /** Secondary marker under the title, e.g. a role chip. */
   badge?: ReactNode;

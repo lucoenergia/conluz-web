@@ -38,7 +38,10 @@ export interface ListTableColumn<T> {
 export interface ListTableTitle<T> {
   header: string;
   text: (row: T) => string;
-  /** The record's detail route, or undefined for plain text. Omit where no detail route exists. */
+  /**
+   * The record's detail route, or its row's anchor elsewhere on the page ("#…"), or undefined for
+   * plain text. Omit where neither exists (UI-LST-002).
+   */
   href?: (row: T) => string | undefined;
   /** An avatar or icon before the name. */
   leading?: (row: T) => ReactNode;
