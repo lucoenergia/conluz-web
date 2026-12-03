@@ -99,6 +99,28 @@ const ELSEWHERE = buildSupply({
   community: { id: "community-b", name: "Comunidad B" },
   capabilities: ownCapabilities,
 });
+/** B: the caller's own supply, out of the community since 15 July 2026 (#474). */
+const LEFT = buildSupply({
+  id: "own-left",
+  name: "Almacén",
+  code: "ES0021000000000005AA",
+  user: { id: CALLER_ID },
+  community,
+  enabled: false,
+  statusEffectiveDate: "2026-07-15",
+  capabilities: ownCapabilities,
+});
+/** C: the caller's own supply, disabled before status changes were dated. */
+const LEGACY_DISABLED = buildSupply({
+  id: "own-legacy-disabled",
+  name: "Trastero",
+  code: "ES0021000000000006AA",
+  user: { id: CALLER_ID },
+  community,
+  enabled: false,
+  statusEffectiveDate: null,
+  capabilities: ownCapabilities,
+});
 /** Another member's supply in the active community, which opens its figures to a community admin. */
 const MEMBERS = buildSupply({
   id: "members-supply",
@@ -110,6 +132,8 @@ const MEMBERS = buildSupply({
   capabilities: buildSupplyCapabilities({ canRead: true }),
 });
 const UNREADABLE: SupplyResponse = { ...MEMBERS, id: "unreadable", capabilities: buildSupplyCapabilities({}) };
+/** Another member's supply, out of the community since 15 July 2026: "Mi consumo y ahorro" would accept it, this page does not. */
+const MEMBERS_LEFT: SupplyResponse = { ...MEMBERS, id: "members-left", enabled: false, statusEffectiveDate: "2026-07-15" };
 const MEMBERS_PLANT_SUPPLY: SupplyResponse = { ...MEMBERS, id: "members-plant-supply", plant: { id: "plant-1", name: "Planta" } };
 
 const DISABLED_FOOTER = "Un punto dado de baja solo tiene datos hasta el día anterior a su fecha de baja.";
@@ -276,6 +300,27 @@ describe("the supply selector", () => {
     expect(screen.queryByText(DISABLED_FOOTER)).not.toBeInTheDocument();
   });
 
+  it("UI-TDY-002 AC5 lists only the enabled supply: not the plant's own, nor one disabled today, dated or not", async () => {
+    // A (enabled), B (left on 15 July 2026), C (disabled, no date) and P (a plant's own).
+    ownListing = [LEFT, HOME, LEGACY_DISABLED, PLANT_SUPPLY];
+    renderPage();
+
+    expect(shown()).toBe(HOME_LABEL);
+    expect(optionLabels(await openSheet())).toEqual([HOME_LABEL]);
+    expect(askedFor()).toEqual(new Set([HOME.id]));
+    expect(screen.queryByText(/De baja/)).not.toBeInTheDocument();
+    expect(screen.queryByText(DISABLED_FOOTER)).not.toBeInTheDocument();
+  });
+
+  it("UI-TDY-002 AC5 a caller whose only supplies here are disabled sees the neutral no-supply state, with no request", () => {
+    ownListing = [LEFT, LEGACY_DISABLED];
+    renderPage();
+
+    expect(screen.getByRole("note")).toHaveTextContent("No tienes puntos de suministro en esta comunidad");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(askedFor()).toEqual(new Set());
+  });
+
   it("UI-TDY-002 from sm up, the same selector as a dropdown, with the same options and no Todos mis puntos", async () => {
     stubViewport(1024);
     renderPage();
@@ -376,6 +421,30 @@ describe("?supplyId=", () => {
     const sheet = await openSheet();
     expect(within(sheet).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Punto que estás consultando"]);
     expect(optionLabels(sheet)).toEqual([MEMBERS_LABEL]);
+  });
+
+  it("UI-TDY-003 AC5 ignores the caller's own supply disabled today, as an unknown id", () => {
+    ownListing = [LEFT, HOME, LEGACY_DISABLED, PLANT_SUPPLY];
+    renderPage(`?supplyId=${LEFT.id}`);
+
+    expect(shown()).toBe(HOME_LABEL);
+    expect(askedFor()).toEqual(new Set([HOME.id]));
+    expect(currentSearch()).toBe("");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("UI-TDY-003 AC5 ignores another member's supply disabled today, for a community admin who may read it", async () => {
+    mockLoggedUser = admin();
+    canManage = true;
+    lookups = [...lookups, MEMBERS_LEFT];
+    renderPage(`?supplyId=${MEMBERS_LEFT.id}`);
+
+    expect(shown()).toBe(HOME_LABEL);
+    expect(askedFor()).toEqual(new Set([HOME.id]));
+    expect(currentSearch()).toBe("");
+    const sheet = await openSheet();
+    expect(within(sheet).queryByRole("heading", { name: "Punto que estás consultando" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("UI-TDY-003 ignores a supply the caller may not read, as if there were no parameter", () => {
