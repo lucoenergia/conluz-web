@@ -94,6 +94,32 @@ describe("the supply detail's breadcrumb (#432)", () => {
   });
 });
 
+describe("UI-TDY-003 UI-SUP-015 AC6 the detail page of a supply out of its community offers only the pages that have its data (#474)", () => {
+  const analysis = () => screen.queryByRole("link", { name: "Ver análisis completo" });
+
+  it("UI-TDY-003 UI-SUP-015 AC6 on B, disabled since 15 July 2026: Ver análisis completo, and no Ver datos de hoy", () => {
+    render(supplyWith({ enabled: false, statusEffectiveDate: "2026-07-15" }, { canRead: true }));
+
+    expect(analysis()).toHaveAttribute("href", `/historical-analysis?supplyId=${SUPPLY_ID}`);
+    expect(action()).not.toBeInTheDocument();
+  });
+
+  it("UI-TDY-003 UI-SUP-015 AC6 on C, disabled with no dated exit: neither", () => {
+    render(supplyWith({ enabled: false, statusEffectiveDate: null }, { canRead: true }));
+
+    expect(screen.getByRole("heading", { level: 1, name: "Casa de Lucía" })).toBeInTheDocument();
+    expect(analysis()).not.toBeInTheDocument();
+    expect(action()).not.toBeInTheDocument();
+  });
+
+  it("UI-TDY-003 UI-SUP-015 on an enabled supply: both", () => {
+    render(supplyWith({ enabled: true, statusEffectiveDate: "2026-07-15" }, { canRead: true }));
+
+    expect(analysis()).toBeInTheDocument();
+    expect(action()).toBeInTheDocument();
+  });
+});
+
 describe("Ver datos de hoy on the supply detail (#432)", () => {
   it("UI-TDY-003 is offered in the header to whoever may read the supply, with the supply preselected", () => {
     render(supplyWith({}, { canRead: true }));
@@ -119,6 +145,17 @@ describe("Ver datos de hoy on the supply detail (#432)", () => {
     render(supplyWith({ user: { id: "another-member" } }, {}));
 
     expect(screen.getByRole("heading", { level: 1, name: "Casa de Lucía" })).toBeInTheDocument();
+    expect(action()).not.toBeInTheDocument();
+  });
+
+  it("UI-TDY-003 is not offered for a supply out of its community today, dated or not", () => {
+    const { unmount } = render(supplyWith({ enabled: false, statusEffectiveDate: "2026-07-15" }, { canRead: true }));
+    expect(screen.getByText("De baja desde el 15/07/2026")).toBeInTheDocument();
+    expect(action()).not.toBeInTheDocument();
+    unmount();
+
+    render(supplyWith({ enabled: false, statusEffectiveDate: null }, { canRead: true }));
+    expect(screen.getByText("Dado de baja")).toBeInTheDocument();
     expect(action()).not.toBeInTheDocument();
   });
 
