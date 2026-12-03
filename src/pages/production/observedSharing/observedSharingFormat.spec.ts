@@ -128,6 +128,21 @@ describe("the evidence of an early or late application (#477)", () => {
     );
   });
 
+  test("UI-AGR-024: a late leaving (expected β 0) says the supply had to leave the sharing, and what it kept receiving until its end", () => {
+    const detail = formatAnomalyDetail({ ...late, expectedBeta: 0, end: "2025-11-30" }, LEGAL);
+
+    expect(detail).toBe(
+      "Debía salir del reparto desde el 01/01/2025 (Orden TED/1247/2021). Hasta el 30/11/2025 siguió recibiendo aproximadamente un 3,08\u00a0% · 89 días medibles.",
+    );
+    expect(detail).not.toMatch(/aplicarse|comunicado/);
+  });
+
+  test("UI-AGR-024: a late leaving without an end says the supply still receives a share", () => {
+    expect(formatAnomalyDetail({ ...late, expectedBeta: 0, end: null, observedValidDays: 1 }, LEGAL)).toBe(
+      "Debía salir del reparto desde el 01/01/2025 y sigue recibiendo aproximadamente un 3,08\u00a0% · 1 día medible.",
+    );
+  });
+
   test("UI-AGR-024: an early one says it was applied before the legal activation date, asks to check the sent date, and never says when", () => {
     const detail = formatAnomalyDetail(
       { type: "APPLIED_EARLY", end: "2024-12-31", expectedBeta: 0.041667, observedBeta: 0.041667, observedValidDays: 1 },
