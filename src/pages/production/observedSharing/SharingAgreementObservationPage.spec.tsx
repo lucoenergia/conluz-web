@@ -712,6 +712,12 @@ describe("SharingAgreementObservationPage", () => {
       expect(within(header).queryByText(/^Parte de la producción/)).not.toBeInTheDocument();
     });
 
+    test("UI-AGR-039: with nothing else to disclose, the header offers no details toggle", () => {
+      renderPage();
+
+      expect(within(screen.getByTestId("detail-header")).queryByRole("button", { name: /^Ver \d+ datos? más$/ })).not.toBeInTheDocument();
+    });
+
     test("UI-AGR-040: its section says what it is and over how many measurable days", () => {
       renderPage();
 
