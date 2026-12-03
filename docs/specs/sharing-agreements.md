@@ -8,7 +8,7 @@
 | **Roles** | A caller with the plant's `canListSharingAgreements`. Authoring and lifecycle actions: the capabilities each agreement and coefficient carries |
 | **Domain rules** | n/a |
 | **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `ListPagination` (the list; its shared rules are `record-lists.md`) |
-| **Last reviewed against code** | #436 |
+| **Last reviewed against code** | #470 |
 
 Scope: the rules introduced in #277 for sharing-agreement states migrated from visual tests to
 Vitest, the rules #350 introduced for the list's rows and for how a status is shown, and the
@@ -20,7 +20,8 @@ activation confirmation that lists the supplies a first activation closes (#419)
 counts and help that make the observed sharing readable, the unattributed production and its
 breakdown, and each row's measurable days (#419), and coefficients not applied to their supply,
 and supplies swapped with each other (#451), and the claim to the distributor prepared from a
-plant's or one agreement's anomalies (#436). Not exhaustive: other sharing-agreement behaviour is not yet specified here. The rules every records
+plant's or one agreement's anomalies (#436), and each agreement's legal activation date with the
+early and late applications measured against it, and their claim (#470). Not exhaustive: other sharing-agreement behaviour is not yet specified here. The rules every records
 list shares, the agreement list among them, are in [`record-lists.md`](record-lists.md).
 
 ## Purpose
@@ -566,17 +567,29 @@ is in force today.
   shown on a phone too. Nothing else on either page, such as a column header, MUST open it. The
   dialog MUST define β registrada, β esperada, β observada, día medible (with why a period has
   fewer measurable days than calendar days), the agreement's application period, each supply's
-  period, producción no atribuida (1 − Σβ) and sale del reparto, and MUST list every coefficient
-  status, leaving status and anomaly type of the client, each under the label the view shows it
-  with.
+  period, producción no atribuida (1 − Σβ), sale del reparto and activación legal, and MUST list
+  every coefficient status, leaving status and anomaly type of the client, each under the label the
+  view shows it with. "Activación legal" MUST say how the date follows from the sent date under the
+  Orden TED/1247/2021 (a file sent from the 1st to the 10th of a month applies from the 1st of the
+  next month, one sent from the 11th on from the 1st of the month after next), and that the sent
+  date recorded must be that of the last file the distributor accepted. "Aplicado antes de plazo"
+  (APPLIED_EARLY) and "Aplicado tarde" (APPLIED_LATE) MUST be explained against that date, and the
+  early one MUST say that it can mean the recorded sent date is wrong, to be checked before
+  claiming.
 - **Rationale:** The view is read by admins who are not analysts; a status or a figure is only
   useful when its meaning is one tap away from where it is shown. Listing from the client's values
   means a status the backend adds cannot reach the view unexplained. One entry point, named as the
   dialog: the help explains every term of the page, so a second way in to one of its entries adds a
   control without adding an answer. The measurable days of a figure only make sense with the period
-  they come from; both periods say their dates are shown beside the measurable days.
+  they come from; both periods say their dates are shown beside the measurable days. Early and late
+  applications are judged against the legal activation date, not the sent date, so the admin needs
+  to know how one follows from the other. A file the distributor rejected and that was sent again
+  takes effect from the accepted one, so recording the first sent date makes every later
+  application look late. An early application is the case where the sent date recorded is most
+  likely wrong, so the help asks the admin to check it before the claim blames the distributor.
 - **Implements:** n/a
-- **Source:** #419
+- **Source:** #419; the legal activation date and the early and late applications: #470,
+  lucoenergia/conluz#658
 
 ### UI-AGR-039 — An impossible unattributed production is shown, flagged and listed under "Qué revisar"
 
@@ -725,35 +738,37 @@ is in force today.
   "Anomalías", and an agreement's observed sharing page in "Anomalías de este acuerdo", when the
   analysis is computable and at least one anomaly the page lists is of a type the claim covers
   (UI-AGR-047). It MUST NOT render the button when the analysis is not computable. It MUST NOT
-  render it when no anomaly is of a type the claim covers, as when every anomaly is
-  APPLIED_BEFORE_SENT. The claim MUST be built from the observed sharing response already on the
+  render it when no anomaly is of a type the claim covers. The claim MUST be built from the observed sharing response already on the
   page, and opening the dialog or copying MUST NOT make any request.
 - **Rationale:** A button that opens an empty claim is a dead action. The analysis is expensive
   (UI-AGR-022) and already holds everything the claim says, so it stays the page's only request.
-  An admin reviewing one agreement can claim its anomalies from where they read them.
+  An admin reviewing one agreement can claim its anomalies from where they read them. A plant whose
+  only anomalies are early or late applications has something to claim since #470.
 - **Implements:** n/a
-- **Source:** #436
+- **Source:** #436; the early and late applications: #470
 
 ### UI-AGR-047 — The claim covers what the distributor answers for, one item per anomaly part, each supply's in date order
 
 - **Status:** Active
 - **Rule:** On the plant's page, the claim MUST list every anomaly of the plant, attributed and
   unattributed; on an agreement's page, that agreement's anomalies alone. It MUST list those of type
-  NOT_APPLIED, UNKNOWN_COEFFICIENT, REVERTED, ENERGY_OUTSIDE_AGREEMENT or NO_ENERGY_IN_AGREEMENT,
-  as one numbered item per anomaly part; each part of a split NOT_APPLIED is an item of its own.
+  NOT_APPLIED, UNKNOWN_COEFFICIENT, REVERTED, ENERGY_OUTSIDE_AGREEMENT, NO_ENERGY_IN_AGREEMENT,
+  APPLIED_EARLY or APPLIED_LATE, as one numbered item per anomaly part; each part of a split NOT_APPLIED is an item of its own.
   The supplies MUST follow the order the page lists them in (UI-AGR-024): agreement groups in the
   analysis's order, then the anomalies attributed to none, and within each group the supplies in
   the order each first appears. Each supply's parts within a group MUST be ordered by start date:
   the end of a range start, or the day of a start the data begins on. The page's own order MUST NOT
-  change. The claim MUST NOT list an APPLIED_BEFORE_SENT anomaly.
-- **Rationale:** Only what the distributor is responsible for is claimed. An APPLIED_BEFORE_SENT
-  usually means the sent date registered in Conluz is wrong, so claiming it would blame the
-  distributor for the community's own record. With supplies in page order, the admin finds each
+  change.
+- **Rationale:** What the distributor is responsible for is claimed. A late application breaches
+  the date the Orden TED/1247/2021 sets. An early application can mean the sent date recorded in
+  Conluz is wrong; the maintainer chose to claim it too, and the help asks the admin to check the
+  sent date before claiming (UI-AGR-038). With
+  supplies in page order, the admin finds each
   item on the page it came from. Within a supply, the analysis's order is not chronological, and a
   letter reads a supply's periods in time order. The latest day a start may fall on is the one date
   every start has.
 - **Implements:** n/a
-- **Source:** #436
+- **Source:** #436; the early and late applications: #470, lucoenergia/conluz#658
 
 ### UI-AGR-048 — The claim is plain text from a fixed template, with supplies named by their CUPS
 
@@ -765,8 +780,15 @@ is in force today.
   MUST NOT appear. The registered coefficient MUST be the anomaly's `expectedBeta` in % with 4
   decimals, or "[COEFICIENTE COMUNICADO]" when it is null. An observed β MUST be in % with 2
   decimals, preceded by "aproximadamente". A NOT_APPLIED anomaly with `swappedWith` MUST name the
-  other supply by its CUPS, on the item of each of the two supplies. The claim MUST NOT name the
-  agreement an anomaly is attributed to, nor its sent date. Each item MUST be its CUPS line and
+  other supply by its CUPS, on the item of each of the two supplies. An APPLIED_EARLY item MUST read
+  "se le aplicó el coeficiente comunicado de [expected β] % antes del [legal activation date], fecha
+  desde la que debía aplicarse según la Orden TED/1247/2021.", and an APPLIED_LATE item "se le
+  aplicó aproximadamente un [observed β] % en lugar del coeficiente comunicado de [expected β] %,
+  que según la Orden TED/1247/2021 debía aplicarse desde el [legal activation date].". The legal
+  activation date MUST be that of the agreement the anomaly is attributed to, never the anomaly's
+  end, and "[FECHA DE ACTIVACIÓN LEGAL]" when the agreement has none or the anomaly is attributed to
+  none. The claim MAY name an agreement's legal activation date; it MUST NOT name the agreement an
+  anomaly is attributed to, nor its sent date. Each item MUST be its CUPS line and
   one line that opens with the period, followed by a comma and the sentence of its type. A period
   with a start known to the day and an end MUST read "Del D1 al D2". A start in a range MUST read
   "Desde una fecha entre el D1 y el D2", and a start the data begins on "Desde el D o antes", each
@@ -781,9 +803,15 @@ is in force today.
   sentence. A registered coefficient is exact; an observed β is a median of daily data, so it is
   marked approximate and the claim does not overclaim. Naming the other supply of a swap lets the
   distributor correct both at once. A placeholder keeps what Conluz does not know visible, so the
-  sender cannot miss it.
+  sender cannot miss it. An early or late item cites the date the law sets, which the distributor
+  can check against its own records; the sent date stays out, as it is the community's record. An
+  early application may end before the legal date, so its end cannot stand in for it. The backend
+  sends an early or late anomaly only for an agreement with a legal activation date
+  (lucoenergia/conluz#658); the placeholder keeps a contract break visible rather than inventing a
+  date.
 - **Implements:** n/a
-- **Source:** #436, lucoenergia/conluz#611, lucoenergia/conluz#625
+- **Source:** #436, lucoenergia/conluz#611, lucoenergia/conluz#625; the early and late sentences
+  (decisions D1 and D2): #470
 
 ### UI-AGR-049 — Conluz only offers the claim to copy, and never sends it
 
@@ -800,6 +828,22 @@ is in force today.
   copying by hand must stay possible.
 - **Implements:** n/a
 - **Source:** #436
+
+### UI-AGR-050 — Each agreement's legal activation date is shown next to its sent date
+
+- **Status:** Active
+- **Rule:** Both observed sharing pages MUST show each agreement's legal activation date next to its
+  sent date: on the plant's page, each card MUST read "Fichero enviado el <fecha> · Activación legal
+  el <fecha>"; on the agreement's page, the "Fichero enviado" fact MUST show "Activación legal
+  <fecha>" under the sent date. When the agreement has no legal activation date, nothing more MUST
+  be shown. The date MUST read dd/mm/aaaa, formatted as the local date it is (UI-FMT-005).
+- **Rationale:** Early and late applications are measured against the legal activation date, not
+  the sent date (UI-AGR-038); the admin judges them, and checks the sent date behind them, only
+  when both dates are in view. It is the backend's date, so the view never derives it from the sent
+  date. On the agreement's page the header holds three facts at most, so the date shares the sent
+  date's fact rather than adding one.
+- **Implements:** n/a
+- **Source:** #470, lucoenergia/conluz#658
 
 ## States
 
