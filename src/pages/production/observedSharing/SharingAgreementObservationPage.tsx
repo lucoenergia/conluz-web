@@ -505,7 +505,16 @@ const ObservedState: FC<{
     if (isStatusFilter(filter) || isStatusFilter(next)) setShowAll(false);
     setFilter(next);
   };
-  const anomalyGroups = useMemo(() => [{ supplies: groupBySupply(summary.anomalies), count: summary.anomalies.length }], [summary]);
+  const anomalyGroups = useMemo(
+    () => [
+      {
+        legalActivationDate: summary.legalActivationDate,
+        supplies: groupBySupply(summary.anomalies),
+        count: summary.anomalies.length,
+      },
+    ],
+    [summary],
+  );
   const anomalyLabelsBySupply = useMemo(() => {
     const labels = new Map<string, string[]>();
     for (const anomaly of summary.anomalies) {

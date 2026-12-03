@@ -13,6 +13,12 @@ export interface SupplyAnomalies {
 export interface AgreementAnomalies {
   /** The agreement the anomalies are attributed to; undefined for those attributed to none. */
   agreement?: SharingAgreementObservationSummaryResponse["sharingAgreement"];
+  /**
+   * The day that agreement had to be applied from, which an early or late
+   * application is measured against (UI-AGR-024); null when it has none, or
+   * for the anomalies attributed to no agreement.
+   */
+  legalActivationDate: string | null;
   supplies: SupplyAnomalies[];
   count: number;
 }
@@ -44,11 +50,12 @@ export function groupAnomalies(
     .filter((summary) => summary.anomalies.length > 0)
     .map((summary) => ({
       agreement: summary.sharingAgreement,
+      legalActivationDate: summary.legalActivationDate,
       supplies: groupBySupply(summary.anomalies),
       count: summary.anomalies.length,
     }));
   if (unattributed.length > 0) {
-    groups.push({ supplies: groupBySupply(unattributed), count: unattributed.length });
+    groups.push({ legalActivationDate: null, supplies: groupBySupply(unattributed), count: unattributed.length });
   }
   return groups;
 }
