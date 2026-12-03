@@ -203,4 +203,18 @@ describe("ObservedSharingHelp", () => {
       expect.stringContaining("Si la cifra total es negativa, algún dato de Datadis es erróneo."),
     ]);
   });
+
+  test("UI-AGR-038: explains the unattributed production's breakdown, its columns and sign, the share not registered or not observable, and the data gaps", async () => {
+    const { dialog } = await openHelp();
+    const glossary = Object.fromEntries(entries(within(dialog).getByRole("region", { name: "Términos" })));
+    const breakdown = glossary["Producción no atribuida (1 − Σβ)"];
+
+    for (const part of ["Sin datos:", "Recibido de más (+) / de menos (−):", "Resto de puntos:", "Sin registrar o no observable:", "Total:"]) {
+      expect(breakdown, part).toContain(part);
+    }
+    expect(breakdown).toContain("Positivo: recibió más de lo registrado, y la producción no atribuida baja; negativo: recibió menos, y sube");
+    expect(breakdown).not.toMatch(/\bresto\b\. Cerca de 0/);
+    expect(glossary["Días incompletos"]).toMatch(/^los días del periodo analizado en que Datadis no tiene datos de un punto para todas las horas/);
+    expect(glossary["Horas sin datos"]).toBe("las horas de esos días que no tienen ningún dato publicado en Datadis.");
+  });
 });

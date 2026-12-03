@@ -29,6 +29,9 @@ import {
   buildSharingAgreementReference,
   buildSharingAnomaly,
   buildSharingAnomalyCounts,
+  buildSupplyDataGap,
+  buildUnallocatedShare,
+  buildUnallocatedSupply,
 } from "../../../test/fixtures";
 import { stubViewport } from "../../../test/overlay";
 import { overlayHistorySettled } from "../../../components/ResponsiveOverlay/overlayHistory";
@@ -1013,5 +1016,137 @@ describe("PlantObservedSharingPage", () => {
       expect(within(dialog).getByRole("textbox", { name: "Texto de reclamación" })).toBeInTheDocument();
       expect(within(dialog).getByRole("button", { name: "Copiar texto" })).toBeEnabled();
     });
+  });
+});
+
+describe("the unattributed production, the data gaps and the early and late applications (#477)", () => {
+  function renderWith(overrides: Partial<PlantSharingObservationResponse>) {
+    renderPage({ observation: query.success<typeof getPlantSharingObservation>(observationFixture(overrides)) });
+  }
+
+  test("UI-AGR-039: at 1,6 % with 2,3 % without data the card lists the finding, linking to the agreement's breakdown; at 0,4 % and 0,6 % it does not", () => {
+    // 2,3 points without data, less 0,7 points the supplies received more.
+    const listed = buildUnallocatedShare({
+      ...APPLIED_WINDOW,
+      supplies: [
+        buildUnallocatedSupply({ supply: OESTE, shareWithoutData: 0.023 }),
+        buildUnallocatedSupply({ supply: SUR, deviation: 0.007 }),
+      ],
+    });
+    // 0,6 points without data, less 0,2 points.
+    const quiet = buildUnallocatedShare({
+      ...APPLIED_WINDOW,
+      supplies: [
+        buildUnallocatedSupply({ supply: OESTE, shareWithoutData: 0.006 }),
+        buildUnallocatedSupply({ supply: SUR, deviation: 0.002 }),
+      ],
+    });
+    renderWith({
+      sharingAgreements: [
+        { ...REVISED, unallocatedShare: listed },
+        { ...INITIAL, unallocatedShare: quiet },
+      ],
+    });
+    const findings = within(card("Reparto 2025")).getByText("Qué revisar").nextElementSibling as HTMLElement;
+    const [first] = within(findings).getAllByRole("listitem");
+
+    expect(first).toHaveTextContent(
+      "Producción no atribuida1,6 % de la producción no llegó a ningún punto con datos: 2,3 % por puntos sin datos y −0,7 pp de desviaciones.Ver desglose",
+    );
+    expect(within(first).getByRole("link", { name: "Ver desglose" })).toHaveAttribute(
+      "href",
+      `/plants/${PLANT_ID}/sharing-agreements/observed/revised#produccion-no-atribuida`,
+    );
+    expect(within(card("Reparto inicial 2023")).queryByText("Qué revisar")).not.toBeInTheDocument();
+    expect(within(card("Reparto inicial 2023")).queryByText("Producción no atribuida")).not.toBeInTheDocument();
+  });
+
+  describe("the data gaps", () => {
+    const section = () => screen.getByRole("region", { name: "Días incompletos" });
+
+    test("UI-AGR-052: a section of their own, last, listing each supply's in the backend's order, then the plant's, over the analysed range", () => {
+      renderWith({
+        analysis: buildObservationAnalysis({
+          analysedFrom: "2023-04-01",
+          analysedTo: "2026-10-31",
+          suppliesWithValidDays: [NORTE, SUR, ESTE],
+          suppliesWithoutValidDays: [OESTE],
+          notComputableSupplies: [TALLER],
+          dataGaps: [
+            buildSupplyDataGap({ supply: OESTE, incompleteDays: 1309, missingHours: 31416 }),
+            buildSupplyDataGap({ supply: NORTE, incompleteDays: 4, missingHours: 9 }),
+          ],
+          plantDataGaps: { incompleteDays: 1, missingHours: 1 },
+        }),
+      });
+
+      expect(within(section()).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+        "Casa OesteES0031000000000004JN0F1309 días incompletos · 31416 h sin datos",
+        "Casa NorteES0031000000000001JN0F4 días incompletos · 9 h sin datos",
+        "Planta (su propio punto de suministro)1 día incompleto · 1 h sin datos",
+      ]);
+      expect(within(section()).getByText("Del 1 abr 2023 al 31 oct 2026 (todo el periodo analizado)")).toBeInTheDocument();
+      const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+      expect(headings[headings.length - 1]).toBe("Días incompletos");
+      expect(document.body.textContent).not.toMatch(/excluid/i);
+    });
+
+    test("UI-AGR-052: the plant is left out when it misses no hour", () => {
+      renderWith({
+        analysis: buildObservationAnalysis({
+          analysedFrom: "2023-04-01",
+          analysedTo: "2026-10-31",
+          dataGaps: [buildSupplyDataGap({ supply: OESTE, incompleteDays: 2, missingHours: 30 })],
+          plantDataGaps: { incompleteDays: 0, missingHours: 0 },
+        }),
+      });
+
+      expect(within(section()).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+        "Casa OesteES0031000000000004JN0F2 días incompletos · 30 h sin datos",
+      ]);
+    });
+
+    test("UI-AGR-052: with no gap at all, it says so", () => {
+      renderWith({
+        analysis: buildObservationAnalysis({
+          analysedFrom: "2023-04-01",
+          analysedTo: "2026-10-31",
+          dataGaps: [],
+          plantDataGaps: { incompleteDays: 0, missingHours: 0 },
+        }),
+      });
+
+      expect(within(section()).queryByRole("listitem")).not.toBeInTheDocument();
+      expect(within(section()).getByText("Ningún punto tiene días incompletos en el periodo analizado.")).toBeInTheDocument();
+    });
+  });
+
+  test("UI-AGR-024: each late application states the legal activation date of its own agreement; without one, the evidence stays generic", () => {
+    const late = (id: string, supply: typeof NORTE) =>
+      buildSharingAnomaly({
+        id,
+        supply,
+        type: SharingAnomalyResponseType.APPLIED_LATE,
+        start: { from: "2025-01-01", to: "2025-01-01" },
+        end: "2025-11-30",
+        expectedBeta: 0.041667,
+        observedBeta: 0.0308,
+        observedValidDays: 89,
+      });
+    renderWith({
+      sharingAgreements: [
+        { ...REVISED, legalActivationDate: "2025-01-01", anomalies: [late("late-revised", NORTE)] },
+        { ...INITIAL, legalActivationDate: null, anomalies: [late("late-initial", SUR)] },
+      ],
+      unattributedAnomalies: [],
+    });
+    const section = screen.getByRole("region", { name: /^Anomalías/ });
+    const row = (name: RegExp) =>
+      within(within(section).getByRole("region", { name, hidden: true })).getByRole("row", { name: /^Aplicado tarde/, hidden: true });
+
+    expect(row(/^Casa Norte/)).toHaveTextContent(
+      "Debía aplicarse desde el 01/01/2025 (Orden TED/1247/2021). Hasta el 30/11/2025 recibió aproximadamente un 3,08 % en lugar del 4,1667 % comunicado · 89 días medibles.",
+    );
+    expect(row(/^Casa Sur/)).toHaveTextContent("β esperada 4,1667 % · β observada 3,0800 % · 89 días medibles");
   });
 });

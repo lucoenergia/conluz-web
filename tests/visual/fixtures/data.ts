@@ -2114,10 +2114,14 @@ const OBSERVED_ANALYSIS = {
   analysedFrom: "2023-04-01",
   analysedTo: "2026-10-31",
   computable: true,
-  dataGaps: [],
+  // The most missing hours first (#477): Casa Oeste has no record at all.
+  dataGaps: [
+    { supply: OBSERVED_SUPPLIES.oeste, incompleteDays: 1310, missingHours: 31440 },
+    { supply: OBSERVED_SUPPLIES.sur, incompleteDays: 3, missingHours: 20 },
+  ],
   notComputableReason: null,
   notComputableSupplies: [OBSERVED_SUPPLIES.taller],
-  plantDataGaps: { incompleteDays: 0, missingHours: 0 },
+  plantDataGaps: { incompleteDays: 1, missingHours: 2 },
   suppliesWithValidDays: [
     OBSERVED_SUPPLIES.norte,
     OBSERVED_SUPPLIES.sur,
@@ -2149,7 +2153,18 @@ const ORIGINAL_OBSERVED: SharingAgreementObservationSummaryResponse = {
   leavesDistributionStatusCounts: NO_COUNTS,
   anomalies: [],
   anomalyCounts: { unknownCoefficient: 0, reverted: 0, energyOutsideAgreement: 0, noEnergyInAgreement: 0, appliedEarly: 0, appliedLate: 0, notApplied: 0 },
-  unallocatedShare: { days: 700, unallocated: 0.042, registeredShareWithoutData: 0.03, unregisteredShare: 0, supplies: [], from: "2023-04-01", to: "2025-03-03" },
+  // 4,2 % = 3,0 points of Casa Oeste without data + 1,2 points not registered (lucoenergia/conluz#664).
+  unallocatedShare: {
+    days: 700,
+    unallocated: 0.042,
+    registeredShareWithoutData: 0.03,
+    unregisteredShare: 0.012,
+    supplies: [
+      { supply: OBSERVED_SUPPLIES.oeste, registeredBeta: 0.03, shareWithoutData: 0.03, deviation: 0, daysWithoutData: 700 },
+    ],
+    from: "2023-04-01",
+    to: "2025-03-03",
+  },
   recommendations: ["NONE"],
 };
 
@@ -2214,7 +2229,23 @@ const IN_FORCE_OBSERVED: SharingAgreementObservationSummaryResponse = {
   leavesDistributionStatusCounts: { ...NO_COUNTS, appliedSameDate: 1 },
   anomalies: IN_FORCE_ANOMALIES,
   anomalyCounts: { unknownCoefficient: 1, reverted: 1, energyOutsideAgreement: 0, noEnergyInAgreement: 0, appliedEarly: 0, appliedLate: 0, notApplied: 2 },
-  unallocatedShare: { days: 600, unallocated: 0.067, registeredShareWithoutData: 0.03, unregisteredShare: 0, supplies: [], from: "2025-03-04", to: "2026-10-31" },
+  // 6,7 % = 3,0 points of Casa Oeste without data, plus 0,07 points the
+  // supplies received less in all (Casa Norte under ±0.05 points), plus 3,63
+  // points not registered (lucoenergia/conluz#664).
+  unallocatedShare: {
+    days: 600,
+    unallocated: 0.067,
+    registeredShareWithoutData: 0.03,
+    unregisteredShare: 0.0363,
+    supplies: [
+      { supply: OBSERVED_SUPPLIES.oeste, registeredBeta: 0.03, shareWithoutData: 0.03, deviation: 0, daysWithoutData: 600 },
+      { supply: OBSERVED_SUPPLIES.sur, registeredBeta: 0.0315, shareWithoutData: 0, deviation: -0.004, daysWithoutData: 0 },
+      { supply: OBSERVED_SUPPLIES.este, registeredBeta: 0.05, shareWithoutData: 0, deviation: 0.003, daysWithoutData: 0 },
+      { supply: OBSERVED_SUPPLIES.norte, registeredBeta: 0, shareWithoutData: 0, deviation: 0.0003, daysWithoutData: 0 },
+    ],
+    from: "2025-03-04",
+    to: "2026-10-31",
+  },
   recommendations: ["SET_DATES", "REVIEW_ANOMALIES"],
 };
 

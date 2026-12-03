@@ -49,7 +49,10 @@ import {
   type SharingAnomalyCountsResponse,
   type SharingAnomalyResponse,
   type SharingObservationAnalysisResponse,
+  type UnallocatedShareResponse,
+  type UnallocatedSupplyResponse,
   type SupplyCapabilitiesResponse,
+  type SupplyDataGapResponse,
   type SupplyDatadisConsumptionMonthResponse,
   type SupplyReferenceResponse,
   type SupplyResponse,
@@ -788,6 +791,57 @@ export function buildObservationAnalysis(
       suppliesWithValidDays: [],
       suppliesWithoutValidDays: [],
     } satisfies SharingObservationAnalysisResponse),
+    ...overrides,
+  };
+}
+
+/** One supply's part of the unattributed production: none, on a synthetic supply. */
+export function buildUnallocatedSupply(overrides: Partial<UnallocatedSupplyResponse> = {}): UnallocatedSupplyResponse {
+  return {
+    ...({
+      supply: buildSupplyReference(),
+      registeredBeta: 0,
+      shareWithoutData: 0,
+      deviation: 0,
+      daysWithoutData: 0,
+    } satisfies UnallocatedSupplyResponse),
+    ...overrides,
+  };
+}
+
+/** Rounded half-up to 6 decimals, as the backend rounds every share. */
+const toSixDecimals = (value: number) => Math.round(value * 1_000_000) / 1_000_000;
+
+/**
+ * The unattributed production of an agreement, adding up as the backend's does
+ * (lucoenergia/conluz#664): unless given, `registeredShareWithoutData` is the
+ * sum of the supplies' share without data, and `unallocated` that sum, less
+ * their deviations, plus the share not registered or not observable. A spec
+ * that gives them breaks the identity on purpose.
+ */
+export function buildUnallocatedShare(overrides: Partial<UnallocatedShareResponse> = {}): UnallocatedShareResponse {
+  const supplies = overrides.supplies ?? [];
+  const unregisteredShare = overrides.unregisteredShare ?? 0;
+  const withoutData = toSixDecimals(supplies.reduce((sum, supply) => sum + supply.shareWithoutData, 0));
+  const deviations = supplies.reduce((sum, supply) => sum + supply.deviation, 0);
+  return {
+    ...({
+      days: 1,
+      from: "2001-01-01",
+      to: "2001-12-31",
+      supplies,
+      unregisteredShare,
+      registeredShareWithoutData: withoutData,
+      unallocated: toSixDecimals(withoutData - deviations + unregisteredShare),
+    } satisfies UnallocatedShareResponse),
+    ...overrides,
+  };
+}
+
+/** A supply missing published hours over the analysed range: one incomplete day, one hour, on a synthetic supply. */
+export function buildSupplyDataGap(overrides: Partial<SupplyDataGapResponse> = {}): SupplyDataGapResponse {
+  return {
+    ...({ supply: buildSupplyReference(), incompleteDays: 1, missingHours: 1 } satisfies SupplyDataGapResponse),
     ...overrides,
   };
 }

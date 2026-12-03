@@ -33,6 +33,9 @@ import {
   buildSharingAgreementReference,
   buildSharingAnomaly,
   buildSharingAnomalyCounts,
+  buildSupplyDataGap,
+  buildUnallocatedShare,
+  buildUnallocatedSupply,
 } from "../../../test/fixtures";
 import { customInstance } from "../../../http/custom-instance";
 import { overlayHistorySettled } from "../../../components/ResponsiveOverlay/overlayHistory";
@@ -1601,5 +1604,336 @@ describe("UI-AGR-045: filtering the supply rows by status", () => {
     } finally {
       Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
     }
+  });
+});
+
+describe("the unattributed production's breakdown (#477)", () => {
+  // Five supplies in the backend's order (the largest part first): three from
+  // ±0.05 points, two under it. 4,4 % = 2,38 points without data, less 0,02
+  // points of deviations, plus 2,0 points not registered or not observable.
+  const BREAKDOWN = buildUnallocatedShare({
+    days: 200,
+    ...APPLIED_WINDOW,
+    unregisteredShare: 0.02,
+    supplies: [
+      buildUnallocatedSupply({ supply: OESTE, registeredBeta: 0.03, shareWithoutData: 0.023, daysWithoutData: 120 }),
+      buildUnallocatedSupply({ supply: SUR, registeredBeta: 0.0315, deviation: 0.004 }),
+      buildUnallocatedSupply({ supply: ESTE, registeredBeta: 0.05, deviation: -0.003 }),
+      buildUnallocatedSupply({ supply: NORTE, registeredBeta: 0.0315, shareWithoutData: 0.0004, deviation: -0.0004 }),
+      buildUnallocatedSupply({ supply: TALLER, registeredBeta: 0.02, shareWithoutData: 0.0004, deviation: -0.0004 }),
+    ],
+  });
+
+  function withShare(share = BREAKDOWN, overrides: Partial<SharingAgreementObservationResponse> = {}) {
+    const fixture = observationFixture(overrides);
+    return query.success<typeof getSharingAgreementObservation>({
+      ...fixture,
+      summary: { ...fixture.summary, unallocatedShare: share },
+    });
+  }
+
+  const section = () => screen.getByRole("region", { name: "Producción no atribuida" });
+  const breakdownRows = () =>
+    within(section())
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => row.textContent);
+
+  test("UI-AGR-051: the supplies from ±0.05 points in the backend's order, then the rest added up, the share not registered and the total", () => {
+    expect(BREAKDOWN.unallocated).toBe(0.0436);
+    renderPage({ observation: withShare() });
+
+    expect(breakdownRows()).toEqual([
+      "Casa OesteES0031000000000004JN0F3,0000\u00a0%2,3 pp120 días sin datos0,0 pp",
+      "Casa SurES0031000000000002JN0F3,1500\u00a0%0,0 pp+0,4 pp",
+      "Casa EsteES0031000000000003JN0F5,0000\u00a0%0,0 pp−0,3 pp",
+      "Resto de puntos—0,1 pp−0,1 pp",
+    ]);
+    const summary = within(section()).getByText("Total (producción no atribuida)").closest("dl") as HTMLElement;
+    expect([...summary.querySelectorAll("dt, dd")].map((cell) => cell.textContent)).toEqual([
+      "Sin registrar o no observable",
+      "+2,0 pp",
+      "Total (producción no atribuida)",
+      "4,4\u00a0%",
+    ]);
+  });
+
+  test("UI-AGR-051: with every supply from ±0.05 points there is no 'Resto de puntos', and with nothing unregistered no such line", () => {
+    renderPage({
+      observation: withShare(
+        buildUnallocatedShare({
+          days: 200,
+          ...APPLIED_WINDOW,
+          supplies: [
+            buildUnallocatedSupply({ supply: SUR, deviation: -0.0005 }),
+            buildUnallocatedSupply({ supply: NORTE, shareWithoutData: 0.0005 }),
+          ],
+        }),
+      ),
+    });
+
+    expect(breakdownRows().map((row) => row?.match(/^(Casa (Norte|Sur|Este|Oeste)|Resto de puntos)/)?.[0])).toEqual(["Casa Sur", "Casa Norte"]);
+    expect(within(section()).queryByText("Sin registrar o no observable")).not.toBeInTheDocument();
+    expect(within(section()).getByText("Total (producción no atribuida)")).toBeInTheDocument();
+  });
+
+  test("UI-AGR-041: its parts are shown per supply: the share without data with its days, and what it received with its sign", () => {
+    renderPage({ observation: withShare() });
+    const headers = within(section())
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent);
+
+    expect(headers).toEqual(["Punto", "β registrada", "Sin datos", "Recibido de más (+) / de menos (−)"]);
+    expect(within(section()).getByRole("row", { name: /Casa Oeste/ })).toHaveTextContent("2,3 pp120 días sin datos");
+    // A real minus sign, never a hyphen.
+    expect(section().textContent).not.toMatch(/-\d/);
+  });
+
+  test("UI-AGR-051: on a phone, each supply is a stacked row with the same figures", () => {
+    const width = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 390 });
+    try {
+      renderPage({ observation: withShare() });
+      const list = within(section()).getByRole("list", { name: "Producción no atribuida por punto" });
+      const items = within(list).getAllByRole("listitem");
+
+      expect(items.map((item) => item.textContent?.match(/^(Casa (Norte|Sur|Este|Oeste)|Resto de puntos)/)?.[0])).toEqual([
+        "Casa Oeste",
+        "Casa Sur",
+        "Casa Este",
+        "Resto de puntos",
+      ]);
+      expect(items[2]).toHaveTextContent("Recibido de más (+) / de menos (−)−0,3 pp");
+      expect(within(items[0]).getByRole("link", { name: "Casa Oeste" })).toHaveAttribute("href", expect.stringMatching(/#observed-supply-004$/));
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
+    }
+  });
+
+  test("UI-AGR-040: the section leads with what the figure is, over its measurable days and window, and is last on the page", () => {
+    renderPage({ observation: withShare(buildUnallocatedShare({ ...BREAKDOWN, days: 1, from: "2025-03-04", to: "2026-10-31" })) });
+
+    expect(
+      within(section()).getByText(
+        "Parte de la producción de la planta que, según Datadis, no llegó a ningún punto con datos durante la aplicación de este acuerdo (1 día medible del 04/03/2025 al 31/10/2026).",
+      ),
+    ).toBeInTheDocument();
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+    expect(headings[headings.length - 1]).toBe("Producción no atribuida");
+  });
+
+  test("UI-AGR-051: with no unattributed production there is no section", () => {
+    renderPage({ observation: withShare(null as never) });
+
+    expect(screen.queryByRole("region", { name: "Producción no atribuida" })).not.toBeInTheDocument();
+  });
+
+  describe("each supply's link", () => {
+    beforeEach(() => {
+      // jsdom implements no scrolling; the jump is observed through this spy.
+      Element.prototype.scrollIntoView = vi.fn();
+    });
+
+    test("UI-AGR-051: a supply hidden by 'Con avisos' is revealed, the filter back to 'Todos', and focused", async () => {
+      const user = userEvent.setup();
+      renderPage({ observation: withShare() });
+      await pickFilter(user, "Con avisos (4)");
+      expect(within(suppliesSection()).queryByRole("row", { name: /Casa Norte/ })).not.toBeInTheDocument();
+
+      // Casa Norte is in "Resto de puntos": Casa Oeste is listed, and hidden too.
+      await user.click(within(section()).getByRole("link", { name: "Casa Oeste" }));
+
+      expect(screen.getByRole("combobox", { name: "Estado" })).toHaveTextContent("Todos (8)");
+      await waitFor(() => expect(supplyRow("Casa Oeste")).toHaveFocus());
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    });
+
+    test("UI-AGR-051: a supply beyond the first ten rows is revealed, every row shown, and focused", async () => {
+      const points = Array.from({ length: 12 }, (_, index) => supply(String(300 + index), `Punto ${index + 1}`));
+      const user = userEvent.setup();
+      renderPage({
+        observation: withShare(
+          buildUnallocatedShare({ days: 200, ...APPLIED_WINDOW, supplies: [buildUnallocatedSupply({ supply: points[11], deviation: 0.01 })] }),
+          {
+            coefficients: points.map((target) =>
+              buildCoefficientObservation({ coefficientId: `c-${target.id}`, supply: target, status: Status.APPLIED_SAME_DATE }),
+            ),
+            leavingRows: [],
+          },
+        ),
+      });
+      expect(screen.getByRole("button", { name: "Mostrar todos" })).toBeInTheDocument();
+
+      await user.click(within(section()).getByRole("link", { name: "Punto 12" }));
+
+      expect(screen.queryByRole("button", { name: "Mostrar todos" })).not.toBeInTheDocument();
+      await waitFor(() => expect(supplyRow("Punto 12")).toHaveFocus());
+    });
+
+    test("UI-AGR-051: a supply absent from the agreement leads to its leaving row, revealed from 'Con avisos'; one the page lists nowhere is plain text", async () => {
+      const ELSEWHERE = supply("050", "Casa Lejana");
+      const user = userEvent.setup();
+      renderPage({
+        observation: withShare(
+          buildUnallocatedShare({
+            days: 200,
+            ...APPLIED_WINDOW,
+            supplies: [
+              buildUnallocatedSupply({ supply: ESCUELA, deviation: 0.002 }),
+              buildUnallocatedSupply({ supply: ELSEWHERE, deviation: 0.001 }),
+            ],
+          }),
+        ),
+      });
+      await pickFilter(user, "Con avisos (4)");
+
+      expect(within(section()).queryByRole("link", { name: "Casa Lejana" })).not.toBeInTheDocument();
+      expect(within(section()).getByText("Casa Lejana")).toBeInTheDocument();
+      await user.click(within(section()).getByRole("link", { name: "Escuela" }));
+
+      expect(screen.getByRole("combobox", { name: "Estado" })).toHaveTextContent("Todos (8)");
+      await waitFor(() => expect(within(leavingSection()).getByRole("row", { name: /Escuela/ })).toHaveFocus());
+    });
+
+    test("UI-AGR-051: following the same link again brings the row back into view", async () => {
+      const user = userEvent.setup();
+      renderPage({ observation: withShare() });
+      const link = within(section()).getByRole("link", { name: "Casa Sur" });
+
+      await user.click(link);
+      await waitFor(() => expect(supplyRow("Casa Sur")).toHaveFocus());
+      link.focus();
+      await user.click(link);
+
+      await waitFor(() => expect(supplyRow("Casa Sur")).toHaveFocus());
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("'Ver desglose'", () => {
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = vi.fn();
+    });
+
+    test("UI-AGR-039: on the agreement's page it brings the section into view and focuses its heading", async () => {
+      renderPage({ observation: withShare() });
+
+      await userEvent.setup().click(
+        within(screen.getByRole("region", { name: "Qué revisar" })).getByRole("link", { name: "Ver desglose" }),
+      );
+
+      await waitFor(() => expect(screen.getByRole("heading", { name: "Producción no atribuida" })).toHaveFocus());
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    });
+
+    test("UI-AGR-039: the page opened at its anchor, as from a plant card, focuses the section", async () => {
+      renderPage({ observation: withShare(), hash: "#produccion-no-atribuida" });
+
+      await waitFor(() => expect(screen.getByRole("heading", { name: "Producción no atribuida" })).toHaveFocus());
+    });
+  });
+
+  describe("the data gaps", () => {
+    function withGaps(analysis: Parameters<typeof buildObservationAnalysis>[0]) {
+      return withShare(BREAKDOWN, {
+        analysis: buildObservationAnalysis({ analysedFrom: "2023-04-01", analysedTo: "2026-10-31", ...analysis }),
+      });
+    }
+    const gaps = () => within(section()).getByRole("region", { name: "Días incompletos" });
+
+    test("UI-AGR-052: each supply's incomplete days and missing hours, in the backend's order, then the plant's, over the analysed range", () => {
+      renderPage({
+        observation: withGaps({
+          dataGaps: [
+            buildSupplyDataGap({ supply: OESTE, incompleteDays: 30, missingHours: 700 }),
+            buildSupplyDataGap({ supply: SUR, incompleteDays: 1, missingHours: 3 }),
+          ],
+          plantDataGaps: { incompleteDays: 2, missingHours: 5 },
+        }),
+      });
+
+      expect(within(gaps()).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+        "Casa OesteES0031000000000004JN0F30 días incompletos · 700 h sin datos",
+        "Casa SurES0031000000000002JN0F1 día incompleto · 3 h sin datos",
+        "Planta (su propio punto de suministro)2 días incompletos · 5 h sin datos",
+      ]);
+      expect(within(gaps()).getByText("Del 1 abr 2023 al 31 oct 2026 (todo el periodo analizado)")).toBeInTheDocument();
+      expect(gaps().textContent).not.toMatch(/excluid/i);
+    });
+
+    test("UI-AGR-052: with no gap, and the plant missing no hour, it says so", () => {
+      renderPage({ observation: withGaps({ dataGaps: [], plantDataGaps: { incompleteDays: 0, missingHours: 0 } }) });
+
+      expect(within(gaps()).queryByRole("listitem")).not.toBeInTheDocument();
+      expect(within(gaps()).getByText("Ningún punto tiene días incompletos en el periodo analizado.")).toBeInTheDocument();
+    });
+  });
+
+  describe("the evidence of early and late applications", () => {
+    // The agreement's legal activation date is 01/03/2025.
+    function renderWithAnomalies(anomalies: Parameters<typeof buildSharingAnomaly>[0][]) {
+      const fixture = observationFixture();
+      renderPage({
+        observation: query.success<typeof getSharingAgreementObservation>({
+          ...fixture,
+          summary: { ...fixture.summary, anomalies: anomalies.map((anomaly) => buildSharingAnomaly(anomaly)) },
+        }),
+      });
+      return screen.getByRole("region", { name: /^Anomalías de este acuerdo/ });
+    }
+
+    test("UI-AGR-024: a late application states its agreement's legal activation date, with an end and still open", () => {
+      const anomalies = renderWithAnomalies([
+        {
+          id: "late-sur",
+          supply: SUR,
+          type: SharingAnomalyResponseType.APPLIED_LATE,
+          start: { from: "2025-03-01", to: "2025-03-01" },
+          end: "2025-11-30",
+          expectedBeta: 0.041667,
+          observedBeta: 0.0308,
+          observedValidDays: 89,
+        },
+        {
+          id: "late-este",
+          supply: ESTE,
+          type: SharingAnomalyResponseType.APPLIED_LATE,
+          start: { from: "2025-03-01", to: "2025-03-01" },
+          end: null,
+          expectedBeta: 0.05,
+          observedBeta: 0.0315,
+          observedValidDays: 1,
+        },
+      ]);
+
+      expect(within(anomalies).getByRole("row", { name: /^Aplicado tarde.*30\/11\/2025/ })).toHaveTextContent(
+        "Debía aplicarse desde el 01/03/2025 (Orden TED/1247/2021). Hasta el 30/11/2025 recibió aproximadamente un 3,08 % en lugar del 4,1667 % comunicado · 89 días medibles.",
+        { normalizeWhitespace: true },
+      );
+      expect(within(anomalies).getByRole("row", { name: /^Aplicado tarde.*en curso/ })).toHaveTextContent(
+        "Debía aplicarse desde el 01/03/2025 y sigue sin aplicarse: recibe aproximadamente un 3,15 % en lugar del 5,0000 % comunicado · 1 día medible.",
+        { normalizeWhitespace: true },
+      );
+    });
+
+    test("UI-AGR-024: an early application asks to check the sent date, and never says when it was applied", () => {
+      const anomalies = renderWithAnomalies([
+        {
+          id: "early-norte",
+          supply: NORTE,
+          type: SharingAnomalyResponseType.APPLIED_EARLY,
+          start: { from: "2025-02-15", to: "2025-02-15" },
+          end: "2025-02-28",
+          expectedBeta: 0.0315,
+          observedBeta: 0.0315,
+          observedValidDays: 12,
+        },
+      ]);
+
+      expect(within(anomalies).getByRole("row", { name: /^Aplicado antes de plazo/ })).toHaveTextContent(
+        "Se aplicó antes del 01/03/2025, fecha desde la que debía aplicarse. Revisa que la fecha de envío registrada sea correcta · 12 días medibles.",
+      );
+      expect(anomalies.textContent).not.toMatch(/se aplicó el/i);
+    });
   });
 });
