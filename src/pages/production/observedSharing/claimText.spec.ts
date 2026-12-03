@@ -361,4 +361,104 @@ describe("buildClaimText", () => {
       expect(text).toContain("en relación con la instalación de autoconsumo colectivo con CAU [CAU].");
     }
   });
+
+  describe("early and late applications (#470)", () => {
+    // Sent on 12/11/2024, from the 11th on, so legally active from 01/01/2025 (Orden TED/1247/2021).
+    const SENT_LATE = buildObservationSummary({
+      sharingAgreement: buildSharingAgreementReference({ id: "bloque-b", name: "Reparto vecinos bloque B" }),
+      distributorFileSentOn: "2024-11-12",
+      legalActivationDate: "2025-01-01",
+    });
+    const claim = (anomalies: ReturnType<typeof buildSharingAnomaly>[], summary = SENT_LATE) =>
+      buildClaimText(
+        buildPlantSharingObservation({ analysis: OBSERVATION.analysis, sharingAgreements: [{ ...summary, anomalies }] }),
+        PLANT,
+      );
+    const early = (overrides: Parameters<typeof buildSharingAnomaly>[0] = {}) =>
+      buildSharingAnomaly({
+        id: "norte-early",
+        supply: NORTE,
+        type: Type.APPLIED_EARLY,
+        start: day("2024-12-01"),
+        end: "2024-12-15",
+        expectedBeta: 0.0315,
+        observedBeta: 0.031502,
+        ...overrides,
+      });
+    const late = (overrides: Parameters<typeof buildSharingAnomaly>[0] = {}) =>
+      buildSharingAnomaly({
+        id: "sur-late",
+        supply: SUR,
+        type: Type.APPLIED_LATE,
+        start: day("2025-01-01"),
+        end: null,
+        expectedBeta: 0.0412,
+        observedBeta: 0.031456,
+        ...overrides,
+      });
+
+    test("UI-AGR-048: an APPLIED_EARLY item reads its sentence with the agreement's legal activation date, though it ends before that date", () => {
+      expect(items(claim([early()]))).toEqual([
+        [
+          `1. CUPS ${NORTE.code}.`,
+          "Del 01/12/2024 al 15/12/2024, se le aplicó el coeficiente comunicado de 3,1500 % antes del 01/01/2025, fecha desde la que debía aplicarse según la Orden TED/1247/2021.",
+        ],
+      ]);
+    });
+
+    test("UI-AGR-048: an APPLIED_LATE item reads its sentence, and one lasting until the end of the data ends with the last published day", () => {
+      expect(items(claim([late(), late({ id: "norte-late", supply: NORTE, end: "2025-02-28" })]))).toEqual([
+        [
+          `1. CUPS ${SUR.code}.`,
+          "Desde el 01/01/2025 hasta la fecha de los últimos datos publicados (31/10/2025), se le aplicó aproximadamente un 3,15 % en lugar del coeficiente comunicado de 4,1200 %, que según la Orden TED/1247/2021 debía aplicarse desde el 01/01/2025.",
+        ],
+        [
+          `2. CUPS ${NORTE.code}.`,
+          "Del 01/01/2025 al 28/02/2025, se le aplicó aproximadamente un 3,15 % en lugar del coeficiente comunicado de 4,1200 %, que según la Orden TED/1247/2021 debía aplicarse desde el 01/01/2025.",
+        ],
+      ]);
+    });
+
+    test("UI-AGR-048: an early or late item names its legal activation date, never the agreement nor its sent date", () => {
+      const text = claim([early(), late()]);
+
+      expect(text).toContain("01/01/2025");
+      expect(text).not.toContain("Reparto vecinos bloque B");
+      expect(text).not.toContain("12/11/2024");
+    });
+
+    test("UI-AGR-048: without a legal activation date, an early or late item leaves it as a placeholder", () => {
+      // The backend never sends such an anomaly: OBS-004 and OBS-022 require a legal
+      // activation date. This guards against a contract break, attributed or not.
+      const withoutDate = { ...SENT_LATE, distributorFileSentOn: null, legalActivationDate: null };
+      const unattributed = buildClaimText(
+        buildPlantSharingObservation({ analysis: OBSERVATION.analysis, unattributedAnomalies: [late({ expectedBeta: null })] }),
+        PLANT,
+      );
+
+      expect(items(claim([early(), late()], withoutDate)).map((lines) => lines[1])).toEqual([
+        expect.stringContaining("antes del [FECHA DE ACTIVACIÓN LEGAL], fecha desde la que"),
+        expect.stringContaining("debía aplicarse desde el [FECHA DE ACTIVACIÓN LEGAL]."),
+      ]);
+      expect(items(unattributed)[0][1]).toContain(
+        "en lugar del coeficiente comunicado de [COEFICIENTE COMUNICADO] %, que según la Orden TED/1247/2021 debía aplicarse desde el [FECHA DE ACTIVACIÓN LEGAL].",
+      );
+    });
+
+    test("UI-AGR-047: supplies with late and other anomalies keep the page order, each supply's parts by start date", () => {
+      const anomalies = [
+        late({ id: "norte-late", supply: NORTE }),
+        buildSharingAnomaly({ id: "sur-not-applied", supply: SUR, type: Type.NOT_APPLIED, start: day("2025-03-01"), end: null, expectedBeta: 0.0412, observedBeta: 0.01 }),
+        buildSharingAnomaly({ id: "norte-reverted", supply: NORTE, type: Type.REVERTED, start: day("2024-06-01"), end: "2024-08-31", expectedBeta: 0.0315, observedBeta: 0.02 }),
+        late({ id: "sur-late", supply: SUR, end: "2025-02-28" }),
+      ];
+
+      expect(items(claim(anomalies)).map((lines) => [lines[0], lines[1].split(", ")[0]])).toEqual([
+        [`1. CUPS ${NORTE.code}.`, "Del 01/06/2024 al 31/08/2024"],
+        [`2. CUPS ${NORTE.code}.`, "Desde el 01/01/2025 hasta la fecha de los últimos datos publicados (31/10/2025)"],
+        [`3. CUPS ${SUR.code}.`, "Del 01/01/2025 al 28/02/2025"],
+        [`4. CUPS ${SUR.code}.`, "Desde el 01/03/2025 hasta la fecha de los últimos datos publicados (31/10/2025)"],
+      ]);
+    });
+  });
 });

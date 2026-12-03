@@ -514,6 +514,26 @@ describe("SharingAgreementObservationPage", () => {
     );
   });
 
+  test("UI-AGR-050: 'Fichero enviado' shows the legal activation date under the sent date, and nothing more without one", () => {
+    renderPage();
+    const header = screen.getByTestId("detail-header");
+
+    expect(within(header).getByText("10/02/2025")).toBeInTheDocument();
+    expect(within(header).getByText("Activación legal 01/03/2025")).toBeInTheDocument();
+    cleanup();
+
+    const fixture = observationFixture();
+    renderPage({
+      observation: query.success<typeof getSharingAgreementObservation>({
+        ...fixture,
+        summary: { ...fixture.summary, distributorFileSentOn: null, legalActivationDate: null },
+      }),
+    });
+
+    expect(within(screen.getByTestId("detail-header")).getByText("Sin registrar")).toBeInTheDocument();
+    expect(screen.queryByText(/Activación legal/)).not.toBeInTheDocument();
+  });
+
   test("shows the catalogue's text when the agreement is not observable", () => {
     renderPage({
       observation: query.error(apiError(409, { code: "SHARING_AGREEMENT_NOT_OBSERVABLE", params: null })),
@@ -1274,6 +1294,17 @@ describe("SharingAgreementObservationPage", () => {
       renderPage({
         observation: withAnomalies([
           buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_EARLY, expectedBeta: 0.03 }),
+        ]),
+      });
+
+      expect(screen.getByRole("heading", { name: "Anomalías de este acuerdo (1)" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: CLAIM_BUTTON })).toBeInTheDocument();
+    });
+
+    test("UI-AGR-046: the button is rendered when the agreement's only anomaly is APPLIED_LATE", () => {
+      renderPage({
+        observation: withAnomalies([
+          buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_LATE, expectedBeta: 0.03 }),
         ]),
       });
 

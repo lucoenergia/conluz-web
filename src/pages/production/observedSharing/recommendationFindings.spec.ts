@@ -83,6 +83,20 @@ describe("recommendationFindings", () => {
     expect(many.link).toEqual({ label: "Ver anomalías", to: "/plants/plant-a/sharing-agreements/observed/agreement-a#anomalias" });
   });
 
+  test("UI-AGR-023: counts early and late applications, singular and plural, early first", () => {
+    const finding = (counts: Parameters<typeof buildSharingAnomalyCounts>[0]) =>
+      recommendationFindings(
+        "plant-a",
+        summary({ recommendations: [Recommendation.REVIEW_ANOMALIES], anomalyCounts: buildSharingAnomalyCounts(counts) }),
+      )[0];
+
+    const one = finding({ appliedLate: 1, appliedEarly: 1 });
+    const many = finding({ appliedLate: 3, appliedEarly: 2 });
+
+    expect([one.title, one.detail]).toEqual(["2 anomalías", "1 aplicado antes de plazo · 1 aplicado tarde"]);
+    expect([many.title, many.detail]).toEqual(["5 anomalías", "2 aplicados antes de plazo · 3 aplicados tarde"]);
+  });
+
   test("UI-AGR-023: keeps the backend's order and turns 'none' into no finding", () => {
     const findings = recommendationFindings(
       "plant-a",

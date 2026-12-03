@@ -745,6 +745,40 @@ describe("PlantObservedSharingPage", () => {
     expect(within(card("Reparto 2026")).queryByText("Sin registrar")).not.toBeInTheDocument();
   });
 
+  test("UI-AGR-050: a card shows the legal activation date next to its sent date, and nothing more without one", () => {
+    renderPage({
+      observation: query.success<typeof getPlantSharingObservation>(
+        observationFixture({
+          sharingAgreements: [{ ...REVISED, distributorFileSentOn: "2024-11-12", legalActivationDate: "2025-01-01" }, INITIAL, CURRENT],
+        }),
+      ),
+    });
+
+    expect(within(card("Reparto 2025")).getByText("Fichero enviado el 12/11/2024 · Activación legal el 01/01/2025")).toBeInTheDocument();
+    expect(within(card("Reparto 2026")).getByText("Fichero enviado: sin registrar")).toBeInTheDocument();
+    expect(within(card("Reparto 2026")).queryByText(/Activación legal/)).not.toBeInTheDocument();
+  });
+
+  test("UI-AGR-023: a card counts its early and late applications under their labels", () => {
+    renderPage({
+      observation: query.success<typeof getPlantSharingObservation>(
+        observationFixture({
+          sharingAgreements: [
+            { ...REVISED, anomalyCounts: buildSharingAnomalyCounts({ unknownCoefficient: 1, appliedEarly: 1, appliedLate: 2 }) },
+            INITIAL,
+            CURRENT,
+          ],
+        }),
+      ),
+    });
+
+    const counts = within(card("Reparto 2025"))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(counts).toEqual(expect.arrayContaining(["1 Coeficiente no registrado", "1 Aplicado antes de plazo", "2 Aplicado tarde"]));
+    expect(counts.indexOf("1 Aplicado antes de plazo")).toBe(counts.indexOf("2 Aplicado tarde") - 1);
+  });
+
   test("UI-AGR-024: an anomaly attributed to no agreement has no expected β, and its detail leaves it out", () => {
     renderPage();
     const section = screen.getByRole("region", { name: "Anomalías (3)" });
@@ -951,6 +985,17 @@ describe("PlantObservedSharingPage", () => {
       renderPage({
         observation: onlyAnomalies([
           buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_EARLY, expectedBeta: 0.03 }),
+        ]),
+      });
+
+      expect(screen.getByRole("heading", { name: "Anomalías (1)" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: CLAIM_BUTTON })).toBeInTheDocument();
+    });
+
+    test("UI-AGR-046: the button is rendered when the only anomaly is APPLIED_LATE", () => {
+      renderPage({
+        observation: onlyAnomalies([
+          buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_LATE, expectedBeta: 0.03 }),
         ]),
       });
 

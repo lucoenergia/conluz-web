@@ -141,6 +141,35 @@ describe("ObservedSharingHelp", () => {
     ]);
   });
 
+  test("UI-AGR-038: explains an early and a late application against the legal activation date", async () => {
+    const { dialog } = await openHelp();
+    const section = within(dialog).getByRole("region", { name: "Anomalías" });
+
+    expect(entries(section)).toEqual(
+      expect.arrayContaining([
+        [
+          "Aplicado antes de plazo",
+          "Datadis muestra el coeficiente, o la salida del reparto, aplicado antes de la fecha de activación legal del acuerdo. Puede indicar que la fecha de envío registrada no es correcta: revísala antes de reclamar.",
+        ],
+        [
+          "Aplicado tarde",
+          "Datadis muestra el coeficiente, o la salida del reparto, aplicado después de la fecha de activación legal del acuerdo, o aún sin aplicar cuando esa fecha ya pasó.",
+        ],
+      ]),
+    );
+  });
+
+  test("UI-AGR-038: 'Activación legal' says how the date follows from the sent date, and which sent date to record", async () => {
+    const { dialog } = await openHelp();
+
+    const [, meaning] = entries(within(dialog).getByRole("region", { name: "Términos" })).find(([term]) => term === "Activación legal")!;
+
+    expect(meaning).toContain("según la Orden TED/1247/2021");
+    expect(meaning).toContain("si el fichero se envía del día 1 al 10 de un mes, el día 1 del mes siguiente");
+    expect(meaning).toContain("si se envía a partir del día 11, el día 1 del mes posterior al siguiente");
+    expect(meaning).toContain("La fecha de envío registrada debe ser la del último fichero que la distribuidora aceptó");
+  });
+
   test("UI-AGR-038: every term has a meaning", async () => {
     const { dialog } = await openHelp();
 
