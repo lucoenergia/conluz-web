@@ -5,6 +5,7 @@
  * Conluz is an API-driven application designed for the efficient management of an energy community,enabling the administration of community members and their corresponding supply points and the retrieval of consumption, production data.
  * OpenAPI spec version: 1.0.0
  */
+import type { UnallocatedSupplyResponse } from './unallocatedSupplyResponse';
 
 export interface UnallocatedShareResponse {
   /** Number of the plant's valid days the figures rest on */
@@ -13,8 +14,12 @@ export interface UnallocatedShareResponse {
   from: string;
   /** The share the agreement registers for the supplies without data and for the plant's own supply on each day, on a 0-1 scale, weighted by the plant's daily production */
   registeredShareWithoutData: number;
+  /** The unattributed production per supply, over the same days and weights: every supply whose row counts in registeredShareWithoutData, and every supply that received energy without a row in the agreement, with a registered coefficient of 0. Ordered by |shareWithoutData − deviation|, largest first, then by supply code */
+  supplies: UnallocatedSupplyResponse[];
   /** Last local day of the agreement's applied window: the day before the next agreement's most frequent observed application date, or the end of the analysed range */
   to: string;
   /** 1 − Σβ: the production no supply with data received, on a 0-1 scale, weighted by the plant's daily production */
   unallocated: number;
+  /** 1 − the registered coefficients of the listed supplies, on a 0-1 scale: the part the agreement does not register, plus rows of supplies the analysis cannot observe (another plant's own supply in the same community). It equals unallocated − Σ shareWithoutData + Σ deviation of the supplies */
+  unregisteredShare: number;
 }

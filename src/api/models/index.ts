@@ -318,6 +318,7 @@ export * from './syncYearlyHuaweiProductionBody';
 export * from './token';
 export * from './transferSupplyOwnershipBody';
 export * from './unallocatedShareResponse';
+export * from './unallocatedSupplyResponse';
 export * from './updateCommunityBody';
 export * from './updateMemberRecordBody';
 export * from './updateMembershipRoleBody';
