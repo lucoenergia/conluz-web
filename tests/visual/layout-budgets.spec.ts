@@ -20,7 +20,7 @@
  * single number to assert.
  */
 
-import { type Page, type Route } from "@playwright/test";
+import { type Locator, type Page, type Route } from "@playwright/test";
 import type { CommunityResponse, PlantResponse, SupplyResponse } from "../../src/api/models";
 import { theme } from "../../src/theme";
 import { colors } from "../../src/theme/tokens";
@@ -64,6 +64,7 @@ import {
   mockCommunityEnergy,
   mockCommunityManagementRoutes,
   mockHistoricalMembership,
+  mockOwnSupplyHistory,
   mockManagementHome,
   mockMemberHome,
   mockSharingAgreementDetailRoutes,
@@ -780,7 +781,8 @@ test.describe("#385: the historical analysis selector for a community admin who 
     const trigger = page.getByRole("button", { name: /^Punto de suministro/ });
     await expect(trigger).toBeVisible();
     await expect(page.getByRole("region", { name: "De la energía que te tocó" })).toBeVisible();
-    await expect(page.getByText("Solo aparecen tus puntos activos en esta comunidad.")).toHaveCount(0);
+    // The viewed supply is enabled: no footer about disabled supplies (UI-HIS-001, #474).
+    await expect(page.getByText("Un punto dado de baja solo tiene datos hasta el día anterior a su fecha de baja.")).toHaveCount(0);
     await stabilizePage(page);
 
     const pageWidths = await page.evaluate(() => ({
@@ -807,6 +809,74 @@ test.describe("#385: the historical analysis selector for a community admin who 
     await expect(sheet.getByRole("radio")).toHaveCount(1);
     await expect(sheet.getByRole("radio", { name: new RegExp(`^${VIEWED.name}`) })).toBeChecked();
     await expect(sheet.getByRole("radio", { name: "Todos mis puntos" })).toHaveCount(0);
+  });
+});
+
+/**
+ * #474. A supply that left its community is listed in "Mi consumo y ahorro"
+ * with its status on its first line. jsdom sees the styles but lays out
+ * nothing, so this measures what UI-HIS-001 promises: a long name and the
+ * status both wrap inside the field and the option, nothing is cut, and the
+ * page never scrolls sideways. No screenshot: every property is measured.
+ */
+test.describe("#474: a supply that left its community in the historical analysis selector", () => {
+  const LEFT: SupplyResponse = {
+    ...FIXED_SUPPLY,
+    id: "cccccccc-dddd-eeee-ffff-000000000474",
+    code: "ES0021000000000474AA",
+    name: "Nave industrial del polígono de La Charluca, parcela catorce",
+    enabled: false,
+    statusEffectiveDate: "2026-07-15",
+  };
+  const STATUS = "De baja desde el 15/07/2026";
+
+  /** The element wraps its text and is wide enough for it: nothing is cut. */
+  async function expectUncut(element: Locator, what: string) {
+    await expect(element).toBeVisible();
+    const box = await element.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { scroll: node.scrollWidth, client: node.clientWidth, textOverflow: style.textOverflow, whiteSpace: style.whiteSpace };
+    });
+    expect(box.scroll, `${what} is wider than its box`).toBeLessThanOrEqual(box.client);
+    expect(box.whiteSpace, `${what} does not wrap`).toBe("normal");
+  }
+
+  test("UI-HIS-001 AC7 a long name and the status wrap, uncut, in the field and the option, and the page never scrolls sideways", async ({ page }, testInfo) => {
+    await freezeClock(page);
+    await injectAuthToken(page);
+    await seedActiveCommunity(page, FIXED_MEMBER_USER.id);
+    await mockAllApiRoutes(page, FIXED_MEMBER_USER);
+    await mockOwnSupplyHistory(page, FIXED_MEMBER_USER, LEFT, {
+      metrics: SUPPLY_ENERGY_METRICS,
+      daily: plantSupplyDailySeries("2026/08/01", 31, LEFT.code),
+    });
+    await page.goto(`/historical-analysis?supplyId=${LEFT.id}`);
+
+    const mobile = testInfo.project.name === "mobile";
+    const trigger = page.getByRole(mobile ? "button" : "combobox", { name: /^Punto de suministro/ });
+    await expect(page.getByRole("note").filter({ hasText: "Este punto está de baja desde el 15/07/2026." })).toBeVisible();
+    await stabilizePage(page);
+
+    await expectUncut(trigger.getByText(LEFT.name!), "the field's name");
+    await expectUncut(trigger.getByText(STATUS), "the field's status");
+    const pageWidths = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth,
+    }));
+    expect(pageWidths.document, "the page scrolls sideways").toBeLessThanOrEqual(pageWidths.viewport);
+
+    await trigger.click();
+    const option = mobile
+      ? page.getByRole("dialog", { name: "Punto de suministro" }).locator("label").filter({ hasText: STATUS })
+      : page.getByRole("listbox").getByRole("option", { name: new RegExp(STATUS) });
+    await expect(option).toBeVisible();
+    await stabilizePage(page);
+    await expectUncut(option.getByText(LEFT.name!), "the option's name");
+    await expectUncut(option.getByText(STATUS), "the option's status");
+    // Name and status on the first line, the CUPS under them.
+    const nameBox = await option.getByText(LEFT.name!).boundingBox();
+    const codeBox = await option.getByText(LEFT.code).boundingBox();
+    expect(codeBox!.y, "the CUPS is not on a line of its own").toBeGreaterThanOrEqual(nameBox!.y + nameBox!.height - 1);
   });
 });
 

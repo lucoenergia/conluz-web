@@ -240,6 +240,19 @@ describe("UI-SUP-015 Ver análisis completo is offered to whoever may read the s
     expect(link()).not.toBeInTheDocument();
   });
 
+  it("UI-SUP-015 offers it for a supply that left its community with a date, which keeps its figures until then", () => {
+    render(supplyWith({ enabled: false, statusEffectiveDate: "2026-07-15" }, { canRead: true }), figures());
+
+    expect(link()).toHaveAttribute("href", `/historical-analysis?supplyId=${SUPPLY_ID}`);
+  });
+
+  it("UI-SUP-015 does not offer it for a supply disabled with no dated exit, which has no figures", () => {
+    render(supplyWith({ enabled: false, statusEffectiveDate: null }, { canRead: true }), figures());
+
+    expect(summary()).toBeInTheDocument();
+    expect(link()).not.toBeInTheDocument();
+  });
+
   it("UI-SUP-015 AC5 does not offer it to a platform admin the supply grants nothing", () => {
     render(supplyWith({ user: { id: "another-member" } }, { canEdit: false, canDelete: false, canRead: false }), figures());
 

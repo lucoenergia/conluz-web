@@ -144,9 +144,9 @@ test.describe("Visual baselines", () => {
       "historical-analysis-plant-supply-figures.png",
       await hideAppBar(page),
     );
-    await expect(
-      innermostContaining(page, trigger, page.getByText("Solo aparecen tus puntos activos en esta comunidad.")),
-    ).toHaveScreenshot("historical-analysis-plant-supply-selector.png", await hideAppBar(page));
+    // Every supply listed is enabled, so the selector has no footer (UI-HIS-001, #474).
+    await expect(page.getByText("Un punto dado de baja solo tiene datos hasta el día anterior a su fecha de baja.")).toHaveCount(0);
+    await expect(innermostContaining(page, trigger)).toHaveScreenshot("historical-analysis-plant-supply-selector.png", await hideAppBar(page));
   });
 
   // Risk: nothing published reads as a neutral note, never in alert colours.

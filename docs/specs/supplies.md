@@ -5,10 +5,10 @@
 | **Prefix** | `UI-SUP` |
 | **Status** | Active |
 | **Routes** | `/supply-points`, `/supply-points?personId=…` (a member's supplies), `/supply-points/:supplyPointId`; creating and editing a supply open in the shared overlay over the list, and changing its holder or its status over the list or the detail page |
-| **Roles** | Any member of the active community reads them. Deleting: a caller to whom the supply reports `canDelete`. Creating and importing, and seeing each supply's owner in the list: a caller to whom the active community reports `canManage`. Editing, and "Dar de baja", "Reactivar" and correcting the date of its last status change: a caller to whom the supply reports `canEdit`. Changing its holder: a caller to whom the supply reports `canTransferOwnership`. Uploading its hourly curve: a caller to whom the supply reports `canImportHourlyCurve`. The supply's figures, "Ver análisis completo", the "En este punto" summary and downloading its hourly Datadis curve: a caller to whom the supply reports `canRead`, disabled supplies included |
+| **Roles** | Any member of the active community reads them. Deleting: a caller to whom the supply reports `canDelete`. Creating and importing, and seeing each supply's owner in the list: a caller to whom the active community reports `canManage`. Editing, and "Dar de baja", "Reactivar" and correcting the date of its last status change: a caller to whom the supply reports `canEdit`. Changing its holder: a caller to whom the supply reports `canTransferOwnership`. Uploading its hourly curve: a caller to whom the supply reports `canImportHourlyCurve`. The supply's figures, the "En este punto" summary and downloading its hourly Datadis curve: a caller to whom the supply reports `canRead`, disabled supplies included; "Ver análisis completo" the same, except for a supply disabled with no `statusEffectiveDate` (UI-SUP-015) |
 | **Domain rules** | `lucoenergia/conluz`: SUP-001, SUP-002, SUP-004, SUP-005, SUP-006, SUP-007, SUP-008, SUP-009, SUP-010, MEM-026, EPR-003, SEM-001 (lucoenergia/conluz#408); DCX-003, DCX-005 (lucoenergia/conluz#636), DCX-006, DCX-007, DCX-008 (lucoenergia/conluz#640); HCU-001, HCU-002 (lucoenergia/conluz#643); SUP-013 to SUP-021 (lucoenergia/conluz#647, lucoenergia/conluz#649), SUP-022, SUP-023 (lucoenergia/conluz#656), ADR-0007, ADR-0008 |
 | **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `FilterChipsBar` (the list; its shared rules are `record-lists.md`); the detail page's latest published month reuses `src/components/EnergyFigures/` (`PeriodHeader`, `PeriodUsageCard`, `PeriodTotals`), as the historical analysis page does; the "En este punto" summary reuses `DetailSummary` and `SummaryRow` (`src/components/DetailSummary/`), as the plant's "En esta planta" does, and the "Curva horaria" section `DetailSection`; its download opens in the shared `ResponsiveOverlay` with `MonthField`, and its upload in the same overlay; the status actions open `SupplyStatusOverlay`, on the same overlay, with `AppDatePicker` |
-| **Last reviewed against code** | #472 |
+| **Last reviewed against code** | #474 |
 
 ## Purpose
 
@@ -325,18 +325,22 @@ This document covers only the rules #290, #302, #324, #339, #348, #252, #388, #3
 - **Implements:** SEM-001
 - **Source:** #252
 
-### UI-SUP-015 — "Ver análisis completo" is offered to whoever may read the supply's figures
+### UI-SUP-015 — "Ver análisis completo" is offered to whoever may read the supply's figures, when it has some
 
 - **Status:** Active
 - **Rule:** "Ver análisis completo" MUST be offered to the supply's owner and to a community admin of
   its community, and to no one else. It MUST be decided by the supply's `canRead`, and MUST link to
-  `/historical-analysis?supplyId={id}`.
+  `/historical-analysis?supplyId={id}`. It MUST NOT be rendered for a supply disabled with no
+  `statusEffectiveDate`; it stays for one disabled with a date.
 - **Rationale:** It opens the supply's figures, which the backend opens to the owner and to an
   enabled admin of the supply's community and reports as the supply's `canRead`. Reading the
   capability rather than comparing the owner's id or the caller's role keeps the rule where the
-  backend decides it. A platform admin holds neither by virtue of the flag.
-- **Implements:** n/a
-- **Source:** #252
+  backend decides it. A platform admin holds neither by virtue of the flag. A supply disabled
+  before status changes were dated has no figures (SUP-016), so the analysis page does not list it
+  (UI-HIS-001) and the link would open a page that drops it. One that left with a date keeps its
+  figures until its exit (ADR-0007).
+- **Implements:** SUP-016; ADR-0007 in lucoenergia/conluz
+- **Source:** #252; changed in #474 (not rendered for a supply disabled with no dated exit)
 
 ### UI-SUP-016 — The create form's owners are the active community's memberships
 

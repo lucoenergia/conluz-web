@@ -14,6 +14,7 @@ import { plantSupplyNotice } from "../../components/EnergyFigures/periodUsage";
 import { outcomeFromResource } from "../../hooks/permissions";
 import { colors } from "../../theme/tokens";
 import { HISTORICAL_ANALYSIS_PATH, SUPPLY_ID_PARAM } from "../../utils/routes";
+import { isListableInAnalysis } from "../../utils/supplyListability";
 import { LATEST, monthAnchor, resolvePeriod, type CalendarMonth } from "../../components/period/historicalPeriod";
 import { MEMBER_PRESETS, memberPublicationText } from "../historical-analysis/memberPeriod";
 import { useSupplyLatestMonth } from "./useSupplyLatestMonth";
@@ -38,8 +39,10 @@ export const SupplyLatestMonthSummary: FC<{ supply: SupplyResponse }> = ({ suppl
   const heading = sectionHeadingFocusProps(SUPPLY_SECTION_IDS.latestMonth);
   const state = useSupplyLatestMonth(supply);
   // The backend opens a supply's figures to its owner and to an admin of its
-  // community, and says so in canRead: the analysis page reads the same.
-  const canAnalyse = outcomeFromResource(supply.capabilities, "canRead").state === "allowed";
+  // community, and says so in canRead: the analysis page reads the same. That
+  // page does not list a supply disabled with no dated exit, which has no
+  // figures (#474), so the link is not offered for one.
+  const canAnalyse = outcomeFromResource(supply.capabilities, "canRead").state === "allowed" && isListableInAnalysis(supply);
 
   return (
     <Box

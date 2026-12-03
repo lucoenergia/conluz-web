@@ -21,6 +21,7 @@ import { SupplyStatusDialog } from "./SupplyStatusDialog";
 import type { SupplyStatusAction } from "../../utils/supplyStatus";
 import { useOverlayOpener } from "../../hooks/useOverlayOpener";
 import { SUPPLY_ID_PARAM, TODAY_PATH } from "../../utils/routes";
+import { isListableToday } from "../../utils/supplyListability";
 import { SupplyHourlyCurveSection } from "./SupplyHourlyCurveSection";
 import { COEFFICIENT_HISTORY_ICON, HOURLY_CURVE_ICON, LATEST_MONTH_ICON } from "./sectionIcons";
 import { SUPPLY_SECTION_IDS } from "./supplySections";
@@ -73,10 +74,11 @@ export const SupplyDetailPage: FC = () => {
   const plantId = supplyPoint?.plant?.id;
   const canOpenPlant = usePlantCapabilities(plantId, "canManage", { enabled: !!plantId }).state === "allowed";
   const plantHref = canOpenPlant && plantId ? `/plants/${plantId}` : undefined;
-  // "Datos de hoy" (#432) opens to whoever may read the supply, but a plant's
-  // own supply receives no share of the plant's production, so it has none.
+  // "Datos de hoy" (#432) opens to whoever may read the supply, but neither a
+  // plant's own supply nor one out of its community today receives a share of
+  // the plant's production, so they have none (#474).
   const todayHref =
-    supplyPoint && canReadSupply.state === "allowed" && !supplyPoint.plant
+    supplyPoint && canReadSupply.state === "allowed" && !supplyPoint.plant && isListableToday(supplyPoint)
       ? `${TODAY_PATH}?${new URLSearchParams({ [SUPPLY_ID_PARAM]: supplyPoint.id })}`
       : undefined;
 

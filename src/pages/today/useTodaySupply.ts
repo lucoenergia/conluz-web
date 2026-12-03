@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { SupplyResponse } from "../../api/models";
 import { useOwnSupplies } from "../historical-analysis/useOwnSupplies";
 import { useSelectedSupply } from "../historical-analysis/useSelectedSupply";
+import { isListableToday } from "../../utils/supplyListability";
 
 export interface TodaySupply {
   /** The caller's own supplies in the active community, without the ones backing a plant; `undefined` until the listing has succeeded. */
@@ -22,21 +23,23 @@ export interface TodaySupply {
  * The supply the "Datos de hoy" page shows (UI-TDY-002, UI-TDY-003).
  *
  * The selector offers the caller's own supplies in the active community, as
- * "Mi consumo y ahorro" does, without the ones that back a plant: a plant's
- * own point receives no share of its production. ?supplyId= preselects one of
- * them, and otherwise the first is shown: there is no "Todos mis puntos" here.
+ * "Mi consumo y ahorro" does, but only those enabled today (isListableToday),
+ * and without the ones that back a plant: neither a supply out of its
+ * community nor a plant's own point receives a share of the production
+ * (#474). ?supplyId= preselects one of them, and otherwise the first is shown:
+ * there is no "Todos mis puntos" here.
  *
  * Any other id goes through the same lookup as "Mi consumo y ahorro"
- * (useSelectedSupply): a community admin may open an enabled supply of the
- * active community that reports canRead, and it sits in the selector's
- * "Punto que estás consultando" group. A supply backing a plant is ignored
- * there too, as is an unknown or unreadable id: the page shows what it would
- * show without the parameter.
+ * (useSelectedSupply), under this page's rule: a community admin may open an
+ * enabled supply of the active community that reports canRead, and it sits in
+ * the selector's "Punto que estás consultando" group. A supply disabled today
+ * or backing a plant is ignored, as is an unknown or unreadable id: the page
+ * shows what it would show without the parameter.
  */
 export function useTodaySupply(): TodaySupply {
-  const { supplies, isLoading, error } = useOwnSupplies();
+  const { supplies, isLoading, error } = useOwnSupplies(isListableToday);
   const own = useMemo(() => supplies?.filter((supply) => !supply.plant), [supplies]);
-  const resolved = useSelectedSupply(own);
+  const resolved = useSelectedSupply(own, isListableToday);
 
   const viewed = resolved.viewed && !resolved.viewed.plant ? resolved.viewed : null;
   const ownSelected = resolved.selected && resolved.selected !== resolved.viewed ? resolved.selected : null;

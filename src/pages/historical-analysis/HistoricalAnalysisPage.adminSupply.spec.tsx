@@ -90,7 +90,8 @@ import {
 const SELECTOR = /^Punto de suministro/;
 const ALL = "Todos mis puntos";
 const VIEWED_GROUP = "Punto que estás consultando";
-const FOOTER = "Solo aparecen tus puntos activos en esta comunidad.";
+const FOOTER = "Un punto dado de baja solo tiene datos hasta el día anterior a su fecha de baja.";
+const EXIT_NOTE = "Este punto está de baja desde el 15/07/2026. Desde ese día no tiene datos.";
 
 /** Another member's enabled supply in the active community, which opens its figures to a community admin. */
 const MEMBERS: SupplyResponse = {
@@ -104,7 +105,11 @@ const MEMBERS: SupplyResponse = {
 };
 const MEMBERS_LABEL = "Casa de Lucía · ES0021000000000009AA · de Lucía Martínez Soler";
 const OTHER_COMMUNITY: SupplyResponse = { ...MEMBERS, id: "other-community", community: { id: "community-b", name: "Otra" } };
-const DISABLED: SupplyResponse = { ...MEMBERS, id: "disabled", enabled: false };
+/** Disabled before status changes were dated: it has no figures at all (SUP-016). */
+const DISABLED: SupplyResponse = { ...MEMBERS, id: "disabled", enabled: false, statusEffectiveDate: null };
+/** Another member's supply that left the community on 15 July 2026, which keeps its figures until then (#474). */
+const MEMBERS_LEFT: SupplyResponse = { ...MEMBERS, id: "members-left", enabled: false, statusEffectiveDate: "2026-07-15" };
+const MEMBERS_LEFT_LABEL = "Casa de LucíaDe baja desde el 15/07/2026 · ES0021000000000009AA · de Lucía Martínez Soler";
 const UNREADABLE: SupplyResponse = { ...MEMBERS, id: "unreadable", capabilities: buildSupplyCapabilities({}) };
 
 const admin = () => buildCurrentUser({ id: OWNER_ID, memberships: { [COMMUNITY_ID]: "COMMUNITY_ADMIN" } });
@@ -135,7 +140,7 @@ function serve() {
   );
   vi.mocked(useGetSupplyEnergyMetrics).mockImplementation((supplyId, params, options) => {
     if (!isEnabled(options)) return query.disabled();
-    const supply = [HOME, MEMBERS].find(({ id }) => id === supplyId)!;
+    const supply = [HOME, MEMBERS, MEMBERS_LEFT].find(({ id }) => id === supplyId)!;
     return query.success<typeof getSupplyEnergyMetrics>(
       isAnchorCall(params) ? supplyLatest(supply, SEPTEMBER_2026) : derivedSupplyFigures(supply),
     );
@@ -207,7 +212,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("UI-HIS-001 a community admin may open any enabled supply of the active community (#252)", () => {
+describe("UI-HIS-001 a community admin may open any listable supply of the active community (#252, #474)", () => {
   it("UI-LAY-003 keeps the trail Inicio, then Mi consumo y ahorro, while viewing another member's supply", () => {
     renderPage();
 
@@ -224,8 +229,33 @@ describe("UI-HIS-001 a community admin may open any enabled supply of the active
     expect(headings[0]).toBe(VIEWED_GROUP);
     expect(optionLabels(sheet)).toEqual([MEMBERS_LABEL, ALL, `${HOME.name} · ${HOME.code}`]);
     expect(within(sheet).getByRole("radio", { name: MEMBERS_LABEL })).toBeChecked();
-    expect(screen.getByText(FOOTER)).toBeInTheDocument();
+    expect(screen.queryByText(FOOTER)).not.toBeInTheDocument();
     expect(currentSearch()).toBe(`?supplyId=${MEMBERS.id}`);
+  });
+
+  it("UI-HIS-001 AC4 selects another member's supply that left with a date, in its group, tagged with its exit", async () => {
+    lookup = (supplyId) => (supplyId === MEMBERS_LEFT.id ? found(MEMBERS_LEFT) : query.error(apiError(404)));
+    renderPage(`?supplyId=${MEMBERS_LEFT.id}`);
+
+    const sheet = await openSheet();
+    expect(within(sheet).getAllByRole("heading", { level: 3 })[0]).toHaveTextContent(VIEWED_GROUP);
+    expect(optionLabels(sheet)).toEqual([MEMBERS_LEFT_LABEL, ALL, `${HOME.name} · ${HOME.code}`]);
+    expect(within(sheet).getByRole("radio", { name: /^Casa de Lucía/ })).toBeChecked();
+    expect(screen.getByText(FOOTER)).toBeInTheDocument();
+    expect(screen.getByText(EXIT_NOTE)).toBeInTheDocument();
+    expect(currentSearch()).toBe(`?supplyId=${MEMBERS_LEFT.id}`);
+  });
+
+  it("UI-HIS-001 AC4 shows the page as if no id were given for a supply disabled with no dated exit", async () => {
+    lookup = () => found(DISABLED);
+    renderPage(`?supplyId=${DISABLED.id}`);
+
+    expect(screen.getByRole("button", { name: SELECTOR })).toHaveTextContent(ALL);
+    expect(currentSearch()).toBe("");
+    expect(screen.queryByRole("heading", { name: VIEWED_GROUP })).not.toBeInTheDocument();
+    expect(screen.queryByText(FOOTER)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(mockErrorDispatch).not.toHaveBeenCalled();
   });
 
   it("UI-HIS-001 AC6 labels it by name and CUPS alone when the response carries no owner record", async () => {
@@ -304,7 +334,7 @@ describe("UI-HIS-002 an id the caller cannot select falls back to Todos mis punt
 
   it.each([
     ["a supply of another community", () => found(OTHER_COMMUNITY)],
-    ["a disabled supply", () => found(DISABLED)],
+    ["a disabled supply with no dated exit", () => found(DISABLED)],
     ["a supply that does not open its figures to the admin", () => found(UNREADABLE)],
     ["a supply that does not exist (404)", () => query.error(apiError(404))],
     ["a lookup that failed", () => query.error(apiError(500))],
@@ -440,7 +470,7 @@ describe("a community admin who owns no supplies here opens a supply of the comm
 
   it.each([
     ["a supply of another community", () => found(OTHER_COMMUNITY)],
-    ["a disabled supply", () => found(DISABLED)],
+    ["a disabled supply with no dated exit", () => found(DISABLED)],
     ["a supply that does not open its figures to the admin", () => found(UNREADABLE)],
     ["a supply that does not exist (404)", () => query.error(apiError(404))],
   ])("UI-HIS-003 AC3 with %s, shows the neutral state and removes the id", (_case, answer) => {
