@@ -172,5 +172,10 @@
   `config.json`. The old project keeps its last sync and receives no updates. If `list_projects`
   ever stops listing the pinned project, the same thing has happened again: ask before creating
   another.
+- `conventions.md` names components and UI rules by hand, so it drifts when a component is removed
+  or a rule changes. On 2026-12-04 it still sent the design agent to `*SuccessModal` (removed in
+  #473) and said only a title may link to a detail page (#479 also allows a same-page row anchor).
+  On every sync, check its component names against `ds-bundle/components/*/*/` and re-read its
+  rules against AGENTS.md.
 - `guidelines/data-shapes.md` is hand-tidied (field order, `ReactNode` instead of the expanded union),
   so diff it against `scripts/data-shapes.mjs` output per type and ignoring order, not line by line.

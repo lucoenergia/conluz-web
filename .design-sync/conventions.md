@@ -54,12 +54,13 @@ community context the dialogs read. There is no signed-in user, so community-sco
   `RecordList` (below it), with `ListPagination` in its footer above 25 rows. Both layouts take the
   same `rowActions` ({ label, onClick, has }); row actions live **only** in the kebab menu, and the
   table draws its actions column only while some row has actions. No row hover; only the title (the
-  table's `title` column) may link to a detail page. The one inline control a row may carry is a selection checkbox in the leading slot
+  table's `title` column) may link: to a detail page, or to the record's row elsewhere on the page
+  (`getRowId`). The one inline control a row may carry is a selection checkbox in the leading slot
   (`ListTable`'s `selection`, `RecordListItem.selection`), named "Seleccionar <nombre>", with a
   tri-state "select all"; the actions on the selection sit outside the rows.
 - Any action that changes data opens a confirmation dialog (`ConfirmationModal`,
-  `DeleteConfirmationModal`, …); success is confirmed with the matching `*SuccessModal`, or with a
-  toast when the item leaves the screen (deleting a supply: `DeleteSupplyConfirmationModal`).
+  `DeleteConfirmationModal`, `SupplyStatusOverlay`, …); once the write succeeds the dialog closes
+  and a success toast confirms it.
   While the confirmed write is in flight the dialog shows its pending state (`inFlight`): "Cancelar"
   disabled, the confirm button's spinner (`confirmPending`).
 - Pages open with `DetailHeader` / `SupplyDetailHeader` / `PlantDetailHeader` and `BreadCrumb`;
