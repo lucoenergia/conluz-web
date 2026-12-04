@@ -62,6 +62,26 @@ export function takePasswordChanged(): boolean {
 }
 
 /**
+ * The person deregistered from the platform (#483). The backend has ended the
+ * session of the request and cleared the password, so the app ends the session
+ * it holds and the login page says why, once. Same mechanics as the
+ * password-change flag.
+ */
+export const DEREGISTERED_MESSAGE = "Te has dado de baja de Conluz.";
+
+const DEREGISTERED_FLAG_KEY = "deregistered";
+
+export function markDeregistered(): void {
+  window.sessionStorage.setItem(DEREGISTERED_FLAG_KEY, "true");
+}
+
+export function takeDeregistered(): boolean {
+  const deregistered = window.sessionStorage.getItem(DEREGISTERED_FLAG_KEY) === "true";
+  window.sessionStorage.removeItem(DEREGISTERED_FLAG_KEY);
+  return deregistered;
+}
+
+/**
  * A password reset from an emailed link (#233). The backend ends every session
  * of that user, and creates none, so the app ends any session it still holds
  * and the login page says the reset worked. A flag in `sessionStorage`, as

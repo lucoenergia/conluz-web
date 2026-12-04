@@ -8,16 +8,19 @@ import userEvent from "@testing-library/user-event";
 import { apiError } from "../../test/apiError";
 import { expectPasswordFieldContract } from "../../test/passwordField";
 import {
+  DEREGISTERED_MESSAGE,
   PASSWORD_CHANGED_MESSAGE,
   PASSWORD_RESET_MESSAGE,
   PLATFORM_INVITATION_ACCEPTED_LOGIN_MESSAGE,
   SESSION_EXPIRED_MESSAGE,
   invitationAcceptedLoginMessage,
+  markDeregistered,
   markInvitationAccepted,
   markPasswordChanged,
   markPasswordReset,
   markPlatformInvitationAccepted,
   markSessionExpired,
+  takeDeregistered,
   takePasswordChanged,
 } from "../../utils/session";
 import type { FC, ReactNode } from "react";
@@ -215,6 +218,35 @@ describe("Login component", () => {
     expect(takePasswordChanged()).toBe(false);
   });
 
+  it("UI-PRF-005 reads the deregistration notice once", () => {
+    markDeregistered();
+
+    expect(takeDeregistered()).toBe(true);
+    expect(takeDeregistered()).toBe(false);
+  });
+
+  it("UI-PRF-005 shows 'Te has dado de baja de Conluz.' on arrival, and not again when the page mounts anew", () => {
+    let marked = false;
+    const markOnce = () => {
+      if (!marked) markDeregistered();
+      marked = true;
+    };
+    const { rerender } = renderWithProviders(
+      <Arriving mark={markOnce}>
+        <Login key="first" />
+      </Arriving>,
+    );
+    expect(screen.getByRole("note")).toHaveTextContent("Te has dado de baja de Conluz.");
+
+    rerender(
+      <Arriving mark={markOnce}>
+        <Login key="second" />
+      </Arriving>,
+    );
+
+    expect(screen.queryByText("Te has dado de baja de Conluz.")).not.toBeInTheDocument();
+  });
+
   it("shows no notice on a plain visit", () => {
     setup();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -235,6 +267,7 @@ describe("Login component", () => {
     ["the session expired", markSessionExpired, SESSION_EXPIRED_MESSAGE],
     ["the password was changed", markPasswordChanged, PASSWORD_CHANGED_MESSAGE],
     ["the password was reset", markPasswordReset, PASSWORD_RESET_MESSAGE],
+    ["the person deregistered from the platform", markDeregistered, DEREGISTERED_MESSAGE],
     [
       "a community invitation was accepted",
       () => markInvitationAccepted("Comunidad Solar"),

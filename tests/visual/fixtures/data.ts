@@ -1097,6 +1097,26 @@ export const FIXED_ROSTER_INVITATION_SELECTION: MembershipResponse[] = [
 ];
 
 /**
+ * Members who closed their own access to the platform (#483), beside an
+ * active member: one with a link they can still use, which adds the
+ * "Invitación enviada" line under the longest status the roster shows.
+ */
+export const FIXED_ROSTER_ACCESS_CLOSED: MembershipResponse[] = [
+  FIXED_MEMBERSHIPS[1],
+  pendingMembership("closed-link", "Rosalía Vuelve Ortega", {
+    acceptedAt: "2026-01-20T09:00:00Z",
+    invitedAt: "2026-10-01T10:00:00Z",
+    invitationExpiresAt: "2026-10-08T10:00:00Z",
+    accessClosed: true,
+  }),
+  pendingMembership("closed", "Tomás Fuera Gil", {
+    acceptedAt: "2026-01-20T09:00:00Z",
+    invitedAt: "2026-01-10T10:00:00Z",
+    accessClosed: true,
+  }),
+];
+
+/**
  * A selection large enough for both groups of the send's confirmation, the
  * first invitations past the five names it lists (#328): seven never invited
  * and two invited, every one of them selectable.
