@@ -27,6 +27,7 @@ import type {
 import type {
   ChangePasswordBody,
   CurrentUserResponse,
+  DeregisterCurrentUserBody,
   GetAllUsersParams,
   InvitePlatformAdminBody,
   InvitedPlatformAdminResponse,
@@ -571,6 +572,98 @@ export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUs
 
 
 /**
+ * This endpoint lets the authenticated user close their own access to Conluz without leaving their
+ * energy communities. It always acts on the caller.
+ *
+ * The current password must be supplied and must match. On success the server answers 204: the
+ * account's password and email are removed, every session ends (every token issued before, including
+ * the one used for this request, is rejected with 401 from then on, and the access cookie is
+ * removed), and every pending link sent to the account stops working. The person can no longer log
+ * in. Their personal ID, their name, every membership in its current state and every member record
+ * are kept: the person is still a member of their communities, and a community admin can invite them
+ * back to the platform. An account left with no membership is deleted.
+ *
+ * A platform admin may deregister: the platform-admin role is removed, and a pending invitation to it
+ * is withdrawn. The last enabled platform admin is answered 409 with the `USER_LAST_PLATFORM_ADMIN`
+ * code. The last active admin of any of the caller's communities is answered 409 with the
+ * `MEMBERSHIP_LAST_ACTIVE_ADMIN` code, naming that community: another member must be made admin
+ * first. In both cases nothing changes, and the caller's session stays valid. A user who must change
+ * their password is answered 403 until they have changed it.
+ *
+ * A wrong password is answered 400 with the `USER_CURRENT_PASSWORD_INCORRECT` code, never 401, and
+ * changes nothing. Wrong passwords count together with failed logins and failed password changes on
+ * the same account: after 5 failures on the account, or 20 from the same client address, within 15
+ * minutes, further requests are answered 429 with a Retry-After header, without checking the
+ * password.
+ *
+ * **Required: any authenticated user (deregisters themselves).**
+ * @summary Deregisters the current user from the platform
+ */
+export const deregisterCurrentUser = (
+    deregisterCurrentUserBody: DeregisterCurrentUserBody,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/v1/users/current/deregister`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: deregisterCurrentUserBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getDeregisterCurrentUserMutationKey = () => ['deregisterCurrentUser'] as const;
+
+export const getDeregisterCurrentUserMutationOptions = <TError = ErrorType<RestError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deregisterCurrentUser>>, TError,DeregisterCurrentUserMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof deregisterCurrentUser>>, TError,DeregisterCurrentUserMutationVariables, TContext> => {
+
+const mutationKey = getDeregisterCurrentUserMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deregisterCurrentUser>>, DeregisterCurrentUserMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  deregisterCurrentUser(data,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeregisterCurrentUserMutationResult = NonNullable<Awaited<ReturnType<typeof deregisterCurrentUser>>>
+    export type DeregisterCurrentUserMutationBody = DeregisterCurrentUserBody
+    export type DeregisterCurrentUserMutationError = ErrorType<RestError>
+    export type DeregisterCurrentUserMutationVariables = {data: DeregisterCurrentUserBody}
+
+    /**
+ * @summary Deregisters the current user from the platform
+ */
+export const useDeregisterCurrentUser = <TError = ErrorType<RestError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deregisterCurrentUser>>, TError,DeregisterCurrentUserMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deregisterCurrentUser>>,
+        TError,
+        DeregisterCurrentUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeregisterCurrentUserMutationOptions(options), queryClient);
+    }
+    /**
  * This endpoint lets the authenticated user replace their own password. It always acts on the
  * caller, so it cannot be used to change anybody else's password.
  *

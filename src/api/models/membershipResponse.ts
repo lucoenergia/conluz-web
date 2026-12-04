@@ -15,6 +15,8 @@ export interface MembershipResponse {
      * @nullable
      */
   acceptedAt: string | null;
+  /** Whether the member has closed their own access to the platform: the membership is accepted and its account has no password, so the member cannot log in. Always false for a pending membership. */
+  accessClosed: boolean;
   /**
      * The member's address, as this community records it. Null if there is none.
      * @nullable
@@ -42,7 +44,7 @@ export interface MembershipResponse {
      * @nullable
      */
   invitedAt: string | null;
-  /** Whether demoting this membership to member, or deleting it, would be refused right now with MEMBERSHIP_LAST_ACTIVE_ADMIN: true only for the community's last active admin. A pending or suspended admin, or one whose account is disabled, is never the last one. Independent of capabilities.canUpdateRole and capabilities.canDelete, which say whether the caller may ask for it. */
+  /** Whether demoting this membership to member, or deleting it, would be refused right now with MEMBERSHIP_LAST_ACTIVE_ADMIN: true only for the community's last active admin. A pending or suspended admin, or one whose account is disabled or has no password, is never the last one. Independent of capabilities.canUpdateRole and capabilities.canDelete, which say whether the caller may ask for it. */
   lastActiveAdmin: boolean;
   /**
      * The member's number in this community. Null if the community records none.

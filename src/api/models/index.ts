@@ -59,6 +59,7 @@ export * from './datadisConsumption';
 export * from './datadisProduction';
 export * from './dataGapResponse';
 export * from './deactivateCoefficientsBody';
+export * from './deregisterCurrentUserBody';
 export * from './estimatedPriceResponse';
 export * from './generateDistributorFileBody';
 export * from './getActivePartitionCoefficientParams';
