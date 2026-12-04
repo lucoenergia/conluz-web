@@ -15,7 +15,7 @@ export interface SharingAgreementResponse {
   /** Date and time the agreement was created */
   createdAt: string;
   /**
-     * Identifier of the user who created the agreement. Null means it was created by the system (a migration), not by a person
+     * Identifier of the user who created the agreement. Null means it was created by the system (a migration), not by a person, or that the creator's account has been deleted
      * @nullable
      */
   createdBy: string | null;
@@ -47,7 +47,7 @@ export interface SharingAgreementResponse {
      */
   updatedAt: string | null;
   /**
-     * Identifier of the user who last edited the agreement. Null means it has never been edited since creation
+     * Identifier of the user who last edited the agreement. Null means it has never been edited since creation, or that the last editor's account has been deleted
      * @nullable
      */
   updatedBy: string | null;

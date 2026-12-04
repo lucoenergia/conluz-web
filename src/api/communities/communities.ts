@@ -408,7 +408,7 @@ export const useUpdateCommunity = <TError = ErrorType<RestError>,
     /**
  * Returns how the members of the community can contact it: its phone numbers, email addresses and postal addresses, in the order the community admins listed them. The list is empty if the community has none.
  *
- * Only the active members of the community and platform admins may read them; anyone else is answered 404, so the response does not reveal whether the community exists.
+ * Only the active members of the community and platform admins may read them, and also a person whose accepted membership of the community is suspended, so that they learn whom to contact; anyone else is answered 404, so the response does not reveal whether the community exists.
  * @summary Returns the contact channels of a community.
  */
 export const getCommunityContact = (

@@ -24,7 +24,7 @@ export interface CommunityCapabilitiesResponse {
   canListSupplies: boolean;
   /** Whether the caller administers this community: creating and importing its supplies, reading and writing its Datadis and Shelly configuration, and triggering its synchronisation endpoints. */
   canManage: boolean;
-  /** Whether the caller may invite, list, re-invite, enable and disable this community's admins (/api/v1/communities/{communityId}/admins). A platform-wide decision: being a community admin does not confer it. */
+  /** Whether the caller may invite, list, re-invite, enable, disable and delete this community's admins (/api/v1/communities/{communityId}/admins). A platform-wide decision: being a community admin does not confer it. */
   canManageAdmins: boolean;
   /** Whether the caller may set or clear the investment recorded on this community's memberships. Only an active community admin of it: an investment is the member's own money, so there is no platform-admin bypass. */
   canManageMembershipInvestment: boolean;

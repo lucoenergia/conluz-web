@@ -49,6 +49,7 @@
         "useAcceptInvitation",
         "useAcceptInvitationAsCurrentUser",
         "useClearMembershipInvestment",
+        "useDeleteCommunityAdmin",
         "useDeleteMembership",
         "useDisableCommunityAdmin",
         "useDisableMembership",
@@ -139,9 +140,6 @@
       "module": "src/api/users/users",
       "hooks": [
         "useChangePassword",
-        "useDeleteUser",
-        "useDisableUser",
-        "useEnableUser",
         "useInvitePlatformAdmin",
         "useResendPlatformAdminInvitation",
         "useRevokePlatformAdmin",

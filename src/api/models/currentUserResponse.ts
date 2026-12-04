@@ -7,6 +7,7 @@
  */
 import type { CurrentUserResponseMemberships } from './currentUserResponseMemberships';
 import type { PlatformCapabilitiesResponse } from './platformCapabilitiesResponse';
+import type { SuspendedMembershipResponse } from './suspendedMembershipResponse';
 import type { UserCapabilitiesResponse } from './userCapabilitiesResponse';
 
 /**
@@ -33,4 +34,6 @@ export interface CurrentUserResponse {
   phoneNumber: string | null;
   /** What the caller may do on the platform as a whole, independently of any one resource. */
   platformCapabilities: PlatformCapabilitiesResponse;
+  /** The caller's memberships that are accepted and disabled, apart from the active ones in `memberships`: the communities that have suspended the caller's access. A pending membership is never listed, disabled or not. Empty when there is none. */
+  suspendedMemberships: SuspendedMembershipResponse[];
 }
