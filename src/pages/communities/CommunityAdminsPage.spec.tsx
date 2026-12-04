@@ -671,7 +671,7 @@ describe("removing an admin (#480)", () => {
     expect(within(dialog).getByRole("button", { name: "Eliminar" })).toHaveClass("MuiButton-colorError");
   });
 
-  it("UI-ADM-008 removes the admin with deleteCommunityAdmin, and the row leaves the list", async () => {
+  it("UI-ADM-008 UI-ADM-007 removes the admin through the admin endpoint, and the row leaves the list", async () => {
     const u = user();
     const admins: Admins = { current: [ROSA, PABLO] };
     const router = serveAdminsPage(admins, {

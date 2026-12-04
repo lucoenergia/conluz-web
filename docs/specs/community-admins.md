@@ -6,15 +6,15 @@
 | **Status** | Active |
 | **Routes** | `/communities/:communityId/admins`, and its entry in the `/communities` row menu |
 | **Roles** | A caller to whom the community named in the URL reports `canManageAdmins`: the platform admin |
-| **Domain rules** | `lucoenergia/conluz`: MEM-004, MEM-005, MEM-010, MEM-011, MEM-013, MEM-020, MEM-021, MEM-022, MEM-023, MEM-025, ACC-010 |
+| **Domain rules** | `lucoenergia/conluz`: MEM-004, MEM-005, MEM-010, MEM-011, MEM-013, MEM-020, MEM-021, MEM-022, MEM-023, MEM-025, MEM-035, MEM-041, MEM-042, MEM-043, ACC-010 |
 | **Design reference** | n/a |
-| **Last reviewed against code** | #370 |
+| **Last reviewed against code** | #480 |
 
 ## Purpose
 
 Let the platform admin keep the admins of a community: invite a person as an admin, see which
-admins are still pending and where their invitation stands, resend or revoke an invitation, and
-suspend or reactivate an admin's access to the community. The platform admin need not be a
+admins are still pending and where their invitation stands, resend or revoke an invitation,
+suspend or reactivate an admin's access to the community, and remove an admin. The platform admin need not be a
 member of the community, and sees nothing about its members here.
 
 ## Rules
@@ -84,13 +84,14 @@ member of the community, and sees nothing about its members here.
   - "Reenviar" MUST be offered for a pending, enabled admin who was invited before.
   - "Revocar enlace" MUST be offered for a pending admin with an active link, suspended or not.
   - One item, "Suspender" or "Reactivar", MUST be offered, chosen by the admin's `enabled`.
+  - "Eliminar" MUST be offered last, on every admin (UI-ADM-008).
   - Each MUST open a confirmation that names the admin and the community, and MUST refresh the list
     once it succeeds.
 - **Rationale:** The admin rows carry no capabilities: the community's `canManageAdmins` answers
   whether the caller may ever act on them, and the row's state which action applies now, as on the
   members page (UI-MBR-005, UI-MBR-012).
-- **Implements:** MEM-022, MEM-023, MEM-025
-- **Source:** #276
+- **Implements:** MEM-022, MEM-023, MEM-025, MEM-041
+- **Source:** #276; changed in #480 (the removal, UI-ADM-008)
 
 ### UI-ADM-006 — Row refusals are the members page's, worded for the invitee
 
@@ -116,12 +117,49 @@ member of the community, and sees nothing about its members here.
 - **Rule:** The admins page and the communities row menu MUST NOT read
   `GET /api/v1/communities/{communityId}/memberships` or `GET /api/v1/users`, and MUST NOT send
   `POST`, `PATCH` or `DELETE` to `/api/v1/communities/{communityId}/memberships`. Admins are
-  listed, invited, suspended and reactivated through the admin endpoints only.
+  listed, invited, suspended, reactivated and removed through the admin endpoints only.
 - **Rationale:** These served the old dialog, which read the whole roster and appointed, promoted
   and removed admins through the members' endpoints. The admin endpoints give the platform admin
   exactly the admin memberships, and nothing about the community's members.
 - **Implements:** MEM-021
-- **Source:** #276
+- **Source:** #276; changed in #480 (the removal goes through the admin endpoints too)
+
+### UI-ADM-008 — The platform admin removes an admin, behind a confirmation that names its effects
+
+- **Status:** Active
+- **Rule:**
+  - Every admin row MUST offer "Eliminar" last, below a divider, in the error colour, from the
+    community's `canManageAdmins` (UI-ADM-001).
+  - Its confirmation MUST name the admin and the community and say: "Se borrará su membresía y su
+    ficha en {comunidad}. Los demás administradores recibirán un aviso. Si era el único
+    administrador activo, tendrás que invitar a otro." and "No se puede deshacer. Para solo quitarle
+    el acceso, suspéndele."
+  - An admin with `ownsSupplies` true MUST show the item disabled with "Es titular de puntos de
+    suministro en esta comunidad. Pide a la comunidad que cambie el titular o suspéndele.", and its
+    confirmation MUST NOT open.
+  - A `MEMBERSHIP_OWNS_SUPPLIES` refusal MUST show the same reason, say that the list was
+    refreshed, and refresh it. Any other refusal MUST say that the removal failed.
+- **Rationale:** An admin invited by mistake, or whose access must be withdrawn for good, must be
+  removable without the community's own admins. Removal cannot be undone and suspension is the
+  reversible alternative. The backend reports the owner refusal in advance, so it is explained
+  before the request; a refusal that arrives anyway means the admin came to own a supply after the
+  list was read. The platform admin changes no supply of the community, so the reason asks the
+  community to.
+- **Implements:** MEM-041, MEM-042, MEM-035
+- **Source:** #480; ADR-0009 §6 in lucoenergia/conluz, lucoenergia/conluz#663
+
+### UI-ADM-009 — "Suspender" an admin says it removes all access to the community
+
+- **Status:** Active
+- **Rule:** The confirmation of "Suspender" MUST say "Dejará de poder entrar en {comunidad},
+  tampoco como miembro. Los demás administradores recibirán un aviso. Puedes reactivarle cuando
+  quieras. Si era el único administrador activo, la comunidad se queda sin administrador hasta que
+  le reactives o invites a otro."
+- **Rationale:** A suspended membership grants nothing in its community, whatever its role, and the
+  platform admin's suspension is not refused for the last active admin, so the platform admin is
+  told both before confirming.
+- **Implements:** MEM-023, MEM-043, MEM-035
+- **Source:** #480; ADR-0009 §1 in lucoenergia/conluz, lucoenergia/conluz#667
 
 ## States
 
@@ -131,7 +169,7 @@ The page:
 | --- | --- | --- |
 | Loading | The list's loading row | None |
 | Empty | "Esta comunidad no tiene administradores" | Invitar administrador |
-| Listed | Each admin with their state | Invitar administrador, each row's menu |
+| Listed | Each admin with their state | Invitar administrador, each row's menu, "Eliminar" disabled with its reason on an admin who owns supplies |
 | Error | An error for the list | None |
 
 The invitation dialog:

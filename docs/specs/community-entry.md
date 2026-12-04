@@ -6,9 +6,9 @@
 | **Status** | Active |
 | **Routes** | `/`, `/platform`, `/no-community` |
 | **Roles** | Every signed-in caller |
-| **Domain rules** | n/a |
+| **Domain rules** | `lucoenergia/conluz`: MEM-006, MEM-043, CTC-001 (UI-ENT-008 only) |
 | **Design reference** | n/a |
-| **Last reviewed against code** | #237 |
+| **Last reviewed against code** | #480 |
 
 ## Purpose
 
@@ -116,13 +116,39 @@ home screens it leads to, and not the design of the community switch that change
 - **Implements:** n/a
 - **Source:** #237
 
+### UI-ENT-008 — A suspended membership is explained to its member
+
+- **Status:** Active
+- **Rule:**
+  - For every suspended membership in the current user's response (`suspendedMemberships`):
+    - when there is no active membership, the no-community screen MUST show "Tu acceso a
+      {comunidad} está suspendido. Si crees que es un error, contacta con quien gestiona tu
+      comunidad." followed by "Ver contacto";
+    - otherwise, the community switch MUST list it, under "Acceso suspendido", as one menu item
+      whose text is the community's name, whose description is "Acceso suspendido. Si crees que es
+      un error, contacta con quien gestiona tu comunidad." and whose accessible name is "Ver
+      contacto de {comunidad}". With a suspended membership, the switch MUST open its list even
+      when the caller has a single active community.
+  - "Ver contacto" MUST open the community's contact read-only in the shared overlay (UI-OVL-001),
+    read with that community's id, with UI-CTU-003's instruction when it has no channels. It MUST
+    NOT make the community active, MUST NOT link to any other page of the community, and closing it
+    MUST leave the page as it was.
+  - A suspended community MUST NEVER be chosen by UI-ENT-001 to UI-ENT-003, nor remembered as the
+    active one.
+- **Rationale:** A suspended person must learn that they are suspended, where, and whom to ask; the
+  contact is the one thing of the community they may still read. Inside a menu only items are
+  valid, so the notice is the item's description and the item is what it does. A suspended
+  membership grants nothing in its community, so it never becomes the active one.
+- **Implements:** MEM-006, MEM-043, CTC-001
+- **Source:** #480; ADR-0009 §1 in lucoenergia/conluz, lucoenergia/conluz#667
+
 ## States
 
 | State | Rendered | Actions available |
 | --- | --- | --- |
 | Loading (active community not yet worked out) | Nothing at `/`; the community switch reads "Cargando comunidad…" | None |
 | Resolved, with memberships | The caller's home for the active community | The community switch, when they have several |
-| Resolved, no membership | The platform overview or the no-community screen | Those screens' own |
+| Resolved, no membership | The platform overview or the no-community screen; on the latter, one notice per suspended membership (UI-ENT-008) | Those screens' own; "Ver contacto" per suspended membership |
 | Error (the active community's capabilities cannot be read) | A retry, and no redirect | Retry |
 
 ## Accepted exceptions

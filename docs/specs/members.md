@@ -6,19 +6,19 @@
 | **Status** | Active |
 | **Routes** | `/members` |
 | **Roles** | A caller whose active community carries `canManageMemberships`; registration, the import, invitations, the send to selected members and the investment need their own capabilities (UI-MBR-008, UI-MBR-018, UI-MBR-012, UI-MBR-037, UI-MBR-043) |
-| **Domain rules** | `lucoenergia/conluz`: MEM-004, MEM-005, MEM-007, MEM-008, MEM-009, MEM-010, MEM-011, MEM-012, MEM-013, MEM-025, MEM-026, MEM-027, MEM-028, MEM-029, MEM-030, MEM-033, MEM-034, MEM-037, MEM-038, MEM-039, ACC-003, ACC-008, ACC-010 |
+| **Domain rules** | `lucoenergia/conluz`: MEM-004, MEM-005, MEM-007, MEM-008, MEM-009, MEM-010, MEM-011, MEM-012, MEM-013, MEM-025, MEM-026, MEM-027, MEM-028, MEM-029, MEM-030, MEM-033, MEM-034, MEM-037, MEM-038, MEM-039, MEM-040, MEM-042, MEM-043, ACC-003, ACC-008, ACC-010 |
 | **Design reference** | The members page search and filters, screens A–D, mobile and desktop: https://claude.ai/artifact/RwsRYG1EqfMcnBmbysot93 (#331) |
-| **Last reviewed against code** | #423 |
+| **Last reviewed against code** | #480 |
 
 ## Purpose
 
 Let an admin of a community keep its roster: register members, one by one or from a CSV file, and
 invite them to join, one by one or several selected at once, see which members are still pending and where their invitation stands, correct
 the record the community keeps on each member, and suspend or reactivate a member's access to the
-community, and keep it from losing its last active admin; find a member, or the members in a
+community, knowing what removing or suspending them does, and keep it from losing its last active admin; find a member, or the members in a
 given status or role, by searching and filtering the roster; and record the investment each member
 contributed. This document covers only the rules #272, #275, #276, #284, #309, #328, #331, #358,
-#411 and #423 introduced or changed; the rest of the members page is not covered yet.
+#411, #423 and #480 introduced or changed; the rest of the members page is not covered yet.
 
 ## Rules
 
@@ -258,6 +258,9 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
   and say, in one sentence, that to remove them the holder of their supplies must be changed first
   (UI-SUP-024). It MUST NOT link to the transfer. The member MUST stay in the roster.
   This applies to a row whose role is `COMMUNITY_MEMBER`; an admin's refusal is UI-MBR-029.
+  Since a row whose `ownsSupplies` is true offers no removal (UI-MBR-048), this is the fallback for
+  a refusal that arrives although the row's `ownsSupplies` was false: the member came to own a
+  supply after the roster was read.
 - **Rationale:** The generic error gave the admin no way forward. Suspending stops the member's
   access in this community without deleting anything, and needs nothing done first, so it is the
   step the message recommends. Since the transfer exists, changing the holder of their supplies is
@@ -265,7 +268,8 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
   page.
 - **Implements:** MEM-029
 - **Source:** #275 (maintainer decision; lucoenergia/conluz#412); #309 (scoped to a member's row);
-  changed in #423 (the way out is the transfer)
+  changed in #423 (the way out is the transfer); changed in #480 (the fallback of UI-MBR-048,
+  lucoenergia/conluz#663, ADR-0009 in lucoenergia/conluz)
 
 ### UI-MBR-016 — The page reads no user list and links no existing account
 
@@ -428,18 +432,21 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
 
 - **Status:** Active
 - **Rule:**
-  - On a row whose `lastActiveAdmin` is true, the caller's own included, "Eliminar" MUST be shown
-    disabled, with "Es el último administrador activo de la comunidad. Primero haz administrador a
-    otro miembro activo." under it, and its confirmation MUST NOT open.
-  - "Eliminar" MUST still be shown only where the row's `capabilities.canDelete` offers it.
+  - On a row whose `lastActiveAdmin` is true, "Eliminar" MUST be shown disabled, with "Es el último
+    administrador activo de la comunidad. Primero haz administrador a otro miembro activo." under
+    it, and its confirmation MUST NOT open. This reason wins over the supply owner's (UI-MBR-048).
+  - "Eliminar" MUST still be shown only where the row's `capabilities.canDelete` offers it, so never
+    on the caller's own row, where the backend reports it false.
   - A `lastActiveAdmin` absent from the payload MUST count as false.
 - **Rationale:** The backend refuses this removal and reports it in advance, apart from `canDelete`,
   which only says the caller may ask. A disabled item with its reason tells the admin why and what
   to do first, where an enabled one led to a request bound to fail; it follows "Revocar rol" on the
   platform admins page (UI-PAD-004). Counting the absent field as false keeps the page as it was
   against a backend that does not send it.
-- **Implements:** MEM-033
-- **Source:** #309, lucoenergia/conluz#449
+- **Implements:** MEM-033, MEM-034
+- **Source:** #309, lucoenergia/conluz#449; changed in #480 (the caller's own row offers no
+  "Eliminar": a community admin may not remove their own membership, lucoenergia/conluz#669,
+  ADR-0009 §5 in lucoenergia/conluz)
 
 ### UI-MBR-027 — The last active admin cannot be changed to Miembro
 
@@ -479,11 +486,14 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
   recommend changing their role to member and then suspending them to stop their access, and say,
   in one sentence, that to remove them the holder of their supplies must be changed first
   (UI-SUP-024). It MUST NOT link to the transfer. The admin MUST stay in the roster.
+  Since a row whose `ownsSupplies` is true offers no removal (UI-MBR-048), this is the fallback for
+  a refusal that arrives although the row's `ownsSupplies` was false.
 - **Rationale:** A community admin cannot suspend another admin, so the member's wording
   (UI-MBR-015) recommended a step the caller cannot take; once demoted, the person can be suspended.
   The removed row's role picks the wording: it is the target's data, not the caller's authorization.
 - **Implements:** MEM-029, MEM-034
-- **Source:** #309, lucoenergia/conluz#449; changed in #423 (the way out is the transfer)
+- **Source:** #309, lucoenergia/conluz#449; changed in #423 (the way out is the transfer); changed
+  in #480 (the fallback of UI-MBR-048, lucoenergia/conluz#663, ADR-0009 in lucoenergia/conluz)
 
 ### UI-MBR-030 — Each membership shows one derived status
 
@@ -727,6 +737,68 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
   generically (UI-MBR-044), so it is refused where the admin can fix it.
 - **Implements:** MEM-038
 - **Source:** #358
+
+### UI-MBR-047 — "Eliminar" says what is lost, that it cannot be undone and how to suspend instead
+
+- **Status:** Active
+- **Rule:** The confirmation of "Eliminar" MUST name the member and the community, and say:
+  - "Se borrará su ficha de miembro en {comunidad}: datos de contacto, número de miembro e inversión
+    registrada."
+  - "Si no pertenece a ninguna otra comunidad, también se eliminará su cuenta de Conluz."
+  - "No se puede deshacer. Para volver a darle de alta tendrás que registrarle e invitarle de nuevo."
+  - "Si solo quieres quitarle el acceso, suspéndele: se conservan todos sus datos y puedes
+    reactivarle cuando quieras."
+
+  The confirm button MUST read "Eliminar", in the error colour, and MUST be disabled while the
+  request is pending. The dialog MUST be the same whether or not the account will be deleted.
+- **Rationale:** Removal cannot be undone, deletes the community's record of the person and, with
+  their last membership, their account, and suspension is the reversible alternative, so the admin
+  is told all of it before confirming. The page cannot know, and must not suggest, whether the
+  person belongs to another community, so the account sentence is conditional and the same for
+  everyone.
+- **Implements:** MEM-029, MEM-040
+- **Source:** #480; ADR-0009 §5 in lucoenergia/conluz, lucoenergia/conluz#663
+
+### UI-MBR-048 — A supply owner's removal is shown disabled, with the reason
+
+- **Status:** Active
+- **Rule:** On a row whose `ownsSupplies` is true, "Eliminar" MUST be shown disabled, with "Es
+  titular de puntos de suministro en esta comunidad. Cambia el titular o da de baja esos puntos y
+  suspéndele para quitarle el acceso." under it, and its confirmation MUST NOT open. When
+  `lastActiveAdmin` is also true, UI-MBR-026's reason MUST be shown instead. An `ownsSupplies`
+  absent from the payload MUST count as false; the error mapping of `MEMBERSHIP_OWNS_SUPPLIES`
+  (UI-MBR-015, UI-MBR-029) stays as the fallback.
+- **Rationale:** The backend reports in advance, apart from `canDelete`, that it would refuse the
+  removal, so the admin is told why and what to do before the request instead of after it, as
+  UI-MBR-026 does for the last active admin.
+- **Implements:** MEM-029, MEM-042
+- **Source:** #480; ADR-0009 §3 and §5 in lucoenergia/conluz, lucoenergia/conluz#663
+
+### UI-MBR-049 — "Suspender" says what stops, what continues and that it is reversible
+
+- **Status:** Active
+- **Rule:** The confirmation of "Suspender" MUST name the member and the community, and say:
+  - "Dejará de poder entrar en {comunidad}: no verá sus puntos, sus consumos ni los datos de la
+    comunidad."
+  - "Sus puntos de suministro siguen en la comunidad y en los repartos, y sus datos se siguen
+    recogiendo."
+  - "No se borra nada y puedes reactivarle cuando quieras. Sus otras comunidades no se ven
+    afectadas."
+  - Only when `ownsSupplies` is true: "Si deja la comunidad, da de baja también sus puntos con la
+    fecha de salida o cámbialos de titular."
+  - Only when the membership is pending with an active link: "Se anulará su enlace de invitación.
+    Si le reactivas, tendrás que reenviársela."
+
+  "Reactivar" MUST say "Volverá a tener acceso a {comunidad} con todos sus datos." and, when the
+  membership is pending, "Después, reenvíale la invitación."
+- **Rationale:** Suspension withdraws all access to the community and keeps everything, the
+  person's supplies above all, so reactivating loses nothing; the admin is told so, and that an
+  owner who leaves needs their supplies dealt with. Suspending a pending membership revokes its
+  link and reactivating issues none, so the admin is told to send it again. Which row offers
+  "Suspender" or "Reactivar" is the capabilities' answer (UI-MBR-005), which never offers them on
+  the caller's own row.
+- **Implements:** MEM-027, MEM-043
+- **Source:** #480; ADR-0009 §1 and §3 in lucoenergia/conluz, lucoenergia/conluz#667
 
 ## States
 

@@ -6,9 +6,9 @@
 | **Status** | Active |
 | **Routes** | `/today`, `/today?supplyId=<id>`; the "Ver datos de hoy" action on `/supply-points/:supplyPointId` |
 | **Roles** | A caller who may read the active community (`canRead`): members and community admins. Another member's supply, in the selector's "Punto que estás consultando" group: a caller the active community grants `canManage`, on a supply that reports `canRead` |
-| **Domain rules** | ADR-0007 in lucoenergia/conluz (a disabled supply is out of its community, lucoenergia/conluz#647); the data is `getSupplyEnergyToday`, lucoenergia/conluz#595 |
+| **Domain rules** | ADR-0007 in lucoenergia/conluz (a disabled supply is out of its community, lucoenergia/conluz#647); the data is `getSupplyEnergyToday`, lucoenergia/conluz#595; PIP-012 |
 | **Design reference** | Claude Design canvas "Datos de hoy", alternative 1 "Nodos", final artboards |
-| **Last reviewed against code** | #474 |
+| **Last reviewed against code** | #480 |
 
 ## Purpose
 
@@ -176,6 +176,19 @@ A community admin can look at any supply of the community the same way, from its
 - **Implements:** n/a
 - **Source:** #433
 
+### UI-TDY-012 — A supply out of its community today is a neutral state
+
+- **Status:** Active
+- **Rule:** `OUT_OF_COMMUNITY_TODAY` MUST show the title "Este punto no está en la comunidad hoy" and
+  "Está dado de baja en la comunidad, así que hoy no le corresponde parte de la producción.", with
+  the plant greyed as for a plant not connected, no figures and no link to the community's contact.
+- **Rationale:** A supply counts only while it is in its community, and the backend answers this
+  status for a supply disabled from today or an earlier date, whatever its coefficients. Nothing is
+  wrong and nothing is pending, so the state is neutral; the contact link belongs to a member
+  waiting for a coefficient, not to a supply that has left.
+- **Implements:** PIP-012
+- **Source:** #480; ADR-0009 in lucoenergia/conluz, lucoenergia/conluz#667
+
 ## States
 
 | State | Rendered | Actions available |
@@ -189,6 +202,7 @@ A community admin can look at any supply of the community the same way, from its
 | Stale (normal) | A neutral notice with the time of the last data; values read "a las {hh:mm}" | Choose another supply |
 | No data today / no coefficient today | Hero waiting, a title and an explanation; the community's contact for no coefficient | Contact link |
 | Plant not connected | Hero with the plant greyed, a title and an explanation | — |
+| Out of the community today | Hero with the plant greyed, a title and an explanation, no figures (UI-TDY-012) | — |
 | Viewed supply (community admin) | The selector's "Punto que estás consultando" group, with the owner's name | Choose one of the caller's own supplies |
 | Viewed supply failed to load, no own supply | The load error | Reintentar |
 | Error (first load) | The load error | Reintentar |
