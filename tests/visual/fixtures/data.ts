@@ -331,6 +331,30 @@ export const FIXED_NO_COMMUNITY_USER = {
   suspendedMemberships: [],
 };
 
+/**
+ * Suspended-person fixture (#480) — no active membership, and two communities
+ * that suspended them, one with a long name to wrap.
+ * Use for: /no-community with the suspension notices.
+ */
+export const FIXED_SUSPENDED_USER = {
+  ...FIXED_NO_COMMUNITY_USER,
+  suspendedMemberships: [
+    { community: { id: "community-suspended-1", name: "Comunidad Energética Renovable del Valle Alto de la Sierra" } },
+    { community: { id: "community-suspended-2", name: "Sol del Norte" } },
+  ],
+};
+
+/**
+ * FIXED_MEMBER_USER, suspended by another community as well (#480).
+ * Use for: the community switch's suspended entry.
+ */
+export const FIXED_MEMBER_SUSPENDED_ELSEWHERE_USER = {
+  ...FIXED_MEMBER_USER,
+  suspendedMemberships: [
+    { community: { id: "community-suspended-1", name: "Comunidad Energética Renovable del Valle Alto de la Sierra" } },
+  ],
+};
+
 /** Secondary user shown in list responses — not the logged-in user. */
 export const FIXED_USER_2 = {
   id: "22222222-3333-4444-5555-666666666666",

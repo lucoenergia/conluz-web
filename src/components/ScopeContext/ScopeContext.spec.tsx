@@ -1,12 +1,18 @@
 import "@testing-library/jest-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createTestQueryClient, renderWithProviders } from "../../test/renderWithProviders";
 import { query } from "../../test/queryState";
-import { buildCommunity, buildCurrentUser } from "../../test/fixtures";
+import { buildCommunity, buildContactChannel, buildCurrentUser } from "../../test/fixtures";
 import type { CurrentUserResponse, UserResponseMemberships } from "../../api/models";
-import { useGetAllCommunities, type getAllCommunities } from "../../api/communities/communities";
+import {
+  useGetAllCommunities,
+  useGetCommunityContact,
+  type getAllCommunities,
+  type getCommunityContact,
+} from "../../api/communities/communities";
+import { useGetOperatorContact } from "../../api/info/info";
 import { useGetSuppliesByUserId } from "../../api/users/users";
 import { ScopeContext } from "./ScopeContext";
 
@@ -27,6 +33,12 @@ vi.mock(import("../../context/community.context"), async (importOriginal) => ({
 
 vi.mock(import("../../api/communities/communities"), () => ({
   useGetAllCommunities: vi.fn(),
+  // Read by a suspended community's contact overlay (UI-ENT-008).
+  useGetCommunityContact: vi.fn(),
+}));
+vi.mock(import("../../api/info/info"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  useGetOperatorContact: vi.fn(),
 }));
 
 // Read by the harness's real CommunityProvider, for the first-time rule (#237).
@@ -186,6 +198,83 @@ describe("ScopeContext — community-scoped page", () => {
     renderWithProviders(<ScopeContext variant="strip" />, { route: "/" });
 
     expect(screen.queryByRole("region", { name: "Ámbito de la página" })).not.toBeInTheDocument();
+  });
+});
+
+describe("ScopeContext — a suspended community (#480)", () => {
+  const SUSPENDED_NOTE = "Acceso suspendido. Si crees que es un error, contacta con quien gestiona tu comunidad.";
+  const SUSPENDED = [
+    { community: { id: "community-s", name: "Comunidad Suspendida" } },
+    { community: { id: "community-t", name: "Comunidad Tercera" } },
+  ];
+
+  function setUpSuspended(memberships: UserResponseMemberships) {
+    loggedUser = buildCurrentUser({ id: "u1", memberships, suspendedMemberships: SUSPENDED });
+    activeCommunity.current = "community-a";
+  }
+
+  beforeEach(() => {
+    vi.mocked(useGetOperatorContact).mockReturnValue(query.disabled());
+    vi.mocked(useGetCommunityContact).mockReturnValue(
+      query.success<typeof getCommunityContact>({
+        channels: [buildContactChannel({ type: "EMAIL", label: "Junta", value: "junta@suspendida.test" })],
+      }),
+    );
+  });
+
+  test("UI-ENT-008 lists each suspended community as one item that names its contact, with the note", async () => {
+    const user = userEvent.setup();
+    setUpSuspended(TWO_COMMUNITIES);
+    renderWithProviders(<ScopeContext variant="strip" />, { route: "/plants" });
+
+    await user.click(screen.getByRole("button", { name: /Cambiar comunidad/ }));
+    const menu = screen.getByRole("menu");
+
+    expect(within(menu).getByText("Acceso suspendido")).toBeInTheDocument();
+    for (const { community } of SUSPENDED) {
+      const item = within(menu).getByRole("menuitem", { name: `Ver contacto de ${community.name}` });
+      expect(item).toHaveAccessibleDescription(SUSPENDED_NOTE);
+      expect(within(item).getByText(community.name)).toBeInTheDocument();
+      expect(item).not.toHaveAttribute("aria-current");
+    }
+    // Only items inside the menu: the two communities and the two suspended ones.
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(4);
+  });
+
+  test("UI-ENT-008 opens the community's contact read-only, read with its id, without changing the active community", async () => {
+    const user = userEvent.setup();
+    setUpSuspended(TWO_COMMUNITIES);
+    renderWithProviders(<ScopeContext variant="strip" />, { route: "/plants" });
+
+    const control = screen.getByRole("button", { name: /Cambiar comunidad/ });
+    await user.click(control);
+    await user.click(screen.getByRole("menuitem", { name: "Ver contacto de Comunidad Tercera" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Contacto" });
+    expect(within(dialog).getByText("Comunidad · Comunidad Tercera")).toBeInTheDocument();
+    expect(within(dialog).getByText("junta@suspendida.test")).toBeInTheDocument();
+    expect(vi.mocked(useGetCommunityContact)).toHaveBeenCalledWith("community-t");
+    expect(within(dialog).queryByRole("button", { name: /Editar|Añadir|Eliminar/ })).not.toBeInTheDocument();
+    // The only way the switch changes or remembers the active community; what
+    // CommunityProvider keeps is pinned in community.context.spec.tsx.
+    expect(mockDispatch).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument());
+    expect(within(scopeRegion()).getByText("Comunidad Alpha")).toBeInTheDocument();
+    await waitFor(() => expect(control).toHaveFocus());
+    expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
+  test("UI-ENT-008 with one active community and a suspended one, the surface becomes a control to list it", async () => {
+    const user = userEvent.setup();
+    setUpSuspended({ "community-a": "COMMUNITY_MEMBER" });
+    renderWithProviders(<ScopeContext variant="menuHeader" />, { route: "/plants" });
+
+    await user.click(within(scopeRegion()).getByRole("button", { name: /Comunidad activa: Comunidad Alpha/ }));
+    const menu = screen.getByRole("menu");
+    expect(within(menu).getByRole("menuitem", { name: /Comunidad Alpha/ })).toHaveAttribute("aria-current", "true");
+    expect(within(menu).getByRole("menuitem", { name: "Ver contacto de Comunidad Suspendida" })).toBeInTheDocument();
   });
 });
 

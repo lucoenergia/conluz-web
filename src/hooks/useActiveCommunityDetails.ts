@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useGetAllCommunities } from "../api/communities/communities";
 import { useActiveCommunity, useActiveCommunityDispatch } from "../context/community.context";
 import { useLoggedUser } from "../context/logged-user.context";
-import type { CommunityResponse } from "../api/models";
+import type { CommunityReferenceResponse, CommunityResponse } from "../api/models";
 
 export interface ActiveCommunityDetails {
   /** The active community id, or null when none is selected. */
@@ -13,6 +13,11 @@ export interface ActiveCommunityDetails {
   communities: CommunityResponse[];
   /** Number of memberships, known before the community list loads. */
   membershipCount: number;
+  /**
+   * The communities that suspended the caller (lucoenergia/conluz#667). Never
+   * selectable: the caller may read only their contact (UI-ENT-008).
+   */
+  suspendedCommunities: CommunityReferenceResponse[];
   /** Makes `communityId` the active community. A no-op when it already is. */
   select: (communityId: string) => void;
 }
@@ -43,6 +48,7 @@ export function useActiveCommunityDetails(): ActiveCommunityDetails {
     activeCommunity,
     communities,
     membershipCount: communityIds.length,
+    suspendedCommunities: (loggedUser?.suspendedMemberships ?? []).map(({ community }) => community),
     select,
   };
 }
