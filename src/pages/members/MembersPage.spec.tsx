@@ -232,12 +232,12 @@ describe("MembersPage", () => {
     await waitFor(() =>
       expect(mockDeleteMutate).toHaveBeenCalledWith({ communityId: "c1", userId: "u1" }),
     );
-    expect(mockInvalidateQueries).toHaveBeenCalledTimes(3);
+    expect(mockInvalidateQueries).toHaveBeenCalledTimes(2);
     expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: getGetMembershipsQueryKey("c1") });
     expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: getGetAllCommunitiesQueryKey() });
-    // The third key: the membership changed may be the caller's own, and their
-    // memberships live on the current user (#203).
-    expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: getGetCurrentUserQueryKey() });
+    // Not the current user: the membership removed is never the caller's own,
+    // which the backend refuses (lucoenergia/conluz#669).
+    expect(mockInvalidateQueries).not.toHaveBeenCalledWith({ queryKey: getGetCurrentUserQueryKey() });
   });
 
   it("role change modal calls updateRole with new role and invalidates queries", async () => {
