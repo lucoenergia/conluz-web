@@ -33,6 +33,14 @@ export const LAST_ACTIVE_ADMIN_EXPLANATION =
   "Es el último administrador activo de la comunidad. Primero haz administrador a otro miembro activo.";
 
 /**
+ * Why a membership whose holder owns supplies in the community is not removed
+ * (lucoenergia/conluz#663, #480): the reason the members page shows under the
+ * "Eliminar" it disables, before any request (UI-MBR-048).
+ */
+export const OWNS_SUPPLIES_EXPLANATION =
+  "Es titular de puntos de suministro en esta comunidad. Cambia el titular o da de baja esos puntos y suspéndele para quitarle el acceso.";
+
+/**
  * Refused because a pending membership has no contact email to invite at (#275).
  * The members page points to its own record edit; the platform admin has none
  * on the admins page, so that one says who can add it.

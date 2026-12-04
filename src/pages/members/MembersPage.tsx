@@ -56,7 +56,7 @@ import {
   removalRefusalMessage,
   roleChangeRefusalMessage,
 } from "../../errors/membershipErrors";
-import { LAST_ACTIVE_ADMIN_EXPLANATION } from "../../errors/membershipErrorMessages";
+import { LAST_ACTIVE_ADMIN_EXPLANATION, OWNS_SUPPLIES_EXPLANATION } from "../../errors/membershipErrorMessages";
 import { MemberRecordDialog } from "./MemberRecordDialog";
 import { MembershipInvestmentEditor } from "./MembershipInvestmentEditor";
 import { ActionStatus } from "../../components/ActionStatus";
@@ -69,6 +69,7 @@ import {
   invitationSelectionEmptyReason,
   isSelectableForInvitation,
   lacksContactEmailToInvite,
+  invitationStateOf,
   membershipStatusOf,
   statusToggleFor,
   type InvitationActions,
@@ -104,6 +105,55 @@ const ROLE_LABELS: Record<string, string> = {
  */
 const isLastActiveAdmin = (membership: MembershipResponse | null | undefined) =>
   membership?.lastActiveAdmin === true;
+
+/**
+ * Why the backend would refuse removing this membership, or null when it would
+ * not: the last-active-admin reason first (UI-MBR-026), then the supply owner's
+ * (UI-MBR-048). Both are the row's state, reported apart from canDelete
+ * (lucoenergia/conluz#663); a field an older backend leaves out counts as false.
+ */
+const removalBlockReason = (membership: MembershipResponse | null | undefined): string | null => {
+  if (isLastActiveAdmin(membership)) return LAST_ACTIVE_ADMIN_EXPLANATION;
+  if (membership?.ownsSupplies === true) return OWNS_SUPPLIES_EXPLANATION;
+  return null;
+};
+
+/** What removing a member does, that it cannot be undone and the alternative (UI-MBR-047). */
+const removalConsequences = (community: string): string[] => [
+  `Se borrará su ficha de miembro en ${community}: datos de contacto, número de miembro e inversión registrada.`,
+  "Si no pertenece a ninguna otra comunidad, también se eliminará su cuenta de Conluz.",
+  "No se puede deshacer. Para volver a darle de alta tendrás que registrarle e invitarle de nuevo.",
+  "Si solo quieres quitarle el acceso, suspéndele: se conservan todos sus datos y puedes reactivarle cuando quieras.",
+];
+
+/**
+ * What suspending or reactivating a member does (UI-MBR-049): what stops, what
+ * continues and that it is reversible, plus the sentences only the row's own
+ * state makes true -- its supplies, and a pending invitation's link.
+ */
+const statusConsequences = (
+  membership: MembershipResponse | null | undefined,
+  isSuspending: boolean,
+  community: string,
+): string[] => {
+  const pending = membership?.acceptedAt === null;
+  if (!isSuspending) {
+    return [
+      `Volverá a tener acceso a ${community} con todos sus datos.`,
+      ...(pending ? ["Después, reenvíale la invitación."] : []),
+    ];
+  }
+  const activeLink = membership ? invitationStateOf(membership)?.kind === "active" : false;
+  return [
+    `Dejará de poder entrar en ${community}: no verá sus puntos, sus consumos ni los datos de la comunidad.`,
+    "Sus puntos de suministro siguen en la comunidad y en los repartos, y sus datos se siguen recogiendo.",
+    "No se borra nada y puedes reactivarle cuando quieras. Sus otras comunidades no se ven afectadas.",
+    ...(membership?.ownsSupplies === true
+      ? ["Si deja la comunidad, da de baja también sus puntos con la fecha de salida o cámbialos de titular."]
+      : []),
+    ...(activeLink ? ["Se anulará su enlace de invitación. Si le reactivas, tendrás que reenviársela."] : []),
+  ];
+};
 
 /** The most people one send or resend may select: the backend's limit (lucoenergia/conluz#527). */
 const MAX_INVITATION_SELECTION = 50;
@@ -702,7 +752,7 @@ export const MembersPage: FC = () => {
           <Divider key="divider" />,
           <MenuItem
             key="remove"
-            disabled={isLastActiveAdmin(selectedMembership)}
+            disabled={removalBlockReason(selectedMembership) !== null}
             onClick={() => {
               handleMenuClose();
               setRemoveConfirmUserId(selectedMembership?.user?.id ?? null);
@@ -713,7 +763,7 @@ export const MembersPage: FC = () => {
             </ListItemIcon>
             <ListItemText
               primary="Eliminar"
-              secondary={isLastActiveAdmin(selectedMembership) ? LAST_ACTIVE_ADMIN_EXPLANATION : undefined}
+              secondary={removalBlockReason(selectedMembership) ?? undefined}
               slotProps={{ primary: { sx: { color: "error.main" } }, secondary: { sx: { whiteSpace: "normal" } } }}
             />
           </MenuItem>,
@@ -826,9 +876,11 @@ export const MembersPage: FC = () => {
           <strong>{selectedMembership?.fullName ?? "este miembro"}</strong> en {community}?
         </Typography>
         <Notice severity="info">
-          {selectedStatusToggle?.isSuspending
-            ? `Mientras esté suspendido, no podrá acceder a ${community}. Su cuenta y su acceso a otras comunidades no cambian.`
-            : `Volverá a tener acceso a ${community}.`}
+          {statusConsequences(selectedMembership, selectedStatusToggle?.isSuspending ?? false, community).map((sentence) => (
+            <Typography key={sentence} variant="body2">
+              {sentence}
+            </Typography>
+          ))}
         </Notice>
       </ConfirmationModal>
 
@@ -893,20 +945,25 @@ export const MembersPage: FC = () => {
 
       {/* Remove confirmation dialog, gated like the item that opens it. */}
       <ConfirmationModal
-        isOpen={!!removeConfirmUserId && !!removeTargetRemove && !isLastActiveAdmin(removeTarget)}
+        isOpen={!!removeConfirmUserId && !!removeTargetRemove && removalBlockReason(removeTarget) === null}
         onCancel={() => setRemoveConfirmUserId(null)}
         onConfirm={() => removeConfirmUserId && handleRemoveMember(removeConfirmUserId)}
-        confirmLabel={removePending ? "Eliminando..." : "Eliminar"}
+        confirmLabel="Eliminar"
         confirmDisabled={removePending}
         inFlight={removePending}
         title={`Eliminar miembro de ${community}`}
         scopeHeader={<CommunityScopeHeader name={communityName} />}
       >
         <Typography variant="body2">
-          ¿Eliminar a{" "}
-          <strong>{removeTarget?.fullName ?? "este miembro"}</strong> de {community}?
-          Esta acción no se puede deshacer.
+          ¿Eliminar a <strong>{removeTarget?.fullName ?? "este miembro"}</strong> de {community}?
         </Typography>
+        {/* The same whatever the person's other communities: the page cannot
+            know them, and must not suggest them (UI-MBR-047). */}
+        {removalConsequences(community).map((sentence) => (
+          <Typography key={sentence} variant="body2">
+            {sentence}
+          </Typography>
+        ))}
       </ConfirmationModal>
     </Box>
   );

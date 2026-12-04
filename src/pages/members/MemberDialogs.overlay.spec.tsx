@@ -243,7 +243,8 @@ const FLOWS: Array<[string, Flow]> = [
       title: REMOVE_TITLE,
       open: (u) => fromMenu(u, "Ana García", "Eliminar", REMOVE_TITLE),
       send: (u, dialog) => u.click(within(dialog).getByRole("button", { name: "Eliminar" })),
-      pendingLabel: "Eliminando...",
+      // The label does not change while it runs; the button is disabled (UI-MBR-047).
+      pendingLabel: "Eliminar",
     },
   ],
 ];
