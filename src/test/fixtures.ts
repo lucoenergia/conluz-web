@@ -312,6 +312,8 @@ export function buildMembership(overrides: Partial<MembershipResponse> = {}): Me
       invitationExpiresAt: null,
       // Not the last active admin: a member never is (lucoenergia/conluz#449).
       lastActiveAdmin: false,
+      // Its member can log in: only an accepted membership whose account has no password is access-closed (lucoenergia/conluz#674).
+      accessClosed: false,
       // Owns no supply in the community, so its removal is not refused up front (lucoenergia/conluz#663).
       ownsSupplies: false,
       capabilities: buildMembershipCapabilities(),

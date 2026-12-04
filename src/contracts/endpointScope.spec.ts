@@ -83,6 +83,9 @@ const REVIEWED: Record<string, Scope> = {
   // Accepts an invitation addressed to the caller -- a membership, or the
   // platform-admin role (#288): user-scoped like /api/v1/users/current/password.
   "/api/v1/users/current/invitations/accept": "user",
+  // Deregisters the caller from the platform (lucoenergia/conluz#674): acts on
+  // the caller alone, user-scoped like /api/v1/users/current/password.
+  "/api/v1/users/current/deregister": "user",
 };
 
 function structuralScope(path: string): Scope | null {

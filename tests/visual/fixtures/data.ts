@@ -950,6 +950,7 @@ export const FIXED_MEMBERSHIPS: MembershipResponse[] = [
     enabled: true,
     // The roster's only accepted, enabled admin (lucoenergia/conluz#449).
     lastActiveAdmin: true,
+    accessClosed: false,
     ownsSupplies: false,
     // Their own membership. Admins manage each other, themselves included, so
     // the role change and the removal are offered; it is lastActiveAdmin that
@@ -979,6 +980,7 @@ export const FIXED_MEMBERSHIPS: MembershipResponse[] = [
     invitationExpiresAt: null,
     enabled: true,
     lastActiveAdmin: false,
+    accessClosed: false,
     ownsSupplies: false,
     capabilities: {
       canUpdateRole: true,
@@ -1003,6 +1005,7 @@ export const FIXED_MEMBERSHIPS: MembershipResponse[] = [
     invitationExpiresAt: null,
     enabled: false,
     lastActiveAdmin: false,
+    accessClosed: false,
     ownsSupplies: false,
     capabilities: {
       canUpdateRole: true,
@@ -1046,6 +1049,7 @@ function pendingMembership(
     invitationExpiresAt: null,
     enabled: true,
     lastActiveAdmin: false,
+    accessClosed: false,
     ownsSupplies: false,
     capabilities: {
       canUpdateRole: true,
