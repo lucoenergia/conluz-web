@@ -92,6 +92,15 @@ The app is **multi-community**. This supersedes any older single-community assum
 ### Routing
 `LoginLayout` (unauthenticated), `AuthenticatedLayout` (protected, sidebar), `PublicLayout` (`/contact`, the sign-in help page). There is deliberately no auth-adaptive layout: a page that serves both kinds of caller is two routes, and `AnonRoute` sends a signed-in caller from the public one to the in-app one (`/contact` → `/community/contact`).
 
+### Email logo (backend contract)
+`public/email/logo.png` is not used by the web app: the backend's HTML emails load it from
+`{public web URL}/email/logo.png` (`lucoenergia/conluz`, `docs/specs/email.md`, EML-002).
+
+- Never move, rename or delete it, and never reference it from the web app. A missing file does not fail the
+  build or any screen; nginx answers the path with `index.html` and every email shows a broken image.
+- Replacing the image keeps the path, the PNG format and at least 96×96 px (emails show it at 48×48).
+- `src/contracts/emailLogo.spec.ts` enforces this.
+
 ## Testing — rules that always apply
 Full guide: the `conluz-web-testing` skill.
 
