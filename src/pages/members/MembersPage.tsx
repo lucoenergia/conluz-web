@@ -70,6 +70,7 @@ import {
   isSelectableForInvitation,
   lacksContactEmailToInvite,
   invitationStateOf,
+  isAccessClosed,
   membershipStatusOf,
   statusToggleFor,
   type InvitationActions,
@@ -166,6 +167,20 @@ const INVITATION_ITEMS: { kind: InvitationWriteKind; key: keyof InvitationAction
   { kind: "resend", key: "resend", label: "Reenviar" },
   { kind: "revoke", key: "revoke", label: "Revocar enlace" },
 ];
+
+/** A member who closed their own access is invited back, not invited to join (#483, MEM-009). */
+const invitationItemLabel = (membership: MembershipResponse | null, kind: InvitationWriteKind, label: string) =>
+  kind === "invite" && membership && isAccessClosed(membership) ? "Invitar a volver" : label;
+
+/**
+ * Where an access-closed row's invitation stands (UI-MBR-051): its status says
+ * it cannot log in, so only a link that can still be used is worth telling.
+ * Its earlier invitation was accepted, so without a link there is nothing to say.
+ */
+const showsInvitationSent = (membership: MembershipResponse) =>
+  isAccessClosed(membership) && membership.invitationExpiresAt !== null;
+
+const INVITATION_SENT_TEXT = "Invitación enviada";
 
 export const MembersPage: FC = () => {
   const layout = useListLayout();
@@ -585,6 +600,7 @@ export const MembersPage: FC = () => {
                     )}
                     <span>{membership.personalId}</span>
                   </>,
+                  ...(showsInvitationSent(membership) ? [<span key="invitation">{INVITATION_SENT_TEXT}</span>] : []),
                 ],
               }}
               columns={[
@@ -637,6 +653,7 @@ export const MembersPage: FC = () => {
                     `${role} · ${membership.personalId}`,
                     ...(membership.contactEmail ? [membership.contactEmail] : []),
                     ...(showsNoContactEmail(membership) ? ["Sin email de contacto"] : []),
+                    ...(showsInvitationSent(membership) ? [INVITATION_SENT_TEXT] : []),
                   ],
                   fields: [],
                 };
@@ -705,7 +722,7 @@ export const MembersPage: FC = () => {
               {kind === "resend" && <SendIcon fontSize="small" sx={{ color: "primary.main" }} />}
               {kind === "revoke" && <LinkOffIcon fontSize="small" sx={{ color: "primary.main" }} />}
             </ListItemIcon>
-            <ListItemText>{label}</ListItemText>
+            <ListItemText>{invitationItemLabel(selectedMembership, kind, label)}</ListItemText>
           </MenuItem>
         ))}
         <Can outcome={rowSupplies(selectedMembership)}>
@@ -821,6 +838,8 @@ export const MembersPage: FC = () => {
         <InvitationActionDialog
           kind={invitationDialog}
           memberName={selectedMembership.fullName}
+          accessClosed={isAccessClosed(selectedMembership)}
+          contactEmail={selectedMembership.contactEmail}
           communityName={communityName}
           action={selectedInvitationAction}
           onClose={() => setInvitationDialog(null)}

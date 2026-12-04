@@ -8,10 +8,15 @@ import { ConfirmationModal } from "../../components/Modals/ConfirmationModal";
 
 export type InvitationWriteKind = "invite" | "resend" | "revoke";
 
-const COPY: Record<
-  InvitationWriteKind,
-  { title: string; question: string; consequence: (community: string) => string; confirm: string; pending: string }
-> = {
+interface WriteCopy {
+  title: string;
+  question: string;
+  consequence: (community: string, contactEmail: string | null) => string;
+  confirm: string;
+  pending: string;
+}
+
+const COPY: Record<InvitationWriteKind, WriteCopy> = {
   invite: {
     title: "Enviar invitación en",
     question: "¿Enviar una invitación a ",
@@ -38,9 +43,39 @@ const COPY: Record<
   },
 };
 
+/**
+ * The same writes on a member who closed their own access to the platform
+ * (#483): each says they are still a member, and that the email invites them
+ * back rather than to join (MEM-009).
+ */
+const ACCESS_CLOSED_COPY: Record<InvitationWriteKind, WriteCopy> = {
+  invite: {
+    title: "Invitar a volver en",
+    question: "¿Invitar a volver a ",
+    consequence: (community, contactEmail) =>
+      `Se enviará a ${contactEmail ?? "su email de contacto"} una invitación para volver a entrar en Conluz. Sigue siendo miembro de ${community} y conserva sus datos.`,
+    confirm: "Invitar a volver",
+    pending: "Enviando...",
+  },
+  resend: {
+    ...COPY.resend,
+    consequence: (community) =>
+      `Le llegará un enlace nuevo a su email de contacto para volver a entrar en Conluz, y el anterior dejará de funcionar. Sigue siendo miembro de ${community} y conserva sus datos.`,
+  },
+  revoke: {
+    ...COPY.revoke,
+    consequence: (community) =>
+      `El enlace que le enviaste dejará de funcionar. Sigue siendo miembro de ${community}, y podrás invitarle a volver cuando quieras.`,
+  },
+};
+
 interface InvitationActionDialogProps {
   kind: InvitationWriteKind;
   memberName: string;
+  /** Whether the member closed their own access to the platform (#483), which picks the copy. */
+  accessClosed?: boolean;
+  /** The member record's contact email, which the invitation back names. */
+  contactEmail?: string | null;
   communityName: string | undefined;
   /**
    * The action itself: the dialog is mounted only while the row grants it in
@@ -62,13 +97,15 @@ interface InvitationActionDialogProps {
 export const InvitationActionDialog: FC<InvitationActionDialogProps> = ({
   kind,
   memberName,
+  accessClosed = false,
+  contactEmail = null,
   communityName,
   action,
   onClose,
   onRefused,
 }) => {
   const community = communityLabel(communityName);
-  const copy = COPY[kind];
+  const copy = (accessClosed ? ACCESS_CLOSED_COPY : COPY)[kind];
 
   const handleConfirm = async () => {
     const result = await action.run();
@@ -92,7 +129,7 @@ export const InvitationActionDialog: FC<InvitationActionDialogProps> = ({
         {copy.question}
         <strong>{memberName}</strong>?
       </Typography>
-      <Notice severity="info">{copy.consequence(community)}</Notice>
+      <Notice severity="info">{copy.consequence(community, contactEmail)}</Notice>
     </ConfirmationModal>
   );
 };

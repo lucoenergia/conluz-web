@@ -1,9 +1,9 @@
 import { MembershipResponseRole, type MembershipResponse } from "../../api/models";
 import { normalizeForSearch, normalizePersonalId } from "../../utils/search";
-import { membershipStatusOf, type MembershipStatus, type PendingStatus } from "./membershipStatus";
+import { membershipStatusOf, type ActiveStatus, type MembershipStatus, type PendingStatus } from "./membershipStatus";
 
-/** "pending" matches every pending sub-status; a sub-status matches only itself. */
-export type StatusFilter = "all" | MembershipStatus | PendingStatus;
+/** A status matches every sub-status under it; a sub-status matches only itself. */
+export type StatusFilter = "all" | MembershipStatus | PendingStatus | ActiveStatus;
 
 export type RoleFilter = "all" | MembershipResponseRole;
 
@@ -38,8 +38,8 @@ export function matchesSearch(membership: SearchedFields, query: string): boolea
 
 export function matchesStatus(membership: Parameters<typeof membershipStatusOf>[0], filter: StatusFilter): boolean {
   if (filter === "all") return true;
-  const { status, pending } = membershipStatusOf(membership);
-  return filter === status || filter === pending;
+  const { status, pending, active } = membershipStatusOf(membership);
+  return filter === status || filter === pending || filter === active;
 }
 
 export function matchesRole(membership: Pick<MembershipResponse, "role">, filter: RoleFilter): boolean {

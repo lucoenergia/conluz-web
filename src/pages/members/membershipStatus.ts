@@ -8,24 +8,50 @@ export type MembershipStatus = "active" | "pending" | "suspended";
 /** Where a pending membership stands with its invitation (#331). */
 export type PendingStatus = "invitationSent" | "noEmail" | "notInvited" | "invitationLapsed";
 
-/** A membership's status, with its pending sub-status when it is pending. */
+/** The one sub-status of an active membership: its member closed their own access to the platform (#483). */
+export type ActiveStatus = "accessClosed";
+
+/** A membership's status, with its pending or active sub-status when it has one. */
 export type DerivedMembershipStatus =
-  | { status: "active" | "suspended"; pending: null }
-  | { status: "pending"; pending: PendingStatus };
+  | { status: "active"; pending: null; active: ActiveStatus | null }
+  | { status: "suspended"; pending: null; active: null }
+  | { status: "pending"; pending: PendingStatus; active: null };
+
+/**
+ * Whether the row reports `accessClosed`. A community admin's row
+ * (`CommunityAdminResponse`) does not carry it, and an absent one counts as
+ * false, so those rows derive as before.
+ */
+type AccessClosedField = Partial<Pick<MembershipResponse, "accessClosed">>;
 
 /** What the derived status reads of a row. */
 export type MembershipStatusFields = Pick<
   MembershipResponse,
   "enabled" | "acceptedAt" | "invitedAt" | "invitationExpiresAt" | "contactEmail"
->;
+> &
+  AccessClosedField;
+
+/**
+ * An accepted membership whose member closed their own access to the platform
+ * (lucoenergia/conluz#674, MEM-044): still a member, unable to log in until
+ * invited back. The backend never reports it on a pending membership; the
+ * acceptance is checked as well so a pending row can never be read as one.
+ */
+export function isAccessClosed(
+  membership: Pick<MembershipResponse, "acceptedAt"> & AccessClosedField,
+): boolean {
+  return membership.acceptedAt !== null && membership.accessClosed === true;
+}
 
 /**
  * The one status a membership shows, and the one the status filter matches
  * (#331). The contract has no status field, so it is derived, first match wins:
  *
  * 1. Suspended: an invitation to a disabled membership always fails.
- * 2. Active: accepted.
- * 3. Pending, and of the pending:
+ * 2. Active without access to the platform: accepted, and its member closed
+ *    their own access (#483). Still a member, so still active.
+ * 3. Active: accepted.
+ * 4. Pending, and of the pending:
  *    - a link that can still be used, since the member can still accept it,
  *      email or not;
  *    - no contact email, since no send can succeed;
@@ -34,17 +60,19 @@ export type MembershipStatusFields = Pick<
  *      contract, and both are resent.
  */
 export function membershipStatusOf(membership: MembershipStatusFields): DerivedMembershipStatus {
-  if (!membership.enabled) return { status: "suspended", pending: null };
-  if (membership.acceptedAt !== null) return { status: "active", pending: null };
-  if (membership.invitationExpiresAt !== null) return { status: "pending", pending: "invitationSent" };
-  if (membership.contactEmail === null) return { status: "pending", pending: "noEmail" };
-  if (membership.invitedAt === null) return { status: "pending", pending: "notInvited" };
-  return { status: "pending", pending: "invitationLapsed" };
+  if (!membership.enabled) return { status: "suspended", pending: null, active: null };
+  if (isAccessClosed(membership)) return { status: "active", pending: null, active: "accessClosed" };
+  if (membership.acceptedAt !== null) return { status: "active", pending: null, active: null };
+  if (membership.invitationExpiresAt !== null) return { status: "pending", pending: "invitationSent", active: null };
+  if (membership.contactEmail === null) return { status: "pending", pending: "noEmail", active: null };
+  if (membership.invitedAt === null) return { status: "pending", pending: "notInvited", active: null };
+  return { status: "pending", pending: "invitationLapsed", active: null };
 }
 
-/** The label of each status and pending sub-status, wherever it is shown or offered. */
-export const STATUS_LABELS: Record<MembershipStatus | PendingStatus, string> = {
+/** The label of each status and sub-status, wherever it is shown or offered. */
+export const STATUS_LABELS: Record<MembershipStatus | PendingStatus | ActiveStatus, string> = {
   active: "Activo",
+  accessClosed: "Activo · Sin acceso a la plataforma",
   suspended: "Suspendido",
   pending: "Pendiente",
   invitationSent: "Invitación enviada",
@@ -53,9 +81,9 @@ export const STATUS_LABELS: Record<MembershipStatus | PendingStatus, string> = {
   invitationLapsed: "Invitación caducada o revocada",
 };
 
-/** The label a row shows: its pending sub-status, or its status. */
+/** The label a row shows: its sub-status, or its status. */
 export function statusLabelOf(derived: DerivedMembershipStatus): string {
-  return STATUS_LABELS[derived.pending ?? derived.status];
+  return STATUS_LABELS[derived.pending ?? derived.active ?? derived.status];
 }
 
 /**
@@ -80,7 +108,8 @@ export function invitationStateOf(
 }
 
 /** What the status and invitation rules read of a row: a roster row and a community admin both carry it. */
-export type MembershipState = Pick<MembershipResponse, "enabled" | "acceptedAt" | "invitedAt" | "invitationExpiresAt">;
+export type MembershipState = Pick<MembershipResponse, "enabled" | "acceptedAt" | "invitedAt" | "invitationExpiresAt"> &
+  AccessClosedField;
 
 /**
  * The invitation writes a row's caller was handed, by the names the action
@@ -107,11 +136,25 @@ export interface InvitationActions<Invite = never, Resend = never, Revoke = neve
  * - "Invitar" sends the first invitation: pending, enabled, never invited.
  * - "Reenviar" sends a new link to one invited before, active or not.
  * - "Revocar enlace" only while a link is active, suspended or not.
+ *
+ * An access-closed row (#483) is accepted, so `invitationStateOf` has nothing
+ * to say about it, and its `invitedAt` only records the invitation it once
+ * accepted. Its own branch reads the link alone: with none, the first write
+ * invites the member back ("Invitar a volver", `sendInvitation`); with one,
+ * it is resent or revoked as on a pending row (MEM-009 to MEM-011).
  */
 export function invitationActionsFor<Invite = never, Resend = never, Revoke = never>(
   membership: MembershipState | null | undefined,
   actions: InvitationRowActions<Invite, Resend, Revoke>,
 ): InvitationActions<Invite, Resend, Revoke> {
+  if (membership && isAccessClosed(membership)) {
+    const activeLink = membership.invitationExpiresAt !== null;
+    return {
+      invite: membership.enabled && !activeLink ? actions.invite : undefined,
+      resend: membership.enabled && activeLink ? actions.resendInvitation : undefined,
+      revoke: activeLink ? actions.revokeInvitation : undefined,
+    };
+  }
   const state = membership ? invitationStateOf(membership) : null;
   if (!membership || !state) return {};
   return {

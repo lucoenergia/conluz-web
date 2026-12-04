@@ -5,10 +5,14 @@ import { SearchBar } from "../../components/SearchBar";
 import { STATUS_LABELS } from "./membershipStatus";
 import { membersCount, type MemberFilters, type RoleFilter, type StatusFilter } from "./memberFilters";
 
-/** The status options, the four pending sub-statuses grouped under "Pendiente" (#331). */
+/**
+ * The status options: the access-closed sub-status under "Activo" (#483), and
+ * the four pending sub-statuses under "Pendiente" (#331).
+ */
 const STATUS_OPTIONS: { value: StatusFilter; label: string; nested: boolean }[] = [
   { value: "all", label: "Todos los estados", nested: false },
   { value: "active", label: STATUS_LABELS.active, nested: false },
+  { value: "accessClosed", label: "Sin acceso a la plataforma", nested: true },
   { value: "suspended", label: STATUS_LABELS.suspended, nested: false },
   { value: "pending", label: STATUS_LABELS.pending, nested: false },
   { value: "invitationSent", label: STATUS_LABELS.invitationSent, nested: true },

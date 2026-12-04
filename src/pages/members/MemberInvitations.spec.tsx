@@ -11,6 +11,7 @@ import {
   removeUrl,
   requestsTo,
   resendUrl,
+  ON_A_MEMBER,
   restError,
   revokeUrl,
   rosterReads,
@@ -280,6 +281,166 @@ describe("invitation refusals", () => {
     await waitFor(() => expect(mockErrorDispatch).toHaveBeenCalledWith(message));
     await waitFor(() => expect(rosterReads(router)).toBeGreaterThan(readsBefore));
     expect(await within(rowOf(name)).findByText(shown)).toBeInTheDocument();
+  });
+});
+
+describe("inviting back a member without access to the platform (#483)", () => {
+  // Accepted, and invited once before accepting: that invitation is history (MEM-009).
+  const CLOSED = { acceptedAt: "2026-01-15T09:00:00Z", invitedAt: "2025-12-01T10:00:00Z", accessClosed: true };
+  const ROSA = rosterRow("u-rosa", "Rosa Retirada", CLOSED);
+  const TOMAS = rosterRow("u-tomas", "Tomás Vuelta", { ...CLOSED, ...ACTIVE_LINK });
+  const DIEGO = rosterRow("u-diego", "Diego Desactivado", { ...CLOSED, ...ACTIVE_LINK, enabled: false });
+  const INVITATION_ITEMS = ["Invitar", "Invitar a volver", "Reenviar", "Revocar enlace"];
+  const invitationItems = (items: (string | null)[]) => items.filter((item) => INVITATION_ITEMS.includes(item ?? ""));
+
+  async function confirmAccessClosed(u: ReturnType<typeof userEvent.setup>, name: string, item: string, title: string) {
+    const menu = await menuOf(u, name);
+    await u.click(within(menu).getByRole("menuitem", { name: item }));
+    const dialog = await screen.findByRole("dialog", { name: `${title} ${COMMUNITY_NAME}` });
+    return dialog;
+  }
+
+  it("UI-MBR-050 offers only 'Invitar a volver' on an enabled access-closed row with no active link, whose confirmation says they are still a member, and sends the first invitation", async () => {
+    const u = user();
+    const roster: Roster = { current: [ROSA, NADIA, ANA] };
+    const router = serveMembersPage(mockCustomInstance, roster, {
+      invite: () => {
+        update(roster, "u-rosa", NEW_LINK);
+        return {};
+      },
+    });
+    await renderPage();
+    expect(invitationItems(await menuItemsOf(u, "Rosa Retirada"))).toEqual(["Invitar a volver"]);
+
+    const dialog = await confirmAccessClosed(u, "Rosa Retirada", "Invitar a volver", "Invitar a volver en");
+    expect(within(dialog).getByText("Rosa Retirada")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        `Se enviará a u-rosa@example.com una invitación para volver a entrar en Conluz. Sigue siendo miembro de ${COMMUNITY_NAME} y conserva sus datos.`,
+      ),
+    ).toBeInTheDocument();
+    await u.click(within(dialog).getByRole("button", { name: "Invitar a volver" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    expect(requestsTo(router, "POST", inviteUrl("u-rosa"))).toHaveLength(1);
+    expect(requestsTo(router, "POST", resendUrl("u-rosa"))).toHaveLength(0);
+    expect(mockErrorDispatch).not.toHaveBeenCalled();
+    // Once sent, the row says so, and offers a resend instead (UI-MBR-051).
+    expect(await within(rowOf("Rosa Retirada")).findByText("Invitación enviada")).toBeInTheDocument();
+    expect(invitationItems(await menuItemsOf(u, "Rosa Retirada"))).toEqual(["Reenviar", "Revocar enlace"]);
+    // A pending row keeps its own wording.
+    expect(invitationItems(await menuItemsOf(u, "Nadia Nueva"))).toEqual(["Invitar"]);
+  });
+
+  it("UI-MBR-050 names no address in the invitation back of an access-closed row without a contact email", async () => {
+    const u = user();
+    const sinEmail = rosterRow("u-sin-email", "Sara Sin Email", { ...CLOSED, contactEmail: null });
+    serveMembersPage(mockCustomInstance, { current: [sinEmail, ANA] });
+    await renderPage();
+
+    const dialog = await confirmAccessClosed(u, "Sara Sin Email", "Invitar a volver", "Invitar a volver en");
+    expect(
+      within(dialog).getByText(
+        `Se enviará a su email de contacto una invitación para volver a entrar en Conluz. Sigue siendo miembro de ${COMMUNITY_NAME} y conserva sus datos.`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("UI-MBR-050 resends an access-closed row's active link, saying they are still a member", async () => {
+    const u = user();
+    const router = serveMembersPage(mockCustomInstance, { current: [TOMAS, ANA] }, { resend: () => ({}) });
+    await renderPage();
+    expect(invitationItems(await menuItemsOf(u, "Tomás Vuelta"))).toEqual(["Reenviar", "Revocar enlace"]);
+
+    const dialog = await confirmAccessClosed(u, "Tomás Vuelta", "Reenviar", "Reenviar invitación en");
+    expect(
+      within(dialog).getByText(
+        `Le llegará un enlace nuevo a su email de contacto para volver a entrar en Conluz, y el anterior dejará de funcionar. Sigue siendo miembro de ${COMMUNITY_NAME} y conserva sus datos.`,
+      ),
+    ).toBeInTheDocument();
+    await u.click(within(dialog).getByRole("button", { name: "Reenviar" }));
+
+    await waitFor(() => expect(requestsTo(router, "POST", resendUrl("u-tomas"))).toHaveLength(1));
+    expect(requestsTo(router, "POST", inviteUrl("u-tomas"))).toHaveLength(0);
+  });
+
+  it("UI-MBR-050 revokes an access-closed row's active link, saying they are still a member, and then offers 'Invitar a volver'", async () => {
+    const u = user();
+    const roster: Roster = { current: [TOMAS, ANA] };
+    const router = serveMembersPage(mockCustomInstance, roster, {
+      revoke: () => {
+        update(roster, "u-tomas", { invitationExpiresAt: null });
+        return {};
+      },
+    });
+    await renderPage();
+
+    const dialog = await confirmAccessClosed(u, "Tomás Vuelta", "Revocar enlace", "Revocar enlace en");
+    expect(
+      within(dialog).getByText(
+        `El enlace que le enviaste dejará de funcionar. Sigue siendo miembro de ${COMMUNITY_NAME}, y podrás invitarle a volver cuando quieras.`,
+      ),
+    ).toBeInTheDocument();
+    await u.click(within(dialog).getByRole("button", { name: "Revocar enlace" }));
+
+    await waitFor(() => expect(requestsTo(router, "POST", revokeUrl("u-tomas"))).toHaveLength(1));
+    await waitFor(() => expect(within(rowOf("Tomás Vuelta")).queryByText("Invitación enviada")).not.toBeInTheDocument());
+    expect(invitationItems(await menuItemsOf(u, "Tomás Vuelta"))).toEqual(["Invitar a volver"]);
+  });
+
+  it("UI-MBR-012 offers only 'Revocar enlace' on a disabled access-closed row with an active link", async () => {
+    const u = user();
+    serveMembersPage(mockCustomInstance, { current: [DIEGO, ANA] });
+    await renderPage();
+
+    expect(invitationItems(await menuItemsOf(u, "Diego Desactivado"))).toEqual(["Revocar enlace"]);
+  });
+
+  it("UI-MBR-012 offers no invitation item on an access-closed row without canInvite", async () => {
+    const u = user();
+    const withoutInvite = { ...ON_A_MEMBER, canInvite: false };
+    serveMembersPage(mockCustomInstance, {
+      current: [
+        rosterRow("u-rosa", "Rosa Retirada", { ...CLOSED, capabilities: withoutInvite }),
+        rosterRow("u-tomas", "Tomás Vuelta", { ...CLOSED, ...ACTIVE_LINK, capabilities: withoutInvite }),
+        ANA,
+      ],
+    });
+    await renderPage();
+
+    expect(invitationItems(await menuItemsOf(u, "Rosa Retirada"))).toEqual([]);
+    expect(invitationItems(await menuItemsOf(u, "Tomás Vuelta"))).toEqual([]);
+  });
+
+  it("UI-MBR-051 shows 'Invitación enviada' on an access-closed row only while its link can be used", async () => {
+    serveMembersPage(mockCustomInstance, { current: [ROSA, TOMAS, ANA] });
+    await renderPage();
+
+    expect(within(rowOf("Tomás Vuelta")).getByText("Invitación enviada")).toBeInTheDocument();
+    expect(within(rowOf("Rosa Retirada")).queryByText("Invitación enviada")).not.toBeInTheDocument();
+    expect(within(rowOf("Ana García")).queryByText("Invitación enviada")).not.toBeInTheDocument();
+  });
+
+  it("UI-MBR-012 words a refused invitation back as a pending row's, refetching the roster", async () => {
+    const u = user();
+    const roster: Roster = { current: [ROSA, ANA] };
+    const router = serveMembersPage(mockCustomInstance, roster, {
+      invite: () => {
+        update(roster, "u-rosa", ACTIVE_LINK);
+        throw restError(409, "MEMBERSHIP_ALREADY_INVITED");
+      },
+    });
+    await renderPage();
+    const readsBefore = rosterReads(router);
+
+    const dialog = await confirmAccessClosed(u, "Rosa Retirada", "Invitar a volver", "Invitar a volver en");
+    await u.click(within(dialog).getByRole("button", { name: "Invitar a volver" }));
+
+    await waitFor(() =>
+      expect(mockErrorDispatch).toHaveBeenCalledWith("Este miembro ya tenía una invitación enviada. Hemos actualizado la lista."),
+    );
+    await waitFor(() => expect(rosterReads(router)).toBeGreaterThan(readsBefore));
+    expect(await within(rowOf("Rosa Retirada")).findByText("Invitación enviada")).toBeInTheDocument();
   });
 });
 
