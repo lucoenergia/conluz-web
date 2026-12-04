@@ -244,7 +244,78 @@ export const useInviteCommunityAdmin = <TError = ErrorType<RestError>,
       return useMutation(getInviteCommunityAdminMutationOptions(options), queryClient);
     }
     /**
- * Disables a community admin's membership of this community: from the admin's next request it grants no access to this community, while their other communities are unaffected. Only the membership is written, never the account. Disabling a disabled membership changes nothing. Only memberships with the COMMUNITY_ADMIN role: any other is answered 404. Only a platform admin may disable them.
+ * Deletes a community admin's membership of this community, pending or accepted, with its member record and its invitation tokens. Only a platform admin may delete it, without needing a membership of the community. Only memberships with the COMMUNITY_ADMIN role: any other is answered 404, as one that does not exist. The community's other active admins, and the deleted admin when they were active, are told by email.
+ *
+ * It is allowed even when the membership is the community's last active admin: the community is then left without an active admin, and the platform admin invites a new one (`POST /api/v1/communities/{communityId}/admins/invite`).
+ *
+ * The membership of an admin who owns supplies in the community is not deleted: the request is answered 409 with `MEMBERSHIP_OWNS_SUPPLIES`, and nothing is deleted. To stop their access, disable the membership instead (`POST /api/v1/communities/{communityId}/admins/{userId}/disable`). `ownsSupplies` on the admin says in advance whether this applies.
+ * @summary Deletes a community admin's membership.
+ */
+export const deleteCommunityAdmin = (
+    communityId: string,
+    userId: string,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/v1/communities/${communityId}/admins/${userId}`, method: 'DELETE', signal
+    },
+      );
+    }
+
+
+
+
+export const getDeleteCommunityAdminMutationKey = () => ['deleteCommunityAdmin'] as const;
+
+export const getDeleteCommunityAdminMutationOptions = <TError = ErrorType<RestError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCommunityAdmin>>, TError,DeleteCommunityAdminMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCommunityAdmin>>, TError,DeleteCommunityAdminMutationVariables, TContext> => {
+
+const mutationKey = getDeleteCommunityAdminMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCommunityAdmin>>, DeleteCommunityAdminMutationVariables> = (props) => {
+          const {communityId,userId} = props ?? {};
+
+          return  deleteCommunityAdmin(communityId,userId,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCommunityAdminMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCommunityAdmin>>>
+
+    export type DeleteCommunityAdminMutationError = ErrorType<RestError>
+    export type DeleteCommunityAdminMutationVariables = {communityId: string;userId: string}
+
+    /**
+ * @summary Deletes a community admin's membership.
+ */
+export const useDeleteCommunityAdmin = <TError = ErrorType<RestError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCommunityAdmin>>, TError,DeleteCommunityAdminMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCommunityAdmin>>,
+        TError,
+        DeleteCommunityAdminMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteCommunityAdminMutationOptions(options), queryClient);
+    }
+    /**
+ * Disables a community admin's membership of this community: from the admin's next request it grants no access to this community, while their other communities are unaffected. Only the membership is written, never the account. Disabling a disabled membership changes nothing. A pending membership's invitation link is revoked in the same request; enabling the membership again issues none, so the invitation must be resent. Only memberships with the COMMUNITY_ADMIN role: any other is answered 404. Only a platform admin may disable them, and never their own membership: that request is refused with 403 and changes nothing.
  * @summary Disables a community admin's membership.
  */
 export const disableCommunityAdmin = (
@@ -311,7 +382,7 @@ export const useDisableCommunityAdmin = <TError = ErrorType<RestError>,
       return useMutation(getDisableCommunityAdminMutationOptions(options), queryClient);
     }
     /**
- * Enables a community admin's membership of this community, so that it grants admin access again once it is accepted. Only the membership is written, never the account. Enabling an enabled membership changes nothing. Only memberships with the COMMUNITY_ADMIN role: any other is answered 404. Only a platform admin may enable them.
+ * Enables a community admin's membership of this community, so that it grants admin access again once it is accepted. Only the membership is written, never the account. Enabling an enabled membership changes nothing. No invitation link is issued: a pending membership's invitation must be resent. Only memberships with the COMMUNITY_ADMIN role: any other is answered 404. Only a platform admin may enable them, and never their own membership: that request is refused with 403 and changes nothing.
  * @summary Enables a community admin's membership.
  */
 export const enableCommunityAdmin = (
@@ -844,9 +915,9 @@ export const useRegisterMember = <TError = ErrorType<RestError>,
       return useMutation(getRegisterMemberMutationOptions(options), queryClient);
     }
     /**
- * Deletes the membership of the specified user in the community, with its member record and its invitation tokens. Requires COMMUNITY_ADMIN of the community. Being a PLATFORM_ADMIN is not enough (#446): a platform admin who is not an admin of the community is answered 403.
+ * Deletes the membership of the specified user in the community, with its member record and its invitation tokens. Requires COMMUNITY_ADMIN of the community. Being a PLATFORM_ADMIN is not enough (#446): a platform admin who is not an admin of the community is answered 403. An admin may not delete their own membership: the request is answered 403, and nothing is deleted; another admin of the community may remove them.
  *
- * The membership of the community's last active admin is not deleted, even when it is the caller's own: the request is answered 409 with `MEMBERSHIP_LAST_ACTIVE_ADMIN`, and nothing is deleted. An active admin is one whose membership is accepted and enabled and whose account is enabled; a pending or suspended admin does not count. Promote another active member to admin first (`PATCH /api/v1/communities/{communityId}/memberships/{userId}`). `lastActiveAdmin` on the membership says in advance whether this applies.
+ * The membership of the community's last active admin is not deleted: the request is answered 409 with `MEMBERSHIP_LAST_ACTIVE_ADMIN`, and nothing is deleted. An active admin is one whose membership is accepted and enabled and whose account is enabled; a pending or suspended admin does not count. Promote another active member to admin first (`PATCH /api/v1/communities/{communityId}/memberships/{userId}`). `lastActiveAdmin` on the membership says in advance whether this applies.
  *
  * The membership of a user who owns supplies in the community is not deleted: the request is answered 409 with `MEMBERSHIP_OWNS_SUPPLIES`, and nothing is deleted. To stop their access, disable the membership instead (`POST /api/v1/communities/{communityId}/memberships/{userId}/disable`); to delete it, delete their supplies in the community first (`DELETE /api/v1/supplies/{supplyId}`). Supplies the user owns in other communities do not prevent it.
  *
@@ -1597,13 +1668,13 @@ export function useGetMembershipMonthlyConsumption<TData = Awaited<ReturnType<ty
 
 
 /**
- * Disables a member's membership of this community: from the member's next request it grants no access to this community, while their other communities are unaffected, and no invitation is sent to it. Only the membership is written, never the account, which the person shares with their other communities. Disabling a disabled membership changes nothing.
+ * Disables a member's membership of this community: from the member's next request it grants no access to this community, while their other communities are unaffected, and no invitation is sent to it. Only the membership is written, never the account, which the person shares with their other communities. Disabling a disabled membership changes nothing. A pending membership's invitation link is revoked in the same request; enabling the membership again issues none, so the invitation must be resent.
  *
- * This is how a community suspends a member: a community admin cannot disable the account itself (`POST /api/v1/users/{userId}/disable`).
+ * This is how a community suspends a member: no operation disables the account itself.
  *
  * Only memberships with the COMMUNITY_MEMBER role, pending or accepted: a membership with any other role, or none, is answered 404. Admin memberships are disabled by the platform admin (`POST /api/v1/communities/{communityId}/admins/{userId}/disable`).
  *
- * **Required: Community Admin of this community.** A platform admin who is not one is refused with 403.
+ * **Required: Community Admin of this community.** A platform admin who is not one is refused with 403. Nobody may disable their own membership: that request is refused with 403 and changes nothing.
  * @summary Disables a member's membership.
  */
 export const disableMembership = (
@@ -1670,11 +1741,11 @@ export const useDisableMembership = <TError = ErrorType<RestError>,
       return useMutation(getDisableMembershipMutationOptions(options), queryClient);
     }
     /**
- * Enables a member's membership of this community, so that it grants access to this community again once it is accepted. Only the membership is written, never the account, which the person shares with their other communities. Enabling an enabled membership changes nothing.
+ * Enables a member's membership of this community, so that it grants access to this community again once it is accepted. Only the membership is written, never the account, which the person shares with their other communities. Enabling an enabled membership changes nothing. No invitation link is issued: a pending membership's invitation must be resent.
  *
  * Only memberships with the COMMUNITY_MEMBER role, pending or accepted: a membership with any other role, or none, is answered 404. Admin memberships are enabled by the platform admin (`POST /api/v1/communities/{communityId}/admins/{userId}/enable`).
  *
- * **Required: Community Admin of this community.** A platform admin who is not one is refused with 403.
+ * **Required: Community Admin of this community.** A platform admin who is not one is refused with 403. Nobody may enable their own membership: that request is refused with 403 and changes nothing.
  * @summary Enables a member's membership.
  */
 export const enableMembership = (

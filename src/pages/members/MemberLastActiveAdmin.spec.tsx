@@ -152,16 +152,20 @@ describe("the last active admin's row (#309)", () => {
     expect(writesSent(router)).toEqual([]);
   });
 
-  it("UI-MBR-026 UI-MBR-027 treat the caller's own row the same when it is the last active admin", async () => {
+  it("UI-MBR-026 UI-MBR-027 offer no Eliminar on the caller's own row, and its role change as on any last active admin", async () => {
     const u = user();
-    const own = adminRow(CALLER_ID, "Ada Admin", { lastActiveAdmin: true });
+    // The backend never lets the caller remove their own membership, so its
+    // canDelete is false there (lucoenergia/conluz#669).
+    const own = adminRow(CALLER_ID, "Ada Admin", {
+      lastActiveAdmin: true,
+      ownsSupplies: true,
+      capabilities: buildMembershipCapabilities({ canUpdateRole: true, canEditRecord: true }),
+    });
     serveMembersPage(mockCustomInstance, { current: [own, ANA] });
     await renderPage();
 
     const menu = await menuOf(u, "Ada Admin");
-    const remove = within(menu).getByRole("menuitem", { name: /Eliminar/ });
-    expect(remove).toHaveAttribute("aria-disabled", "true");
-    expect(within(remove).getByText(REASON)).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: /Eliminar/ })).not.toBeInTheDocument();
 
     const dialog = await openRoleDialog(u, "Ada Admin", menu);
     expect(within(dialog).getByText(REASON)).toBeInTheDocument();

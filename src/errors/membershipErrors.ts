@@ -2,6 +2,7 @@ import type { RestErrorDetailCode, SendInvitationResultResponse } from "../api/m
 import { getFirstApiErrorCode, getFirstApiErrorMessage, translateErrorDetail } from "./apiErrorCatalogue";
 import { getRetryAfterSeconds } from "./authErrors";
 import {
+  ADMIN_OWNS_SUPPLIES_EXPLANATION,
   LAST_ACTIVE_ADMIN_EXPLANATION,
   NO_CONTACT_EMAIL_TO_INVITE,
   resendLimitMessage,
@@ -18,7 +19,7 @@ const FALLBACKS: Record<InvitationWrite, string> = {
 };
 
 /** A membership write whose refusal can mean the roster is stale. */
-export type StaleRowWrite = InvitationWrite | "changeRole" | "remove";
+export type StaleRowWrite = InvitationWrite | "changeRole" | "remove" | "removeAdmin";
 
 /**
  * The refusals that mean the row the screen acted on is stale: the membership
@@ -36,6 +37,8 @@ export const STALE_ROW_CODES: Record<StaleRowWrite, readonly RestErrorDetailCode
   revoke: ["MEMBERSHIP_ALREADY_EXISTS"],
   changeRole: ["MEMBERSHIP_LAST_ACTIVE_ADMIN"],
   remove: ["MEMBERSHIP_LAST_ACTIVE_ADMIN"],
+  // The admin came to own a supply since the list was read (#480).
+  removeAdmin: ["MEMBERSHIP_OWNS_SUPPLIES"],
 };
 
 /** The message, saying the list was refreshed when the refusal refetched it. */
@@ -141,6 +144,19 @@ export function removalRefusalMessage(error: unknown, subject: MembershipSubject
     default:
       return "Error al eliminar el miembro. Por favor, inténtalo de nuevo.";
   }
+}
+
+/**
+ * Why the platform admin's removal of a community admin was refused (#480):
+ * the supply owner's reason, the one UI-ADM-008 shows on the item, since the
+ * list was refreshed to show it; anything else is a failure to retry.
+ */
+export function adminRemovalRefusalMessage(error: unknown): string {
+  const code = getFirstApiErrorCode(error);
+  if (code === "MEMBERSHIP_OWNS_SUPPLIES") {
+    return withRefreshedNote(ADMIN_OWNS_SUPPLIES_EXPLANATION, "removeAdmin", code);
+  }
+  return "No se ha podido eliminar al administrador. Inténtalo de nuevo.";
 }
 
 /** Why a role change was refused: the reason when the backend gives one this page words. */

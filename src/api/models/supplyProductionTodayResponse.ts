@@ -44,6 +44,6 @@ export interface SupplyProductionTodayResponse {
      * @nullable
      */
   stale: boolean | null;
-  /** Whether today's assigned production can be shown, the first that applies of: NO_COEFFICIENT_TODAY: the supply has no partition coefficient in force at any instant of today so far, in any plant. NOT_AVAILABLE: none of the plants where it has one has an enabled Huawei configuration. NO_DATA_TODAY: at least one of them has an enabled configuration, but none has an inverter snapshot of today. AVAILABLE otherwise. Every other field is null unless the status is AVAILABLE. */
+  /** Whether today's assigned production can be shown, the first that applies of: OUT_OF_COMMUNITY_TODAY: the supply is out of its community today, disabled from today or an earlier date. NO_COEFFICIENT_TODAY: the supply has no partition coefficient in force at any instant of today so far, in any plant. NOT_AVAILABLE: none of the plants where it has one has an enabled Huawei configuration. NO_DATA_TODAY: at least one of them has an enabled configuration, but none has an inverter snapshot of today. AVAILABLE otherwise. Every other field is null unless the status is AVAILABLE. */
   status: SupplyProductionTodayResponseStatus;
 }

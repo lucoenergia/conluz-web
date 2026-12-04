@@ -111,9 +111,6 @@ const FULL_PLATFORM_CAPABILITIES: PlatformCapabilitiesResponse = {
  */
 export const UNMANAGEABLE_USER_CAPABILITIES = {
   canRead: true,
-  canDelete: false,
-  canEnable: false,
-  canDisable: false,
   canRevokePlatformAdmin: false,
   canListSupplies: false,
 };
@@ -121,9 +118,6 @@ export const UNMANAGEABLE_USER_CAPABILITIES = {
 /** What an ordinary caller may do with their own user record. */
 const OWN_USER_CAPABILITIES = {
   canRead: true,
-  canDelete: false,
-  canEnable: false,
-  canDisable: false,
   canRevokePlatformAdmin: false,
   canListSupplies: true,
 };
@@ -137,9 +131,6 @@ const OWN_USER_CAPABILITIES = {
  */
 export const MANAGED_USER_CAPABILITIES = {
   canRead: true,
-  canDelete: true,
-  canEnable: true,
-  canDisable: true,
   canRevokePlatformAdmin: false,
   canListSupplies: false,
 };
@@ -273,6 +264,7 @@ export const FIXED_MEMBER_USER = {
   memberships: { [FIXED_COMMUNITY_ID]: "COMMUNITY_MEMBER" },
   capabilities: OWN_USER_CAPABILITIES,
   platformCapabilities: NO_PLATFORM_CAPABILITIES,
+  suspendedMemberships: [],
 };
 
 /**
@@ -293,6 +285,7 @@ export const FIXED_COMMUNITY_ADMIN_USER = {
   memberships: { [FIXED_COMMUNITY_ID]: "COMMUNITY_ADMIN" },
   capabilities: OWN_USER_CAPABILITIES,
   platformCapabilities: COMMUNITY_ADMIN_PLATFORM_CAPABILITIES,
+  suspendedMemberships: [],
 };
 
 /**
@@ -313,6 +306,7 @@ export const FIXED_PLATFORM_ADMIN_USER = {
   memberships: {},
   capabilities: OWN_USER_CAPABILITIES,
   platformCapabilities: FULL_PLATFORM_CAPABILITIES,
+  suspendedMemberships: [],
 };
 
 /**
@@ -334,6 +328,31 @@ export const FIXED_NO_COMMUNITY_USER = {
   memberships: {},
   capabilities: OWN_USER_CAPABILITIES,
   platformCapabilities: NO_PLATFORM_CAPABILITIES,
+  suspendedMemberships: [],
+};
+
+/**
+ * Suspended-person fixture (#480) — no active membership, and two communities
+ * that suspended them, one with a long name to wrap.
+ * Use for: /no-community with the suspension notices.
+ */
+export const FIXED_SUSPENDED_USER = {
+  ...FIXED_NO_COMMUNITY_USER,
+  suspendedMemberships: [
+    { community: { id: "community-suspended-1", name: "Comunidad Energética Renovable del Valle Alto de la Sierra" } },
+    { community: { id: "community-suspended-2", name: "Sol del Norte" } },
+  ],
+};
+
+/**
+ * FIXED_MEMBER_USER, suspended by another community as well (#480).
+ * Use for: the community switch's suspended entry.
+ */
+export const FIXED_MEMBER_SUSPENDED_ELSEWHERE_USER = {
+  ...FIXED_MEMBER_USER,
+  suspendedMemberships: [
+    { community: { id: "community-suspended-1", name: "Comunidad Energética Renovable del Valle Alto de la Sierra" } },
+  ],
 };
 
 /** Secondary user shown in list responses — not the logged-in user. */
@@ -931,6 +950,7 @@ export const FIXED_MEMBERSHIPS: MembershipResponse[] = [
     enabled: true,
     // The roster's only accepted, enabled admin (lucoenergia/conluz#449).
     lastActiveAdmin: true,
+    ownsSupplies: false,
     // Their own membership. Admins manage each other, themselves included, so
     // the role change and the removal are offered; it is lastActiveAdmin that
     // stops them here, not a capability (MEM-033).
@@ -959,6 +979,7 @@ export const FIXED_MEMBERSHIPS: MembershipResponse[] = [
     invitationExpiresAt: null,
     enabled: true,
     lastActiveAdmin: false,
+    ownsSupplies: false,
     capabilities: {
       canUpdateRole: true,
       canDelete: true,
@@ -982,6 +1003,7 @@ export const FIXED_MEMBERSHIPS: MembershipResponse[] = [
     invitationExpiresAt: null,
     enabled: false,
     lastActiveAdmin: false,
+    ownsSupplies: false,
     capabilities: {
       canUpdateRole: true,
       canDelete: true,
@@ -1024,6 +1046,7 @@ function pendingMembership(
     invitationExpiresAt: null,
     enabled: true,
     lastActiveAdmin: false,
+    ownsSupplies: false,
     capabilities: {
       canUpdateRole: true,
       canDelete: true,
@@ -1141,6 +1164,7 @@ export const FIXED_COMMUNITY_ADMINS: CommunityAdminResponse[] = [
     enabled: true,
     invitedAt: "2026-01-25T09:00:00Z",
     invitationExpiresAt: null,
+    ownsSupplies: false,
   },
   {
     user: { id: "admin-linked" },
@@ -1152,6 +1176,7 @@ export const FIXED_COMMUNITY_ADMINS: CommunityAdminResponse[] = [
     enabled: true,
     invitedAt: "2026-10-01T10:00:00Z",
     invitationExpiresAt: "2026-10-08T10:00:00Z",
+    ownsSupplies: false,
   },
   {
     user: { id: "admin-lapsed" },
@@ -1163,6 +1188,7 @@ export const FIXED_COMMUNITY_ADMINS: CommunityAdminResponse[] = [
     enabled: true,
     invitedAt: "2026-09-01T10:00:00Z",
     invitationExpiresAt: null,
+    ownsSupplies: false,
   },
   {
     user: { id: "admin-suspended" },
@@ -1174,6 +1200,7 @@ export const FIXED_COMMUNITY_ADMINS: CommunityAdminResponse[] = [
     enabled: false,
     invitedAt: "2026-02-20T09:00:00Z",
     invitationExpiresAt: null,
+    ownsSupplies: false,
   },
 ];
 

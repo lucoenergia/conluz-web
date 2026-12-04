@@ -49,6 +49,8 @@ export interface MembershipResponse {
      * @nullable
      */
   memberNumber: number | null;
+  /** Whether deleting this membership would be refused right now with MEMBERSHIP_OWNS_SUPPLIES: true when the member owns a supply in this community, enabled or not. Supplies in other communities do not count. Independent of capabilities.canDelete, which says whether the caller may ask for it. */
+  ownsSupplies: boolean;
   /** The member's DNI/NIE/NIF, normalised: the one the community registered them with. */
   personalId: string;
   /**

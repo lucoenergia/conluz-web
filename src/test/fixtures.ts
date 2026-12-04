@@ -98,9 +98,6 @@ export function buildUserCapabilities(
 ): UserCapabilitiesResponse {
   return {
     canRead: false,
-    canDelete: false,
-    canEnable: false,
-    canDisable: false,
     canRevokePlatformAdmin: false,
     canListSupplies: false,
     ...overrides,
@@ -268,6 +265,8 @@ export function buildCurrentUser(overrides: Partial<CurrentUserResponse> = {}): 
       ...buildUser(),
       mustChangePassword: false,
       platformCapabilities: buildPlatformCapabilities(),
+      // No community has suspended the caller (lucoenergia/conluz#667).
+      suspendedMemberships: [],
     } satisfies CurrentUserResponse),
     ...overrides,
   };
@@ -313,6 +312,8 @@ export function buildMembership(overrides: Partial<MembershipResponse> = {}): Me
       invitationExpiresAt: null,
       // Not the last active admin: a member never is (lucoenergia/conluz#449).
       lastActiveAdmin: false,
+      // Owns no supply in the community, so its removal is not refused up front (lucoenergia/conluz#663).
+      ownsSupplies: false,
       capabilities: buildMembershipCapabilities(),
     } satisfies MembershipResponse),
     ...overrides,
@@ -360,6 +361,7 @@ export function buildCommunityAdmin(overrides: Partial<CommunityAdminResponse> =
       enabled: true,
       invitedAt: null,
       invitationExpiresAt: null,
+      ownsSupplies: false,
     } satisfies CommunityAdminResponse),
     ...overrides,
   };

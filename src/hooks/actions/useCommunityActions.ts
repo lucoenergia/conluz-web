@@ -24,6 +24,7 @@ import {
 } from "../../api/consumption/consumption";
 import {
   getGetCommunityAdminsQueryKey,
+  useDeleteCommunityAdmin,
   useDisableCommunityAdmin,
   useEnableCommunityAdmin,
   useInviteCommunityAdmin,
@@ -134,6 +135,7 @@ export interface CommunityAdminRowActions {
     revokeInvitation: MaybeAction<[], MembershipWriteResult<CommunityAdminResponse>>;
     enable: MaybeAction<[], boolean>;
     disable: MaybeAction<[], boolean>;
+    remove: MaybeAction<[], MembershipWriteResult<void>>;
   };
   outcomes: Record<keyof CommunityAdminRowActions["actions"], CapabilityOutcome>;
 }
@@ -169,6 +171,7 @@ export function useCommunityActions(): CommunityActions {
   const revokeAdminInvitationMutation = useRevokeCommunityAdminInvitation();
   const enableAdminMutation = useEnableCommunityAdmin();
   const disableAdminMutation = useDisableCommunityAdmin();
+  const deleteAdminMutation = useDeleteCommunityAdmin();
   const setContactMutation = useSetCommunityContact();
 
   const invalidateAdmins = (communityId: string) =>
@@ -450,12 +453,30 @@ export function useCommunityActions(): CommunityActions {
             () => toggle(() => disableAdminMutation.mutateAsync({ communityId, userId })),
             disableAdminMutation.isPending,
           ),
+          // Refused when the admin owns supplies in the community, which the
+          // list may not show yet; never because they are the last active admin
+          // (lucoenergia/conluz#663). The membership may be the caller's, as
+          // for the toggle: the backend lets the platform admin delete it.
+          remove: grant(
+            manageAdmins,
+            async () => {
+              const result = await writeAdmins(
+                communityId,
+                () => deleteAdminMutation.mutateAsync({ communityId, userId }),
+                STALE_ROW_CODES.removeAdmin,
+              );
+              if ("ok" in result) queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
+              return result;
+            },
+            deleteAdminMutation.isPending,
+          ),
         },
         outcomes: {
           resendInvitation: manageAdmins,
           revokeInvitation: manageAdmins,
           enable: manageAdmins,
           disable: manageAdmins,
+          remove: manageAdmins,
         },
       };
     },

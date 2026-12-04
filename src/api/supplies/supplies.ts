@@ -33,13 +33,10 @@ import type {
   GetPartitionCoefficientAtTimestampParams,
   GetPartitionCoefficientHistoryParams,
   GetSupplyDailyConsumptionParams,
-  GetSupplyDailyProductionParams,
   GetSupplyDatadisConsumptionHourlyCsvParams,
   GetSupplyEnergyMetricsParams,
   GetSupplyHourlyConsumptionParams,
-  GetSupplyHourlyProductionParams,
   GetSupplyMonthlyConsumptionParams,
-  GetSupplyMonthlyProductionParams,
   GetSupplyYearlyConsumptionParams,
   ImportSuppliesBody,
   ImportSuppliesResponse,
@@ -48,7 +45,6 @@ import type {
   ImportSupplyHourlyCurveResponse,
   PagedResultSupplyResponse,
   PartitionCoefficientResponse,
-  ProductionByTime,
   RestError,
   SupplyConsumptionBucketResponse,
   SupplyDatadisConsumptionMonthResponse,
@@ -1615,6 +1611,11 @@ export function useGetSupplyMonthlyConsumption<TData = Awaited<ReturnType<typeof
  *
  * Data is aggregated by year within the specified date range.
  *
+ * **Supply out of its community:** a year the supply spent wholly in its community is the
+ * stored yearly total. A year it spent partly out of it counts only its hourly records in
+ * the hours it was in it, and a year it spent wholly out of it is left out, as a year with
+ * no record is.
+ *
  * **`date` and `time`:** `date` is 1 January and `time` is `00:00`: the local midnight,
  * in the time zone the application is configured with, at which the year starts.
  *
@@ -2093,11 +2094,13 @@ export function useGetSupplyEnergyMetrics<TData = Awaited<ReturnType<typeof getS
  * from the distributor's figures and is never summed with the energy metrics or energy series
  * figures.
  *
- * - `production.status`, the first that applies: `NO_COEFFICIENT_TODAY` when the supply has
- *   no partition coefficient in force at any instant of today so far, in any plant;
- *   `NOT_AVAILABLE` when none of those plants has an enabled Huawei configuration;
- *   `NO_DATA_TODAY` when at least one has, but none has a snapshot of today; and `AVAILABLE`
- *   otherwise. Every other field of `production` is `null` unless the status is `AVAILABLE`.
+ * - `production.status`, the first that applies: `OUT_OF_COMMUNITY_TODAY` when the supply is
+ *   out of its community today, disabled from today or an earlier date;
+ *   `NO_COEFFICIENT_TODAY` when the supply has no partition coefficient in force at any
+ *   instant of today so far, in any plant; `NOT_AVAILABLE` when none of those plants has an
+ *   enabled Huawei configuration; `NO_DATA_TODAY` when at least one has, but none has a
+ *   snapshot of today; and `AVAILABLE` otherwise. Every other field of `production` is
+ *   `null` unless the status is `AVAILABLE`.
  * - Intervals: per plant, one interval from local midnight to the first snapshot of today,
  *   then one per pair of consecutive snapshots. Each interval's energy is counted from the
  *   inverter day counter, with the same carry-over rule as `getPlantInverterProductionToday`,
@@ -2614,321 +2617,6 @@ export function useGetPartitionCoefficientAtTimestamp<TData = Awaited<ReturnType
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetPartitionCoefficientAtTimestampQueryOptions(supplyId,params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * Deprecated: use `getSupplyEnergyMetrics` and the supply consumption series (`assignedProductionKWh`).
- *
- * This endpoint retrieves daily energy production data assigned to a specific supply point within a given date interval. The production values are calculated by multiplying the total production by the supply's partition coefficient. This endpoint is useful for tracking the energy production allocated to individual supply points in the energy community. **Required: the supply owner or a Community Admin of the supply's community.**
- * @deprecated
- * @summary Retrieves daily production data assigned to a specific supply
- */
-export const getSupplyDailyProduction = (
-    supplyId: string,
-    params: GetSupplyDailyProductionParams,
- signal?: AbortSignal
-) => {
-
-
-      return customInstance<ProductionByTime[]>(
-      {url: `/api/v1/supplies/${supplyId}/production/daily`, method: 'GET',
-        params, signal
-    },
-      );
-    }
-
-
-
-
-export const getGetSupplyDailyProductionQueryKey = (supplyId: string,
-    params?: GetSupplyDailyProductionParams,) => {
-    return [
-    `/api/v1/supplies/${supplyId}/production/daily`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getGetSupplyDailyProductionQueryOptions = <TData = Awaited<ReturnType<typeof getSupplyDailyProduction>>, TError = ErrorType<RestError>>(supplyId: string,
-    params: GetSupplyDailyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyDailyProduction>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetSupplyDailyProductionQueryKey(supplyId,params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupplyDailyProduction>>> = ({ signal }) => getSupplyDailyProduction(supplyId,params, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: supplyId !== null && supplyId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupplyDailyProduction>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetSupplyDailyProductionQueryResult = NonNullable<Awaited<ReturnType<typeof getSupplyDailyProduction>>>
-export type GetSupplyDailyProductionQueryError = ErrorType<RestError>
-
-
-export function useGetSupplyDailyProduction<TData = Awaited<ReturnType<typeof getSupplyDailyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyDailyProductionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyDailyProduction>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getSupplyDailyProduction>>,
-          TError,
-          Awaited<ReturnType<typeof getSupplyDailyProduction>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetSupplyDailyProduction<TData = Awaited<ReturnType<typeof getSupplyDailyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyDailyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyDailyProduction>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getSupplyDailyProduction>>,
-          TError,
-          Awaited<ReturnType<typeof getSupplyDailyProduction>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetSupplyDailyProduction<TData = Awaited<ReturnType<typeof getSupplyDailyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyDailyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyDailyProduction>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @deprecated
- * @summary Retrieves daily production data assigned to a specific supply
- */
-
-export function useGetSupplyDailyProduction<TData = Awaited<ReturnType<typeof getSupplyDailyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyDailyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyDailyProduction>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetSupplyDailyProductionQueryOptions(supplyId,params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * Deprecated: use `getSupplyEnergyMetrics` and the supply consumption series (`assignedProductionKWh`).
- *
- * This endpoint retrieves hourly energy production data assigned to a specific supply point within a given date interval. The production values are calculated by multiplying the total production by the supply's partition coefficient. This endpoint is useful for tracking the energy production allocated to individual supply points in the energy community. **Required: the supply owner or a Community Admin of the supply's community.**
- * @deprecated
- * @summary Retrieves hourly production data assigned to a specific supply
- */
-export const getSupplyHourlyProduction = (
-    supplyId: string,
-    params: GetSupplyHourlyProductionParams,
- signal?: AbortSignal
-) => {
-
-
-      return customInstance<ProductionByTime[]>(
-      {url: `/api/v1/supplies/${supplyId}/production/hourly`, method: 'GET',
-        params, signal
-    },
-      );
-    }
-
-
-
-
-export const getGetSupplyHourlyProductionQueryKey = (supplyId: string,
-    params?: GetSupplyHourlyProductionParams,) => {
-    return [
-    `/api/v1/supplies/${supplyId}/production/hourly`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getGetSupplyHourlyProductionQueryOptions = <TData = Awaited<ReturnType<typeof getSupplyHourlyProduction>>, TError = ErrorType<RestError>>(supplyId: string,
-    params: GetSupplyHourlyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyHourlyProduction>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetSupplyHourlyProductionQueryKey(supplyId,params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupplyHourlyProduction>>> = ({ signal }) => getSupplyHourlyProduction(supplyId,params, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: supplyId !== null && supplyId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupplyHourlyProduction>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetSupplyHourlyProductionQueryResult = NonNullable<Awaited<ReturnType<typeof getSupplyHourlyProduction>>>
-export type GetSupplyHourlyProductionQueryError = ErrorType<RestError>
-
-
-export function useGetSupplyHourlyProduction<TData = Awaited<ReturnType<typeof getSupplyHourlyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyHourlyProductionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyHourlyProduction>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getSupplyHourlyProduction>>,
-          TError,
-          Awaited<ReturnType<typeof getSupplyHourlyProduction>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetSupplyHourlyProduction<TData = Awaited<ReturnType<typeof getSupplyHourlyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyHourlyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyHourlyProduction>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getSupplyHourlyProduction>>,
-          TError,
-          Awaited<ReturnType<typeof getSupplyHourlyProduction>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetSupplyHourlyProduction<TData = Awaited<ReturnType<typeof getSupplyHourlyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyHourlyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyHourlyProduction>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @deprecated
- * @summary Retrieves hourly production data assigned to a specific supply
- */
-
-export function useGetSupplyHourlyProduction<TData = Awaited<ReturnType<typeof getSupplyHourlyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyHourlyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyHourlyProduction>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetSupplyHourlyProductionQueryOptions(supplyId,params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * Deprecated: use `getSupplyEnergyMetrics` and the supply consumption series (`assignedProductionKWh`).
- *
- * This endpoint retrieves monthly energy production data assigned to a specific supply point within a given date interval. The production values are calculated by multiplying the total production by the supply's partition coefficient. This endpoint is useful for tracking the energy production allocated to individual supply points in the energy community. **Required: the supply owner or a Community Admin of the supply's community.**
- * @deprecated
- * @summary Retrieves monthly production data assigned to a specific supply
- */
-export const getSupplyMonthlyProduction = (
-    supplyId: string,
-    params: GetSupplyMonthlyProductionParams,
- signal?: AbortSignal
-) => {
-
-
-      return customInstance<ProductionByTime[]>(
-      {url: `/api/v1/supplies/${supplyId}/production/monthly`, method: 'GET',
-        params, signal
-    },
-      );
-    }
-
-
-
-
-export const getGetSupplyMonthlyProductionQueryKey = (supplyId: string,
-    params?: GetSupplyMonthlyProductionParams,) => {
-    return [
-    `/api/v1/supplies/${supplyId}/production/monthly`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getGetSupplyMonthlyProductionQueryOptions = <TData = Awaited<ReturnType<typeof getSupplyMonthlyProduction>>, TError = ErrorType<RestError>>(supplyId: string,
-    params: GetSupplyMonthlyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyMonthlyProduction>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetSupplyMonthlyProductionQueryKey(supplyId,params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupplyMonthlyProduction>>> = ({ signal }) => getSupplyMonthlyProduction(supplyId,params, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: supplyId !== null && supplyId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupplyMonthlyProduction>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetSupplyMonthlyProductionQueryResult = NonNullable<Awaited<ReturnType<typeof getSupplyMonthlyProduction>>>
-export type GetSupplyMonthlyProductionQueryError = ErrorType<RestError>
-
-
-export function useGetSupplyMonthlyProduction<TData = Awaited<ReturnType<typeof getSupplyMonthlyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyMonthlyProductionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyMonthlyProduction>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getSupplyMonthlyProduction>>,
-          TError,
-          Awaited<ReturnType<typeof getSupplyMonthlyProduction>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetSupplyMonthlyProduction<TData = Awaited<ReturnType<typeof getSupplyMonthlyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyMonthlyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyMonthlyProduction>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getSupplyMonthlyProduction>>,
-          TError,
-          Awaited<ReturnType<typeof getSupplyMonthlyProduction>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetSupplyMonthlyProduction<TData = Awaited<ReturnType<typeof getSupplyMonthlyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyMonthlyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyMonthlyProduction>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @deprecated
- * @summary Retrieves monthly production data assigned to a specific supply
- */
-
-export function useGetSupplyMonthlyProduction<TData = Awaited<ReturnType<typeof getSupplyMonthlyProduction>>, TError = ErrorType<RestError>>(
- supplyId: string,
-    params: GetSupplyMonthlyProductionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplyMonthlyProduction>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetSupplyMonthlyProductionQueryOptions(supplyId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

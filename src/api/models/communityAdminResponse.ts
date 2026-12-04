@@ -35,6 +35,8 @@ export interface CommunityAdminResponse {
      * @nullable
      */
   invitedAt: string | null;
+  /** Whether deleting this admin's membership would be refused right now with MEMBERSHIP_OWNS_SUPPLIES: true when the admin owns a supply in this community, enabled or not. Supplies in other communities do not count. */
+  ownsSupplies: boolean;
   /** The admin's DNI/NIE/NIF, normalised. */
   personalId: string;
   /**

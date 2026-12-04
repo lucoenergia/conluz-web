@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import {
   getGetCommunityAdminsQueryKey,
+  useDeleteCommunityAdmin,
   useDisableCommunityAdmin,
   useEnableCommunityAdmin,
   useInviteCommunityAdmin,
@@ -26,6 +27,7 @@ vi.mock(import("../../api/memberships/memberships"), async (importOriginal) => (
   useRevokeCommunityAdminInvitation: vi.fn(),
   useEnableCommunityAdmin: vi.fn(),
   useDisableCommunityAdmin: vi.fn(),
+  useDeleteCommunityAdmin: vi.fn(),
 }));
 
 const COMMUNITY_ID = "TEST-COMMUNITY-ID";
@@ -52,6 +54,7 @@ beforeEach(() => {
   vi.mocked(useRevokeCommunityAdminInvitation).mockReturnValue(mutation.idle({ mutateAsync }));
   vi.mocked(useEnableCommunityAdmin).mockReturnValue(mutation.idle({ mutateAsync }));
   vi.mocked(useDisableCommunityAdmin).mockReturnValue(mutation.idle({ mutateAsync }));
+  vi.mocked(useDeleteCommunityAdmin).mockReturnValue(mutation.idle({ mutateAsync }));
 });
 
 describe("useCommunityActions: a community's admins", () => {
@@ -89,6 +92,7 @@ describe("useCommunityActions: a community's admins", () => {
     expect(result.current.admin.actions.revokeInvitation).toBeDefined();
     expect(result.current.admin.actions.enable).toBeDefined();
     expect(result.current.admin.actions.disable).toBeDefined();
+    expect(result.current.admin.actions.remove).toBeDefined();
   });
 
   it("reports pending while the community or the row has not arrived", () => {
@@ -117,7 +121,7 @@ describe("useCommunityActions: a community's admins", () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetAllCommunitiesQueryKey() });
   });
 
-  it.each(["resendInvitation", "revokeInvitation", "enable", "disable"] as const)(
+  it.each(["resendInvitation", "revokeInvitation", "enable", "disable", "remove"] as const)(
     "sends %s for the row's user in the community it was handed",
     async (action) => {
       const { result } = renderHookWithProviders(() =>
@@ -140,7 +144,30 @@ describe("useCommunityActions: a community's admins", () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetCurrentUserQueryKey() });
   });
 
+  it("UI-ADM-008 refreshes the admins, the communities list and the current user after a removal, since the admin may be the caller", async () => {
+    const { result, queryClient } = renderHookWithProviders(() =>
+      useCommunityActions().forCommunityAdmin(communityWith({ canManageAdmins: true }), ADMIN),
+    );
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+
+    await expect(result.current.actions.remove?.run()).resolves.toMatchObject({ ok: true });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetCommunityAdminsQueryKey(COMMUNITY_ID) });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetAllCommunitiesQueryKey() });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: getGetCurrentUserQueryKey() });
+  });
+
+  it("UI-ADM-008 withholds the removal without canManageAdmins", () => {
+    const { result } = renderHookWithProviders(() =>
+      useCommunityActions().forCommunityAdmin(communityWith({ canManageMemberships: true }), ADMIN),
+    );
+
+    expect(result.current.actions.remove).toBeUndefined();
+    expect(result.current.outcomes.remove).toEqual({ state: "denied" });
+  });
+
   it.each([
+    ["remove", "MEMBERSHIP_OWNS_SUPPLIES", true],
+    ["remove", "MEMBERSHIP_NOT_FOUND", false],
     ["resendInvitation", "MEMBERSHIP_NOT_INVITED", true],
     ["resendInvitation", "MEMBERSHIP_DISABLED", true],
     ["resendInvitation", "MEMBERSHIP_INVITATION_RESEND_LIMIT_REACHED", false],

@@ -59,6 +59,7 @@ const resendUrl = (userId: string) => `${ADMINS_URL}/${userId}/invitation/resend
 const revokeUrl = (userId: string) => `${ADMINS_URL}/${userId}/invitation/revoke`;
 const enableUrl = (userId: string) => `${ADMINS_URL}/${userId}/enable`;
 const disableUrl = (userId: string) => `${ADMINS_URL}/${userId}/disable`;
+const removeUrl = (userId: string) => `${ADMINS_URL}/${userId}`;
 
 const communityWith = (capabilities: Partial<CommunityCapabilitiesResponse>) =>
   buildCommunity({ id: COMMUNITY_ID, name: COMMUNITY_NAME, capabilities: buildCommunityCapabilities(capabilities) });
@@ -102,7 +103,7 @@ const SERGIO = admin("u-sergio", "Sergio Suspendido", {
 });
 
 type Admins = { current: CommunityAdminResponse[] };
-type Write = "invite" | "resend" | "revoke" | "enable" | "disable";
+type Write = "invite" | "resend" | "revoke" | "enable" | "disable" | "remove";
 type Writes = Partial<Record<Write, (config: RequestConfig) => unknown>>;
 
 function serveAdminsPage(
@@ -125,6 +126,7 @@ function serveAdminsPage(
     { method: "POST", url: /\/admins\/[^/]+\/invitation\/revoke$/, respond: write("revoke") },
     { method: "POST", url: /\/admins\/[^/]+\/enable$/, respond: write("enable") },
     { method: "POST", url: /\/admins\/[^/]+\/disable$/, respond: write("disable") },
+    { method: "DELETE", url: /\/admins\/[^/]+$/, respond: write("remove") },
   ]);
   mockCustomInstance.mockImplementation(router.handle);
   return router;
@@ -191,6 +193,7 @@ const DIALOG_TITLES = {
   "Revocar enlace": "Revocar enlace en",
   Suspender: "Suspender administrador en",
   Reactivar: "Reactivar administrador en",
+  Eliminar: "Eliminar administrador de",
 } as const;
 
 /** Picks the item from the row's menu, and confirms in the dialog it opens. */
@@ -491,18 +494,18 @@ describe("inviting an admin", () => {
 });
 
 describe("the row actions", () => {
-  it("UI-ADM-005 offers each row only the actions its state allows", async () => {
+  it("UI-ADM-005 UI-ADM-008 offers each row only the actions its state allows, and Eliminar last", async () => {
     const u = user();
     const suspendedWithLink = admin("u-silvia", "Silvia Suspendida", { ...ACTIVE_LINK, enabled: false });
     serveAdminsPage({ current: [ROSA, PABLO, LAURA, SERGIO, suspendedWithLink] });
     renderPage();
     await screen.findByText("Rosa Activa");
 
-    expect(await menuItemsOf(u, "Rosa Activa")).toEqual(["Suspender"]);
-    expect(await menuItemsOf(u, "Pablo Pendiente")).toEqual(["Reenviar", "Revocar enlace", "Suspender"]);
-    expect(await menuItemsOf(u, "Laura Caducada")).toEqual(["Reenviar", "Suspender"]);
-    expect(await menuItemsOf(u, "Sergio Suspendido")).toEqual(["Reactivar"]);
-    expect(await menuItemsOf(u, "Silvia Suspendida")).toEqual(["Revocar enlace", "Reactivar"]);
+    expect(await menuItemsOf(u, "Rosa Activa")).toEqual(["Suspender", "Eliminar"]);
+    expect(await menuItemsOf(u, "Pablo Pendiente")).toEqual(["Reenviar", "Revocar enlace", "Suspender", "Eliminar"]);
+    expect(await menuItemsOf(u, "Laura Caducada")).toEqual(["Reenviar", "Suspender", "Eliminar"]);
+    expect(await menuItemsOf(u, "Sergio Suspendido")).toEqual(["Reactivar", "Eliminar"]);
+    expect(await menuItemsOf(u, "Silvia Suspendida")).toEqual(["Revocar enlace", "Reactivar", "Eliminar"]);
   });
 
   it("UI-ADM-005 resends the invitation, and the list is read again", async () => {
@@ -589,6 +592,152 @@ describe("the row actions", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(writesSent(router)).toEqual([]);
+  });
+});
+
+describe("suspending an admin (#480)", () => {
+  it("UI-ADM-009 says it removes all access to the community, also as a member", async () => {
+    const u = user();
+    serveAdminsPage({ current: [ROSA, PABLO] });
+    renderPage();
+    await screen.findByText("Rosa Activa");
+    const menu = await menuOf(u, "Rosa Activa");
+    await u.click(within(menu).getByRole("menuitem", { name: "Suspender" }));
+    const dialog = await screen.findByRole("dialog", { name: `Suspender administrador en ${COMMUNITY_NAME}` });
+
+    expect(
+      within(dialog).getByText(
+        `Dejará de poder entrar en ${COMMUNITY_NAME}, tampoco como miembro. Los demás administradores recibirán un aviso. Puedes reactivarle cuando quieras. Si era el único administrador activo, la comunidad se queda sin administrador hasta que le reactives o invites a otro.`,
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("removing an admin (#480)", () => {
+  const OWNER_REASON =
+    "Es titular de puntos de suministro en esta comunidad. Pide a la comunidad que cambie el titular o suspéndele.";
+  const REMOVE_TITLE = `Eliminar administrador de ${COMMUNITY_NAME}`;
+  const OLGA_OWNER = admin("u-olga", "Olga Titular", { acceptedAt: "2026-02-01T09:00:00Z", ownsSupplies: true });
+
+  // The error colour is a pixel, which jsdom does not resolve here: the visual
+  // test "community admins remove menu" captures it.
+  it("UI-ADM-008 offers Eliminar last, below a divider", async () => {
+    const u = user();
+    serveAdminsPage({ current: [ROSA, OLGA_OWNER] });
+    renderPage();
+    await screen.findByText("Rosa Activa");
+
+    const menu = await menuOf(u, "Rosa Activa");
+    const items = within(menu).getAllByRole("menuitem");
+    const remove = items[items.length - 1];
+    expect(remove).toHaveAccessibleName("Eliminar");
+    expect(remove).not.toHaveAttribute("aria-disabled");
+    // Structural: the divider is a separator with no name; MUI renders it as the item's previous sibling.
+    expect(remove.previousElementSibling).toHaveClass("MuiDivider-root");
+  });
+
+  it("UI-ADM-008 shows Eliminar disabled with the reason for an admin who owns supplies, and sends nothing", async () => {
+    const u = userEvent.setup({ pointerEventsCheck: 0 });
+    const router = serveAdminsPage({ current: [ROSA, OLGA_OWNER] });
+    renderPage();
+    await screen.findByText("Olga Titular");
+
+    const menu = await menuOf(u, "Olga Titular");
+    const remove = within(menu).getByRole("menuitem", { name: /Eliminar/ });
+    expect(remove).toHaveAttribute("aria-disabled", "true");
+    expect(within(remove).getByText(OWNER_REASON)).toBeInTheDocument();
+    await u.click(remove);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(writesSent(router)).toEqual([]);
+  });
+
+  it("UI-ADM-008 names the admin and the community, and says what is lost and the alternative", async () => {
+    const u = user();
+    serveAdminsPage({ current: [ROSA, OLGA_OWNER] });
+    renderPage();
+    await screen.findByText("Rosa Activa");
+    const menu = await menuOf(u, "Rosa Activa");
+    await u.click(within(menu).getByRole("menuitem", { name: "Eliminar" }));
+    const dialog = await screen.findByRole("dialog", { name: REMOVE_TITLE });
+
+    expect(within(dialog).getByText("Rosa Activa")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        `Se borrará su membresía y su ficha en ${COMMUNITY_NAME}. Los demás administradores recibirán un aviso. Si era el único administrador activo, tendrás que invitar a otro.`,
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("No se puede deshacer. Para solo quitarle el acceso, suspéndele.")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Eliminar" })).toHaveClass("MuiButton-colorError");
+  });
+
+  it("UI-ADM-008 UI-ADM-007 removes the admin through the admin endpoint, and the row leaves the list", async () => {
+    const u = user();
+    const admins: Admins = { current: [ROSA, PABLO] };
+    const router = serveAdminsPage(admins, {
+      remove: () => {
+        admins.current = admins.current.filter((a) => a.user.id !== "u-rosa");
+      },
+    });
+    renderPage();
+    await screen.findByText("Rosa Activa");
+    await confirmFromMenu(u, "Rosa Activa", "Eliminar");
+
+    await waitFor(() => expect(screen.queryByText("Rosa Activa")).not.toBeInTheDocument());
+    expect(screen.getByText("Pablo Pendiente")).toBeInTheDocument();
+    expect(writeLines(router)).toEqual([`DELETE ${removeUrl("u-rosa")}`]);
+    expect(mockErrorDispatch).not.toHaveBeenCalled();
+  });
+
+  it("UI-ADM-008 keeps Eliminar disabled while the removal runs", async () => {
+    const u = user();
+    serveAdminsPage({ current: [ROSA] }, { remove: () => new Promise(() => {}) });
+    renderPage();
+    await screen.findByText("Rosa Activa");
+    await confirmFromMenu(u, "Rosa Activa", "Eliminar");
+
+    const dialog = screen.getByRole("dialog", { name: REMOVE_TITLE });
+    expect(await within(dialog).findByRole("button", { name: "Eliminar" })).toBeDisabled();
+  });
+
+  it("UI-ADM-008 shows a 409 MEMBERSHIP_OWNS_SUPPLIES with the owner's reason, and refreshes the list", async () => {
+    const u = user();
+    const admins: Admins = { current: [ROSA, PABLO] };
+    const router = serveAdminsPage(admins, {
+      remove: () => {
+        // A supply became hers after the list was read.
+        update(admins, "u-rosa", { ownsSupplies: true });
+        throw restError(409, "MEMBERSHIP_OWNS_SUPPLIES");
+      },
+    });
+    renderPage();
+    await screen.findByText("Rosa Activa");
+    await confirmFromMenu(u, "Rosa Activa", "Eliminar");
+
+    await waitFor(() => expect(mockErrorDispatch).toHaveBeenCalledWith(`${OWNER_REASON} Hemos actualizado la lista.`));
+    await waitFor(() => expect(adminReads(router)).toBe(2));
+    // `hidden`: the closed overlay stays in the page, aria-hidden, until its exit transition ends.
+    await waitFor(() => expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument());
+    expect(rowOf("Rosa Activa")).toBeInTheDocument();
+    const menu = await menuOf(u, "Rosa Activa");
+    expect(within(menu).getByRole("menuitem", { name: /Eliminar/ })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("UI-ADM-008 says any other refusal failed, as the other row actions do, without refreshing the list", async () => {
+    const u = user();
+    const router = serveAdminsPage({ current: [ROSA] }, {
+      remove: () => {
+        throw restError(404, "MEMBERSHIP_NOT_FOUND");
+      },
+    });
+    renderPage();
+    await screen.findByText("Rosa Activa");
+    await confirmFromMenu(u, "Rosa Activa", "Eliminar");
+
+    await waitFor(() =>
+      expect(mockErrorDispatch).toHaveBeenCalledWith("No se ha podido eliminar al administrador. Inténtalo de nuevo."),
+    );
+    expect(adminReads(router)).toBe(1);
   });
 });
 

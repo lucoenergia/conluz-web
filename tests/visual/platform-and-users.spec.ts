@@ -11,6 +11,7 @@ import {
   expect,
   DASHBOARD_COMMUNITIES,
   FIXED_COMMUNITY_ADMIN_USER,
+  FIXED_COMMUNITY_ADMINS,
   FIXED_COMMUNITY_ID,
   hideAppBar,
   FIXED_PLATFORM_ADMIN_USER,
@@ -242,6 +243,34 @@ test.describe("Visual baselines", () => {
 
     // Layout subject: the main region, with the app bar hidden (see mainRegion).
     await expect(page).toHaveScreenshot("community-admins-page.png", await mainRegion(page));
+  });
+
+  // An admin row's menu (#480): "Eliminar" last, below a divider, in the error
+  // colour, disabled with the supply owner's reason as a second line, wrapping
+  // inside the menu at 390 px -- the colour and the wrap are what jsdom cannot
+  // see. That the item is disabled, why, and what it sends, is asserted in
+  // Vitest (CommunityAdminsPage.spec.tsx).
+  test("community admins remove menu", async ({ page }) => {
+    await injectAuthToken(page);
+    await mockAllApiRoutes(page, FIXED_PLATFORM_ADMIN_USER);
+    const [owner, ...others] = FIXED_COMMUNITY_ADMINS;
+    await mockCommunityAdminsRoutes(page, FIXED_PLATFORM_ADMIN_USER, { admins: [{ ...owner, ownsSupplies: true }, ...others] });
+
+    await page.goto(`/communities/${FIXED_COMMUNITY_ID}/admins`);
+    await page.getByRole("button", { name: `Más acciones para ${owner.fullName}` }).click();
+    const menu = page.getByRole("menu");
+    // The disabled item and its reason, before the capture: a menu without
+    // them would make a plausible baseline.
+    const remove = menu.getByRole("menuitem", { name: /Eliminar/ });
+    await expect(remove).toHaveAttribute("aria-disabled", "true");
+    await expect(
+      remove.getByText("Es titular de puntos de suministro en esta comunidad. Pide a la comunidad que cambie el titular o suspéndele."),
+    ).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Suspender" })).toBeVisible();
+    await stabilizePage(page);
+
+    // Component subject: the menu, with the app bar hidden (see hideAppBar).
+    await expect(menu).toHaveScreenshot("community-admins-remove-menu.png", await hideAppBar(page));
   });
 
   // The admin invitation form (#276): an editable DNI and three of the record's

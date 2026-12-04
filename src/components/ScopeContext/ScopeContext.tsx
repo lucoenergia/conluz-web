@@ -1,5 +1,5 @@
 import { useId, useState, type FC, type ReactNode } from "react";
-import { Avatar, Box, ButtonBase, ListSubheader, Menu, MenuItem, Typography } from "@mui/material";
+import { Avatar, Box, ButtonBase, Divider, ListSubheader, Menu, MenuItem, Typography } from "@mui/material";
 import PublicRoundedIcon from "@mui/icons-material/PublicRounded";
 import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
 import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
@@ -8,6 +8,10 @@ import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import { usePageScope } from "../../hooks/usePageScope";
 import { useActiveCommunityDetails, type ActiveCommunityDetails } from "../../hooks/useActiveCommunityDetails";
 import { communityInitials } from "../../utils/communityInitials";
+import type { CommunityReferenceResponse } from "../../api/models";
+import { useOverlayOpener } from "../../hooks/useOverlayOpener";
+import { SuspendedCommunityContactDialog } from "../../pages/contact/SuspendedCommunityContactDialog";
+import { SUSPENDED_ACCESS_NOTE, VIEW_CONTACT, viewContactLabel } from "../../pages/contact/suspendedMembership";
 import { colors, fontSizes, interactiveTransition, radii, shadows } from "../../theme/tokens";
 
 export type ScopeContextVariant = "menuHeader" | "strip";
@@ -110,9 +114,14 @@ interface CommunitySwitchProps {
  * switches it: the only one in the app (#237).
  */
 const CommunitySwitch: FC<CommunitySwitchProps> = ({ details }) => {
-  const { activeCommunityId, activeCommunity, communities, membershipCount, select } = details;
+  const { activeCommunityId, activeCommunity, communities, membershipCount, suspendedCommunities, select } = details;
   const [anchorElement, setAnchorElement] = useState<HTMLElement | null>(null);
   const menuId = useId();
+  const suspendedNoteId = useId();
+  // A suspended community's contact, opened from its entry (UI-ENT-008). It
+  // never becomes the active one: select() is not called for it.
+  const [contactCommunity, setContactCommunity] = useState<CommunityReferenceResponse | null>(null);
+  const overlayOpener = useOverlayOpener(contactCommunity !== null);
 
   // None active is only ever the moment before the selection is worked out: a
   // caller with memberships always has one after that (#237). So it reads as
@@ -131,7 +140,9 @@ const CommunitySwitch: FC<CommunitySwitchProps> = ({ details }) => {
   const label = "Comunidad activa";
   const description = "Los datos y los cambios de esta página pertenecen a esta comunidad.";
 
-  if (membershipCount === 1) {
+  // With a suspended community there is something to list besides the one
+  // active community, so the control opens the list even then.
+  if (membershipCount === 1 && suspendedCommunities.length === 0) {
     return (
       <>
         <ScopeRow avatar={avatar} label={label} title={name} />
@@ -143,6 +154,13 @@ const CommunitySwitch: FC<CommunitySwitchProps> = ({ details }) => {
   const handleSelect = (communityId: string) => {
     select(communityId);
     setAnchorElement(null);
+  };
+
+  const handleViewContact = (community: CommunityReferenceResponse) => {
+    // The menu item is gone once the overlay closes: focus goes back to the switch.
+    overlayOpener.record(anchorElement);
+    setAnchorElement(null);
+    setContactCommunity(community);
   };
 
   return (
@@ -224,7 +242,59 @@ const CommunitySwitch: FC<CommunitySwitchProps> = ({ details }) => {
             </MenuItem>
           );
         })}
+        {suspendedCommunities.length > 0 && <Divider />}
+        {suspendedCommunities.length > 0 && (
+          <ListSubheader
+            sx={{ lineHeight: 2.5, fontSize: fontSizes.xs, fontWeight: 600, color: colors.text.muted }}
+          >
+            Acceso suspendido
+          </ListSubheader>
+        )}
+        {/* One item per suspended community: it opens the community's contact
+            and never selects it (UI-ENT-008). The note is its description. */}
+        {suspendedCommunities.map((community) => (
+          <MenuItem
+            key={community.id}
+            aria-label={viewContactLabel(community.name)}
+            aria-describedby={`${suspendedNoteId}-${community.id}`}
+            onClick={() => handleViewContact(community)}
+            sx={{ gap: 1.5, alignItems: "flex-start", py: 1, whiteSpace: "normal" }}
+          >
+            <Avatar
+              aria-hidden
+              sx={{ ...neutralAvatarSx, width: LIST_AVATAR_SIZE, height: LIST_AVATAR_SIZE, fontSize: fontSizes.xs }}
+            >
+              {communityInitials(community.name)}
+            </Avatar>
+            <Box sx={{ flex: 1, minWidth: 0, pt: 0.5 }}>
+              <Typography
+                component="span"
+                sx={{ display: "block", fontSize: fontSizes.md, color: colors.text.body, overflowWrap: "anywhere" }}
+              >
+                {community.name}
+              </Typography>
+              <Typography
+                component="span"
+                id={`${suspendedNoteId}-${community.id}`}
+                sx={{ display: "block", mt: 0.25, fontSize: fontSizes.xs, color: colors.text.subtle, lineHeight: 1.5 }}
+              >
+                {SUSPENDED_ACCESS_NOTE}
+              </Typography>
+              {/* What the item does, for sighted users; the accessible name already says it. */}
+              <Typography
+                component="span"
+                aria-hidden
+                sx={{ display: "block", mt: 0.5, fontSize: fontSizes.xs, fontWeight: 600, color: "primary.main" }}
+              >
+                {VIEW_CONTACT}
+              </Typography>
+            </Box>
+          </MenuItem>
+        ))}
       </Menu>
+      {contactCommunity && (
+        <SuspendedCommunityContactDialog community={contactCommunity} onClose={() => setContactCommunity(null)} />
+      )}
     </>
   );
 };

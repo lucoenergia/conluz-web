@@ -19,6 +19,7 @@ const FakeLoggedUserContext = createContext<{
   id?: string;
   memberships?: Record<string, string>;
   isPlatformAdmin?: boolean;
+  suspendedMemberships?: { community: { id: string; name: string } }[];
 } | null>(null);
 
 vi.mock("./logged-user.context", () => ({
@@ -54,7 +55,13 @@ function firstTimeRuleReadsEnabled(): boolean {
   );
 }
 
-function Wrapper({ user, children }: { user: { id?: string; memberships?: Record<string, string> } | null; children: ReactNode }) {
+type FakeUser = {
+  id?: string;
+  memberships?: Record<string, string>;
+  suspendedMemberships?: { community: { id: string; name: string } }[];
+};
+
+function Wrapper({ user, children }: { user: FakeUser | null; children: ReactNode }) {
   return (
     <FakeLoggedUserContext.Provider value={user}>
       <CommunityProvider>{children}</CommunityProvider>
@@ -179,6 +186,68 @@ describe("CommunityProvider — auto-selection", () => {
     );
     // Single community → auto-selects; stale value is irrelevant
     expect(screen.getByTestId("active").textContent).toBe("community-A");
+  });
+
+  test("UI-ENT-008 a single active membership is chosen and remembered, never a suspended one", () => {
+    // The suspended community was the remembered one: it is ignored, and the
+    // active community takes its place in storage.
+    localStorage.setItem("activeCommunity:user1", "community-X");
+    render(
+      <Wrapper
+        user={{
+          id: "user1",
+          memberships: { "community-A": "COMMUNITY_MEMBER" },
+          suspendedMemberships: [
+            { community: { id: "community-X", name: COMMUNITY_NAMES["community-X"] } },
+            { community: { id: "community-B", name: COMMUNITY_NAMES["community-B"] } },
+          ],
+        }}
+      >
+        <ReadActiveCommunity />
+      </Wrapper>,
+    );
+    expect(screen.getByTestId("active").textContent).toBe("community-A");
+    expect(localStorage.getItem("activeCommunity:user1")).toBe("community-A");
+  });
+
+  test("UI-ENT-008 the first-time rule never picks a suspended community, even where the caller owns supply points", () => {
+    // Owning supply points would pick community-X, and "Alameda" sorts first:
+    // both are suspended, so neither may be chosen.
+    serveFirstTimeRule(query.success<typeof getSuppliesByUserId>(ownSuppliesIn("community-X")));
+    localStorage.setItem("activeCommunity:user1", "community-B");
+    render(
+      <Wrapper
+        user={{
+          id: "user1",
+          memberships: { "community-A": "COMMUNITY_MEMBER", "community-C": "COMMUNITY_ADMIN" },
+          suspendedMemberships: [
+            { community: { id: "community-X", name: COMMUNITY_NAMES["community-X"] } },
+            { community: { id: "community-B", name: COMMUNITY_NAMES["community-B"] } },
+          ],
+        }}
+      >
+        <ReadActiveCommunity />
+      </Wrapper>,
+    );
+    // "Mirador" before "Zarzal".
+    expect(screen.getByTestId("active").textContent).toBe("community-C");
+    expect(localStorage.getItem("activeCommunity:user1")).toBe("community-C");
+  });
+
+  test("UI-ENT-008 with only suspended memberships, no community is active or remembered", () => {
+    render(
+      <Wrapper
+        user={{
+          id: "user1",
+          memberships: {},
+          suspendedMemberships: [{ community: { id: "community-X", name: COMMUNITY_NAMES["community-X"] } }],
+        }}
+      >
+        <ReadActiveCommunity />
+      </Wrapper>,
+    );
+    expect(screen.getByTestId("active").textContent).toBe("none");
+    expect(localStorage.getItem("activeCommunity:user1")).toBeNull();
   });
 
   test("clears active community when user is null", () => {

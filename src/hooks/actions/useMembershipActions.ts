@@ -156,18 +156,19 @@ export function useMembershipActions(community: CommunityResponse | undefined): 
   const resendMutation = useResendInvitation();
   const revokeMutation = useRevokeInvitation();
 
-  // All three, because a membership change moves a user between communities'
-  // member counts as well as this community's roster -- and because the user
-  // moved may be the caller. Nothing stops a community admin re-roling or
-  // removing their OWN membership: the endpoints gate on
-  // canManageMemberships(communityId) and have no self rail, unlike the
-  // platform-admin flag. `memberships` on the current user is what the
-  // community selector offers, what the role label reads and what
-  // CommunityProvider resolves the active community from, so without the third
-  // key the caller keeps being offered a community they have just left (#203).
-  const invalidateAfterWrite = () => {
+  // A membership change moves a user between communities' member counts as
+  // well as this community's roster.
+  const invalidateAfterRemove = () => {
     queryClient.invalidateQueries({ queryKey: getGetMembershipsQueryKey(communityId) });
     queryClient.invalidateQueries({ queryKey: getGetAllCommunitiesQueryKey() });
+  };
+
+  // And the current user, because the membership changed may be the caller's:
+  // a community admin may demote themselves (MEM-034). `memberships` on the
+  // current user is what the community selector offers, what the role label
+  // reads and what CommunityProvider resolves the active community from (#203).
+  const invalidateAfterWrite = () => {
+    invalidateAfterRemove();
     queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
   };
 
@@ -305,7 +306,8 @@ export function useMembershipActions(community: CommunityResponse | undefined): 
             () =>
               write(
                 () => deleteMutation.mutateAsync({ communityId, userId }),
-                invalidateAfterWrite,
+                // Never the caller's own: the backend refuses it (lucoenergia/conluz#669).
+                invalidateAfterRemove,
                 STALE_ROW_CODES.remove,
               ),
             deleteMutation.isPending,

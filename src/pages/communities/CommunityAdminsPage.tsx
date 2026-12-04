@@ -4,6 +4,7 @@ import {
   Avatar,
   Box,
   Button,
+  Divider,
   ListItemIcon,
   ListItemText,
   MenuItem,
@@ -16,6 +17,7 @@ import BlockIcon from "@mui/icons-material/Block";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import SendIcon from "@mui/icons-material/Send";
 import LinkOffIcon from "@mui/icons-material/LinkOff";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import { fontSizes } from "../../theme/tokens";
 import { sxStyles } from "../../theme/sx";
 import { RecordList, type RecordListItem } from "../../components/RecordList";
@@ -35,7 +37,8 @@ import { useCommunityActions } from "../../hooks/actions";
 import { outcomeFromResource } from "../../hooks/permissions";
 import { communityLabel } from "../../hooks/useActiveCommunityName";
 import { useErrorDispatch } from "../../context/error.context";
-import { invitationRefusalMessage } from "../../errors/membershipErrors";
+import { adminRemovalRefusalMessage, invitationRefusalMessage } from "../../errors/membershipErrors";
+import { ADMIN_OWNS_SUPPLIES_EXPLANATION } from "../../errors/membershipErrorMessages";
 import { InvitationActionDialog } from "../members/InvitationActionDialog";
 import { invitationActionsFor, membershipStatusOf, statusToggleFor } from "../members/membershipStatus";
 import { MembershipStatusChip } from "../members/MembershipStatusChip";
@@ -99,6 +102,7 @@ export const CommunityAdminsPage: FC = () => {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [invitationDialog, setInvitationDialog] = useState<AdminInvitationWrite | null>(null);
+  const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
 
   const selectedAdmin = selectedUserId ? (admins.find((admin) => admin.user.id === selectedUserId) ?? null) : null;
   const rowActionsOf = (admin: CommunityAdminResponse | null) =>
@@ -108,11 +112,19 @@ export const CommunityAdminsPage: FC = () => {
   const statusPending = selectedStatusToggle?.action.isPending ?? false;
   const selectedInvitationActions = invitationActionsFor(selectedAdmin, selectedActions);
   const selectedInvitationAction = invitationDialog ? selectedInvitationActions[invitationDialog] : undefined;
+  // The backend refuses removing an admin who owns supplies in the community,
+  // and says so in advance on the row (lucoenergia/conluz#663).
+  const selectedOwnsSupplies = selectedAdmin?.ownsSupplies === true;
+  const removePending = selectedActions.remove?.isPending ?? false;
 
   // No permitted action means no menu at all.
   const offersRowActions = (admin: CommunityAdminResponse) => {
     const actions = rowActionsOf(admin);
-    return !!statusToggleFor(admin, actions) || Object.values(invitationActionsFor(admin, actions)).some(Boolean);
+    return (
+      !!actions.remove ||
+      !!statusToggleFor(admin, actions) ||
+      Object.values(invitationActionsFor(admin, actions)).some(Boolean)
+    );
   };
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, admin: CommunityAdminResponse) => {
@@ -136,6 +148,14 @@ export const CommunityAdminsPage: FC = () => {
           : "No se ha podido reactivar al administrador. Inténtalo de nuevo.",
       );
     }
+  };
+
+  const handleRemoveConfirm = async () => {
+    const remove = selectedActions.remove;
+    if (!remove) return;
+    const result = await remove.run();
+    setRemoveDialogOpen(false);
+    if ("error" in result) errorDispatch(adminRemovalRefusalMessage(result.error));
   };
 
   const activeCount = admins.filter((admin) => membershipStatusOf(admin).status === "active").length;
@@ -322,6 +342,26 @@ export const CommunityAdminsPage: FC = () => {
             </ListItemText>
           </MenuItem>
         )}
+        {selectedActions.remove && [
+          <Divider key="divider" />,
+          <MenuItem
+            key="remove"
+            disabled={selectedOwnsSupplies}
+            onClick={() => {
+              handleMenuClose();
+              setRemoveDialogOpen(true);
+            }}
+          >
+            <ListItemIcon>
+              <DeleteOutlineIcon fontSize="small" sx={{ color: "error.main" }} />
+            </ListItemIcon>
+            <ListItemText
+              primary="Eliminar"
+              secondary={selectedOwnsSupplies ? ADMIN_OWNS_SUPPLIES_EXPLANATION : undefined}
+              slotProps={{ primary: { sx: { color: "error.main" } }, secondary: { sx: { whiteSpace: "normal" } } }}
+            />
+          </MenuItem>,
+        ]}
       </RowActionsMenu>
 
       {/* Mounted with the button that opens it, and on open, so each opening starts afresh. */}
@@ -365,9 +405,31 @@ export const CommunityAdminsPage: FC = () => {
         </Typography>
         <Notice severity="info">
           {selectedStatusToggle?.isSuspending
-            ? `Mientras esté suspendido, no podrá acceder a ${community}. Su cuenta y su acceso a otras comunidades no cambian.`
+            ? `Dejará de poder entrar en ${community}, tampoco como miembro. Los demás administradores recibirán un aviso. Puedes reactivarle cuando quieras. Si era el único administrador activo, la comunidad se queda sin administrador hasta que le reactives o invites a otro.`
             : `Volverá a tener acceso a ${community} como administrador.`}
         </Notice>
+      </ConfirmationModal>
+
+      {/* Remove confirmation, gated like the item that opens it (UI-ADM-008). */}
+      <ConfirmationModal
+        isOpen={removeDialogOpen && !!selectedAdmin && !!selectedActions.remove && !selectedOwnsSupplies}
+        onCancel={() => setRemoveDialogOpen(false)}
+        onConfirm={handleRemoveConfirm}
+        confirmLabel="Eliminar"
+        confirmDisabled={removePending}
+        // Nothing closes it while its request runs (UI-OVL-002).
+        inFlight={removePending}
+        title={`Eliminar administrador de ${community}`}
+        scopeHeader={<CommunityScopeHeader name={communityName} />}
+      >
+        <Typography variant="body2">
+          ¿Eliminar a <strong>{selectedAdmin?.fullName ?? "este administrador"}</strong> como administrador de{" "}
+          {community}?
+        </Typography>
+        <Typography variant="body2">
+          {`Se borrará su membresía y su ficha en ${community}. Los demás administradores recibirán un aviso. Si era el único administrador activo, tendrás que invitar a otro.`}
+        </Typography>
+        <Typography variant="body2">No se puede deshacer. Para solo quitarle el acceso, suspéndele.</Typography>
       </ConfirmationModal>
     </Box>
   );

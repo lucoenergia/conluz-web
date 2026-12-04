@@ -14,6 +14,8 @@ import {
   NO_COEFFICIENT_TITLE,
   NO_DATA_TODAY_TEXT,
   NO_DATA_TODAY_TITLE,
+  OUT_OF_COMMUNITY_TEXT,
+  OUT_OF_COMMUNITY_TITLE,
   coefficientText,
   flowingSentence,
   noCurrentDataSentence,
@@ -149,6 +151,10 @@ export const CONTACT_PATH = "/community/contact";
  */
 export function todayView(production: SupplyProductionTodayResponse): TodayView {
   switch (production.status) {
+    // Neutral, and with no contact link: the supply has left the community,
+    // there is nothing to wait for or to ask about (UI-TDY-012).
+    case SupplyProductionTodayResponseStatus.OUT_OF_COMMUNITY_TODAY:
+      return { kind: "withoutData", heroMode: "unavailable", title: OUT_OF_COMMUNITY_TITLE, text: OUT_OF_COMMUNITY_TEXT, contactLink: null };
     case SupplyProductionTodayResponseStatus.NO_DATA_TODAY:
       return { kind: "withoutData", heroMode: "waiting", title: NO_DATA_TODAY_TITLE, text: NO_DATA_TODAY_TEXT, contactLink: null };
     case SupplyProductionTodayResponseStatus.NOT_AVAILABLE:

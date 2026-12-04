@@ -32,9 +32,6 @@ vi.mock("react-apexcharts", () => ({ default: () => <div>CHART</div> }));
 vi.mock(import("../../api/supplies/supplies"), async (importOriginal) => ({
   ...(await importOriginal()),
   useGetSupplyEnergyMetrics: vi.fn(),
-  useGetSupplyHourlyProduction: vi.fn(),
-  useGetSupplyDailyProduction: vi.fn(),
-  useGetSupplyMonthlyProduction: vi.fn(),
   useGetSupplyHourlyConsumption: vi.fn(),
   useGetSupplyDailyConsumption: vi.fn(),
   useGetSupplyMonthlyConsumption: vi.fn(),
@@ -52,12 +49,9 @@ import { usePlantInActiveCommunity } from "../production/usePlantInActiveCommuni
 import {
   getSupplyEnergyMetrics,
   useGetSupplyDailyConsumption,
-  useGetSupplyDailyProduction,
   useGetSupplyEnergyMetrics,
   useGetSupplyHourlyConsumption,
-  useGetSupplyHourlyProduction,
   useGetSupplyMonthlyConsumption,
-  useGetSupplyMonthlyProduction,
   useGetSupplyYearlyConsumption,
 } from "../../api/supplies/supplies";
 import { getCommunityById, useGetCommunityById } from "../../api/communities/communities";
@@ -72,9 +66,6 @@ const SUMMARY = "Último mes publicado";
 const FULL_ANALYSIS = "Ver análisis completo";
 
 const SERIES_HOOKS = [
-  useGetSupplyHourlyProduction,
-  useGetSupplyDailyProduction,
-  useGetSupplyMonthlyProduction,
   useGetSupplyHourlyConsumption,
   useGetSupplyDailyConsumption,
   useGetSupplyMonthlyConsumption,
