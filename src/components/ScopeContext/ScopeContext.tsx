@@ -11,7 +11,7 @@ import { communityInitials } from "../../utils/communityInitials";
 import type { CommunityReferenceResponse } from "../../api/models";
 import { useOverlayOpener } from "../../hooks/useOverlayOpener";
 import { SuspendedCommunityContactDialog } from "../../pages/contact/SuspendedCommunityContactDialog";
-import { SUSPENDED_ACCESS_NOTE, viewContactLabel } from "../../pages/contact/suspendedMembership";
+import { SUSPENDED_ACCESS_NOTE, VIEW_CONTACT, viewContactLabel } from "../../pages/contact/suspendedMembership";
 import { colors, fontSizes, interactiveTransition, radii, shadows } from "../../theme/tokens";
 
 export type ScopeContextVariant = "menuHeader" | "strip";
@@ -279,6 +279,14 @@ const CommunitySwitch: FC<CommunitySwitchProps> = ({ details }) => {
                 sx={{ display: "block", mt: 0.25, fontSize: fontSizes.xs, color: colors.text.subtle, lineHeight: 1.5 }}
               >
                 {SUSPENDED_ACCESS_NOTE}
+              </Typography>
+              {/* What the item does, for sighted users; the accessible name already says it. */}
+              <Typography
+                component="span"
+                aria-hidden
+                sx={{ display: "block", mt: 0.5, fontSize: fontSizes.xs, fontWeight: 600, color: "primary.main" }}
+              >
+                {VIEW_CONTACT}
               </Typography>
             </Box>
           </MenuItem>

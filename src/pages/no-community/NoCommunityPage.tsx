@@ -8,7 +8,7 @@ import { useOverlayOpener } from "../../hooks/useOverlayOpener";
 import { sxStyles } from "../../theme/sx";
 import { colors } from "../../theme/tokens";
 import { SuspendedCommunityContactDialog } from "../contact/SuspendedCommunityContactDialog";
-import { suspendedAccessText, viewContactLabel } from "../contact/suspendedMembership";
+import { VIEW_CONTACT, suspendedAccessText, viewContactLabel } from "../contact/suspendedMembership";
 
 export const NoCommunityPage: FC = () => {
   // The communities that suspended the caller (lucoenergia/conluz#667): each
@@ -33,6 +33,13 @@ export const NoCommunityPage: FC = () => {
               <Notice
                 key={community.id}
                 severity="info"
+                // Below sm the action sits under the text, aligned with it, rather
+                // than squeezing it: a grid puts the action in the message's column.
+                sx={{
+                  display: { xs: "grid", sm: "flex" },
+                  gridTemplateColumns: "auto 1fr",
+                  "& .MuiAlert-action": { gridColumn: 2, ml: { xs: 0, sm: "auto" }, pl: { xs: 0, sm: 2 }, pt: { xs: 0, sm: 0.5 } },
+                }}
                 action={
                   <Button
                     color="inherit"
@@ -43,7 +50,7 @@ export const NoCommunityPage: FC = () => {
                       setContactCommunity(community);
                     }}
                   >
-                    Ver contacto
+                    {VIEW_CONTACT}
                   </Button>
                 }
               >

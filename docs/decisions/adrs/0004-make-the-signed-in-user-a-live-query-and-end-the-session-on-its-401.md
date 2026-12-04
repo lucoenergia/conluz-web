@@ -214,3 +214,12 @@ it is testing.
   `src/pages/members/MembershipSelfRemovalInvalidation.spec.tsx`,
   `src/layouts/authenticated.layout.landing.spec.tsx`
 - `lucoenergia/conluz-web#203`; epic `lucoenergia/conluz#292`
+
+## Revisited in #480 (2026-12-04)
+
+The self rail named under "Revisit if" appeared: lucoenergia/conluz#669 refuses a community admin
+who removes their own membership, and reports `canDelete` false on the caller's own row. The
+removal in `useMembershipActions` no longer invalidates the current user, and
+`MembershipSelfRemovalInvalidation.spec.tsx` was removed with it. The role change keeps the
+current-user invalidation, because demoting oneself is still allowed (MEM-034). The decision above
+is unchanged.

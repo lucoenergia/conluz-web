@@ -123,11 +123,13 @@ home screens it leads to, and not the design of the community switch that change
   - For every suspended membership in the current user's response (`suspendedMemberships`):
     - when there is no active membership, the no-community screen MUST show "Tu acceso a
       {comunidad} está suspendido. Si crees que es un error, contacta con quien gestiona tu
-      comunidad." followed by "Ver contacto";
-    - otherwise, the community switch MUST list it, under "Acceso suspendido", as one menu item
-      whose text is the community's name, whose description is "Acceso suspendido. Si crees que es
-      un error, contacta con quien gestiona tu comunidad." and whose accessible name is "Ver
-      contacto de {comunidad}". With a suspended membership, the switch MUST open its list even
+      comunidad." followed by "Ver contacto", under the text below `sm` and to its right from `sm`
+      up;
+    - otherwise, the community switch MUST list it, under the heading "Acceso suspendido", as one
+      menu item showing the community's name, the note "Si crees que es un error, contacta con
+      quien gestiona tu comunidad." (its description) and a visible "Ver contacto" in the link
+      colour, and whose accessible name is "Ver contacto de {comunidad}". The note MUST NOT repeat
+      the heading. With a suspended membership, the switch MUST open its list even
       when the caller has a single active community.
   - "Ver contacto" MUST open the community's contact read-only in the shared overlay (UI-OVL-001),
     read with that community's id, with UI-CTU-003's instruction when it has no channels. It MUST
@@ -137,10 +139,13 @@ home screens it leads to, and not the design of the community switch that change
     active one.
 - **Rationale:** A suspended person must learn that they are suspended, where, and whom to ask; the
   contact is the one thing of the community they may still read. Inside a menu only items are
-  valid, so the notice is the item's description and the item is what it does. A suspended
+  valid, so the notice is the item's description and the item is what it does; "Ver contacto" is
+  shown on it so that sighted users see what it does too, and the heading already says it is
+  suspended. Below `sm`, the action beside the text would wrap and squeeze it. A suspended
   membership grants nothing in its community, so it never becomes the active one.
 - **Implements:** MEM-006, MEM-043, CTC-001
-- **Source:** #480; ADR-0009 §1 in lucoenergia/conluz, lucoenergia/conluz#667
+- **Source:** #480 (the visible "Ver contacto" and the narrow layout come from its review); ADR-0009
+  §1 in lucoenergia/conluz, lucoenergia/conluz#667
 
 ## States
 

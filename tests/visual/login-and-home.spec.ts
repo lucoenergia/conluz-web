@@ -49,8 +49,9 @@ test.describe("Visual baselines", () => {
   });
 
   // A suspended person's no-community screen (#480): one notice per
-  // community that suspended them, each with its "Ver contacto" action, and a
-  // long community name to wrap at 390 px -- the composition is what a pixel
+  // community that suspended them, each with its "Ver contacto" action -- under
+  // the text below sm, to its right from sm up -- and a long community name to
+  // wrap at 390 px -- the composition is what a pixel
   // change can break. What each says and what the action opens is asserted in
   // Vitest (NoCommunityPage.spec.tsx).
   test("no-community page with suspended memberships", async ({ page }) => {
@@ -73,7 +74,8 @@ test.describe("Visual baselines", () => {
 
   // The community switch of a member suspended elsewhere (#480): the switch
   // opens a list even with one active community, and the suspended community
-  // is an item with its note, wrapping inside the menu at 390 px. That it
+  // is an item with its note and a visible "Ver contacto", wrapping inside the
+  // menu at 390 px. That it
   // opens the contact and never selects the community is asserted in Vitest
   // (ScopeContext.spec.tsx).
   test("community switch with a suspended community", async ({ page }) => {
@@ -88,7 +90,8 @@ test.describe("Visual baselines", () => {
     // The entry and its note, before the capture.
     const entry = menu.getByRole("menuitem", { name: `Ver contacto de ${community.name}` });
     await expect(entry).toBeVisible();
-    await expect(entry.getByText("Acceso suspendido.", { exact: false })).toBeVisible();
+    await expect(entry.getByText("Si crees que es un error, contacta con quien gestiona tu comunidad.")).toBeVisible();
+    await expect(entry.getByText("Ver contacto", { exact: true })).toBeVisible();
     await expect(menu.getByText("Tus comunidades")).toBeVisible();
     await stabilizePage(page);
 

@@ -202,7 +202,7 @@ describe("ScopeContext — community-scoped page", () => {
 });
 
 describe("ScopeContext — a suspended community (#480)", () => {
-  const SUSPENDED_NOTE = "Acceso suspendido. Si crees que es un error, contacta con quien gestiona tu comunidad.";
+  const SUSPENDED_NOTE = "Si crees que es un error, contacta con quien gestiona tu comunidad.";
   const SUSPENDED = [
     { community: { id: "community-s", name: "Comunidad Suspendida" } },
     { community: { id: "community-t", name: "Comunidad Tercera" } },
@@ -235,6 +235,9 @@ describe("ScopeContext — a suspended community (#480)", () => {
       const item = within(menu).getByRole("menuitem", { name: `Ver contacto de ${community.name}` });
       expect(item).toHaveAccessibleDescription(SUSPENDED_NOTE);
       expect(within(item).getByText(community.name)).toBeInTheDocument();
+      // What it does, visible on the item; the heading alone says it is suspended.
+      expect(within(item).getByText("Ver contacto")).toBeVisible();
+      expect(within(item).queryByText(/Acceso suspendido/)).not.toBeInTheDocument();
       expect(item).not.toHaveAttribute("aria-current");
     }
     // Only items inside the menu: the two communities and the two suspended ones.
