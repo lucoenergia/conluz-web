@@ -186,22 +186,29 @@ export function statusToggleFor(
 export type InvitationSelectionFields = Pick<
   MembershipResponse,
   "enabled" | "acceptedAt" | "contactEmail" | "capabilities"
->;
+> &
+  AccessClosedField;
 
-/** Pending, enabled, and the caller may invite it: a missing capability counts as false. */
-const isInvitablePending = (membership: InvitationSelectionFields) =>
-  membership.acceptedAt === null &&
+/**
+ * Pending or access-closed (#483), enabled, and the caller may invite it: a
+ * missing capability counts as false. Both are a membership the community
+ * still wants its member to accept (MEM-015), and the selected send invites
+ * either (MEM-037).
+ */
+const isInvitableAwaitingAcceptance = (membership: InvitationSelectionFields) =>
+  (membership.acceptedAt === null || isAccessClosed(membership)) &&
   membership.enabled &&
   outcomeFromResource(membership.capabilities, "canInvite").state === "allowed";
 
 /**
- * Whether a row can be selected for a send or resend (#328): pending, enabled,
- * with a contact email, and its own `canInvite`. The backend decides each
- * person again and answers per person; this only keeps out the rows it would
- * refuse for a reason the roster already shows.
+ * Whether a row can be selected for a send or resend (#328): pending or
+ * access-closed (#483), enabled, with a contact email, and its own
+ * `canInvite`. The backend decides each person again and answers per person;
+ * this only keeps out the rows it would refuse for a reason the roster
+ * already shows.
  */
 export function isSelectableForInvitation(membership: InvitationSelectionFields): boolean {
-  return isInvitablePending(membership) && membership.contactEmail !== null;
+  return isInvitableAwaitingAcceptance(membership) && membership.contactEmail !== null;
 }
 
 /**
@@ -209,7 +216,21 @@ export function isSelectableForInvitation(membership: InvitationSelectionFields)
  * unselectable, with that reason, since no send to it can succeed.
  */
 export function lacksContactEmailToInvite(membership: InvitationSelectionFields): boolean {
-  return isInvitablePending(membership) && membership.contactEmail === null;
+  return isInvitableAwaitingAcceptance(membership) && membership.contactEmail === null;
+}
+
+/**
+ * Whether the selected send resends this member's invitation rather than
+ * sending a first one, which is how the confirmation groups them (#328). A
+ * pending row is resent once it has been invited. An access-closed row was
+ * always invited once, before it accepted, so only a link it can still use
+ * makes it a resend; without one it is sent a new invitation, as
+ * "Invitar a volver" does (#483, MEM-009, MEM-037).
+ */
+export function sendsAsResend(
+  membership: Pick<MembershipResponse, "acceptedAt" | "invitedAt" | "invitationExpiresAt"> & AccessClosedField,
+): boolean {
+  return isAccessClosed(membership) ? membership.invitationExpiresAt !== null : membership.invitedAt !== null;
 }
 
 /**
@@ -218,11 +239,11 @@ export function lacksContactEmailToInvite(membership: InvitationSelectionFields)
  */
 export function invitationSelectionEmptyReason(memberships: readonly InvitationSelectionFields[]): string | null {
   if (memberships.length === 0 || memberships.some(isSelectableForInvitation)) return null;
-  if (memberships.every((m) => m.acceptedAt !== null)) {
+  if (memberships.every((m) => m.acceptedAt !== null && !isAccessClosed(m))) {
     return "Todos los miembros han aceptado ya la invitación: no hay nadie a quien invitar.";
   }
   if (memberships.some(lacksContactEmailToInvite)) {
-    return "Ningún miembro pendiente tiene email de contacto. Añádelo desde «Editar ficha» para poder invitarlo.";
+    return "Ningún miembro pendiente o sin acceso a la plataforma tiene email de contacto. Añádelo desde «Editar ficha» para poder invitarlo.";
   }
-  return "No hay ningún miembro pendiente al que puedas enviar la invitación.";
+  return "No hay ningún miembro pendiente o sin acceso a la plataforma al que puedas enviar la invitación.";
 }

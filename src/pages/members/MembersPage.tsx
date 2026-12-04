@@ -72,6 +72,7 @@ import {
   invitationStateOf,
   isAccessClosed,
   membershipStatusOf,
+  sendsAsResend,
   statusToggleFor,
   type InvitationActions,
 } from "./membershipStatus";
@@ -392,11 +393,11 @@ export const MembersPage: FC = () => {
     const recipient = (m: MembershipResponse): InvitationRecipient => ({
       userId: m.user?.id ?? "",
       fullName: m.fullName,
-      resend: m.invitedAt !== null,
+      resend: sendsAsResend(m),
     });
     setInvitationRecipients([
-      ...selected.filter((m) => m.invitedAt === null).map(recipient),
-      ...selected.filter((m) => m.invitedAt !== null).map(recipient),
+      ...selected.filter((m) => !sendsAsResend(m)).map(recipient),
+      ...selected.filter(sendsAsResend).map(recipient),
     ]);
   };
 
