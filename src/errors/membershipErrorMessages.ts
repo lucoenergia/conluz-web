@@ -41,6 +41,13 @@ export const OWNS_SUPPLIES_EXPLANATION =
   "Es titular de puntos de suministro en esta comunidad. Cambia el titular o da de baja esos puntos y suspéndele para quitarle el acceso.";
 
 /**
+ * The same reason on a community's admins page (UI-ADM-008), worded for the
+ * platform admin, who changes no supply of the community.
+ */
+export const ADMIN_OWNS_SUPPLIES_EXPLANATION =
+  "Es titular de puntos de suministro en esta comunidad. Pide a la comunidad que cambie el titular o suspéndele.";
+
+/**
  * Refused because a pending membership has no contact email to invite at (#275).
  * The members page points to its own record edit; the platform admin has none
  * on the admins page, so that one says who can add it.

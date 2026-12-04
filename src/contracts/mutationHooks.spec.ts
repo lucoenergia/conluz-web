@@ -134,8 +134,7 @@ const ACTION_COVERAGE: Record<string, Decision> = {
   useDisableCommunityAdmin: { scope: "community", capability: "canManageAdmins", hook: "useCommunityActions" },
   useResendCommunityAdminInvitation: { scope: "community", capability: "canManageAdmins", hook: "useCommunityActions" },
   useRevokeCommunityAdminInvitation: { scope: "community", capability: "canManageAdmins", hook: "useCommunityActions" },
-  // No screen sends it yet (#480).
-  useDeleteCommunityAdmin: { scope: "community", capability: "canManageAdmins" },
+  useDeleteCommunityAdmin: { scope: "community", capability: "canManageAdmins", hook: "useCommunityActions" },
 
   // ── Invitations ───────────────────────────────────────────────────────────
   useInspectInvitation: { ungated: "no session: the holder of an emailed invitation link may not have an account to sign in with yet, and the token is the only credential", hook: "useInvitationActions" },
