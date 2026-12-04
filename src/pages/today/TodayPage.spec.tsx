@@ -578,6 +578,21 @@ describe("the states of today's data", () => {
     expect(screen.queryByRole("link", { name: "Ver el contacto de tu comunidad" })).not.toBeInTheDocument();
   });
 
+  it("UI-TDY-012 OUT_OF_COMMUNITY_TODAY: a neutral state, with no figures and no contact link", () => {
+    today = () => answer(withoutData("OUT_OF_COMMUNITY_TODAY"));
+    renderPage();
+
+    expect(screen.getByRole("heading", { name: "Este punto no está en la comunidad hoy" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Está dado de baja en la comunidad, así que hoy no le corresponde parte de la producción."),
+    ).toBeInTheDocument();
+    expect(hero()).toHaveAttribute("data-mode", "unavailable");
+    expect(screen.queryByText("Te llega ahora")).not.toBeInTheDocument();
+    expect(screen.queryByText("Energía que te tocó hoy")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ver el contacto de tu comunidad" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("UI-TDY-004 NO_DATA_TODAY: the not-started state", () => {
     today = () => answer(withoutData("NO_DATA_TODAY"));
     renderPage();

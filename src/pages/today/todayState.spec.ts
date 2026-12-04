@@ -160,6 +160,16 @@ describe("todayView", () => {
     });
   });
 
+  it("UI-TDY-012 maps OUT_OF_COMMUNITY_TODAY to a neutral state, without the community's contact", () => {
+    expect(todayView(withoutData("OUT_OF_COMMUNITY_TODAY"))).toEqual({
+      kind: "withoutData",
+      heroMode: "unavailable",
+      title: "Este punto no está en la comunidad hoy",
+      text: "Está dado de baja en la comunidad, así que hoy no le corresponde parte de la producción.",
+      contactLink: null,
+    });
+  });
+
   it("UI-TDY-004 AVAILABLE with power flows, with both figures and the current power on the curve mark", () => {
     const view = asAvailable(
       todayView(available({ currentAssignedPowerKW: 0.48, assignedEnergyKWh: 3.456, lastUpdatedAt: "2026-11-12T13:40:00+01:00", stale: false })),

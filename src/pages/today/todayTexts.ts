@@ -44,6 +44,8 @@ export const NOT_AVAILABLE_TEXT =
 export const NO_COEFFICIENT_TITLE = "Hoy no te corresponde energía en este punto";
 export const NO_COEFFICIENT_TEXT =
   "Este punto de suministro no tiene un coeficiente de reparto en vigor hoy, así que no recibe parte de la producción de la planta. Si crees que no es correcto, habla con tu comunidad.";
+export const OUT_OF_COMMUNITY_TITLE = "Este punto no está en la comunidad hoy";
+export const OUT_OF_COMMUNITY_TEXT = "Está dado de baja en la comunidad, así que hoy no le corresponde parte de la producción.";
 export const CONTACT_LINK = "Ver el contacto de tu comunidad";
 
 export const LOAD_ERROR =

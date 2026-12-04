@@ -134,6 +134,8 @@ const ACTION_COVERAGE: Record<string, Decision> = {
   useDisableCommunityAdmin: { scope: "community", capability: "canManageAdmins", hook: "useCommunityActions" },
   useResendCommunityAdminInvitation: { scope: "community", capability: "canManageAdmins", hook: "useCommunityActions" },
   useRevokeCommunityAdminInvitation: { scope: "community", capability: "canManageAdmins", hook: "useCommunityActions" },
+  // No screen sends it yet (#480).
+  useDeleteCommunityAdmin: { scope: "community", capability: "canManageAdmins" },
 
   // ── Invitations ───────────────────────────────────────────────────────────
   useInspectInvitation: { ungated: "no session: the holder of an emailed invitation link may not have an account to sign in with yet, and the token is the only credential", hook: "useInvitationActions" },
@@ -304,12 +306,6 @@ const ACTION_COVERAGE: Record<string, Decision> = {
   useSyncDatadisSupplies: { scope: "community", capability: "canManage", approximates: SYNC_JOB },
 
   // ── Users ─────────────────────────────────────────────────────────────────
-  // No screen sends it: the users pages are gone (#285). No action hook.
-  useDeleteUser: { scope: "user", capability: "canDelete" },
-  // No screen sends it: the users pages are gone (#285). No action hook.
-  useEnableUser: { scope: "user", capability: "canEnable" },
-  // No screen sends it: the users pages are gone (#285). No action hook.
-  useDisableUser: { scope: "user", capability: "canDisable" },
   // Read off the platform-admins row, not the user: GET /platform-admins
   // carries its own canRevoke (#285).
   useRevokePlatformAdmin: { scope: "platformAdmin", capability: "canRevoke", hook: "usePlatformAdminActions" },

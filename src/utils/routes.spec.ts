@@ -17,6 +17,7 @@ const baseUser: CurrentUserResponse = {
   isPlatformAdmin: false,
   capabilities: buildUserCapabilities(),
   platformCapabilities: buildPlatformCapabilities(),
+  suspendedMemberships: [],
 };
 
 describe("resolveLandingRoute", () => {
