@@ -72,9 +72,9 @@ a refused save is worded, and #483's on deregistering from the platform; the add
     panel, below a divider, in the error colour.
   - It MUST open a confirmation titled "Darme de baja de la plataforma" that asks for the
     "Contraseña actual" and says, to every caller alike and nothing more: "Dejarás de poder entrar
-    en Conluz y se borrarán tu contraseña y tu email de acceso. Si eras miembro de alguna comunidad,
-    tus datos como miembro de la comunidad se conservarán. Para volver a entrar, necesitarás una
-    nueva invitación."
+    en Conluz y se borrarán tu contraseña y tu email de acceso. Si eres miembro de alguna comunidad,
+    lo seguirás siendo y se conservarán tus datos. Para volver a entrar, necesitarás una nueva
+    invitación."
   - "Darme de baja" MUST be disabled while the password is empty and while the request is in
     flight. While it is in flight, the confirmation MUST NOT be dismissible and the field MUST be
     read-only (UI-OVL-002).
@@ -102,7 +102,8 @@ a refused save is worded, and #483's on deregistering from the platform; the add
   confirmation stays where they can act on it; only a wrong password is worth typing again.
 - **Implements:** ACC-025
 - **Source:** #483; ADR-0009 §4 in lucoenergia/conluz, lucoenergia/conluz#674 (maintainer
-  decision on the confirmation's text, replacing the issue's AC1 and AC2 wording)
+  decision on the confirmation's text, replacing the issue's AC1 and AC2 wording; changed in the
+  review of #485 so that it says the person stays a member, ADR-0009 §4)
 
 ## States
 

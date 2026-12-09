@@ -24,7 +24,7 @@ import {
  * invitation is the way back whichever role they held (ACC-025).
  */
 const CONSEQUENCES =
-  "Dejarás de poder entrar en Conluz y se borrarán tu contraseña y tu email de acceso. Si eras miembro de alguna comunidad, tus datos como miembro de la comunidad se conservarán. Para volver a entrar, necesitarás una nueva invitación.";
+  "Dejarás de poder entrar en Conluz y se borrarán tu contraseña y tu email de acceso. Si eres miembro de alguna comunidad, lo seguirás siendo y se conservarán tus datos. Para volver a entrar, necesitarás una nueva invitación.";
 
 const PASSWORD_ID = "deregisterPassword";
 
