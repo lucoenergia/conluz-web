@@ -69,12 +69,13 @@ import {
   invitationSelectionEmptyReason,
   isSelectableForInvitation,
   lacksContactEmailToInvite,
-  invitationStateOf,
   isAccessClosed,
   membershipStatusOf,
   sendsAsResend,
   statusToggleFor,
+  suspensionInvitationOf,
   type InvitationActions,
+  type SuspensionInvitation,
 } from "./membershipStatus";
 import { MembershipStatusChip } from "./MembershipStatusChip";
 import {
@@ -128,24 +129,36 @@ const removalConsequences = (community: string): string[] => [
   "Si solo quieres quitarle el acceso, suspéndele: se conservan todos sus datos y puedes reactivarle cuando quieras.",
 ];
 
+/** Suspending revokes an active link (MEM-043): a pending member's, or one inviting a member back (#483). */
+const LINK_REVOKED: Record<SuspensionInvitation["kind"], string> = {
+  pending: "Se anulará su enlace de invitación. Si le reactivas, tendrás que reenviársela.",
+  accessClosed: "Se anulará su enlace para volver a entrar. Si le reactivas, tendrás que invitarle a volver.",
+};
+
+/** Reactivating issues no link (MEM-043), so the member still has to be sent one. */
+const INVITE_AFTER_REACTIVATION: Record<SuspensionInvitation["kind"], string> = {
+  pending: "Después, reenvíale la invitación.",
+  accessClosed: "Después, invítale a volver para que pueda entrar en Conluz.",
+};
+
 /**
  * What suspending or reactivating a member does (UI-MBR-049): what stops, what
  * continues and that it is reversible, plus the sentences only the row's own
- * state makes true -- its supplies, and a pending invitation's link.
+ * state makes true -- its supplies, and the invitation of a pending member or
+ * of one without access to the platform.
  */
 const statusConsequences = (
   membership: MembershipResponse | null | undefined,
   isSuspending: boolean,
   community: string,
 ): string[] => {
-  const pending = membership?.acceptedAt === null;
+  const invitation = membership ? suspensionInvitationOf(membership) : null;
   if (!isSuspending) {
     return [
       `Volverá a tener acceso a ${community} con todos sus datos.`,
-      ...(pending ? ["Después, reenvíale la invitación."] : []),
+      ...(invitation ? [INVITE_AFTER_REACTIVATION[invitation.kind]] : []),
     ];
   }
-  const activeLink = membership ? invitationStateOf(membership)?.kind === "active" : false;
   return [
     `Dejará de poder entrar en ${community}: no verá sus puntos, sus consumos ni los datos de la comunidad.`,
     "Sus puntos de suministro siguen en la comunidad y en los repartos, y sus datos se siguen recogiendo.",
@@ -153,7 +166,7 @@ const statusConsequences = (
     ...(membership?.ownsSupplies === true
       ? ["Si deja la comunidad, da de baja también sus puntos con la fecha de salida o cámbialos de titular."]
       : []),
-    ...(activeLink ? ["Se anulará su enlace de invitación. Si le reactivas, tendrás que reenviársela."] : []),
+    ...(invitation?.activeLink ? [LINK_REVOKED[invitation.kind]] : []),
   ];
 };
 

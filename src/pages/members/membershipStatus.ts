@@ -164,6 +164,28 @@ export function invitationActionsFor<Invite = never, Resend = never, Revoke = ne
   };
 }
 
+/**
+ * What the suspension and reactivation confirmations say of a row's invitation
+ * (UI-MBR-049): whose invitation it is, and whether its link can still be used,
+ * which suspending revokes and reactivating does not issue again (MEM-043).
+ */
+export interface SuspensionInvitation {
+  kind: "pending" | "accessClosed";
+  activeLink: boolean;
+}
+
+/**
+ * The row's invitation as the suspension and reactivation confirmations read
+ * it, or null for an accepted row, which has none to speak of. An access-closed
+ * row (#483) is read as `invitationActionsFor` reads it, by its link alone:
+ * `invitationStateOf` says nothing of an accepted row.
+ */
+export function suspensionInvitationOf(membership: MembershipState): SuspensionInvitation | null {
+  if (isAccessClosed(membership)) return { kind: "accessClosed", activeLink: membership.invitationExpiresAt !== null };
+  const state = invitationStateOf(membership);
+  return state && { kind: "pending", activeLink: state.kind === "active" };
+}
+
 /** The suspend or reactivate a row offers, and which of the two it is. */
 export type StatusToggle = { action: Action<[], boolean>; isSuspending: boolean } | undefined;
 

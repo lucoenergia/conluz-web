@@ -350,3 +350,99 @@ describe("the suspension and reactivation confirmations", () => {
     expect(sentencesOf(accepted)).toEqual([`¿Reactivar a Tomás Suspendido en ${COMMUNITY_NAME}?`, REACTIVATION_SENTENCE]);
   });
 });
+
+describe("suspending and reactivating a member without access to the platform (#483)", () => {
+  const LINK_BACK_SENTENCE = "Se anulará su enlace para volver a entrar. Si le reactivas, tendrás que invitarle a volver.";
+  const INVITE_BACK_SENTENCE = "Después, invítale a volver para que pueda entrar en Conluz.";
+
+  // Accepted, and invited once before accepting: that invitation is history (MEM-009).
+  const CLOSED = { ...ACCEPTED, invitedAt: "2025-12-01T10:00:00Z", accessClosed: true };
+  const LINK_BACK = { invitationExpiresAt: "2026-10-08T10:00:00Z" };
+  const ROCIO_LINKED = rosterRow("u-rocio", "Rocío Vuelta", { ...CLOSED, ...LINK_BACK });
+  const ALBA_UNLINKED = rosterRow("u-alba", "Alba Fuera", CLOSED);
+  const DIEGO_SUSPENDED = rosterRow("u-diego", "Diego Desactivado", { ...CLOSED, enabled: false });
+  const DORA_SUSPENDED_LINKED = rosterRow("u-dora", "Dora Desactivada", { ...CLOSED, ...LINK_BACK, enabled: false });
+  const CLOSED_ROSTER = [
+    ROCIO_LINKED,
+    ALBA_UNLINKED,
+    DIEGO_SUSPENDED,
+    DORA_SUSPENDED_LINKED,
+    PEPA_LINKED,
+    NICO_NOT_OWNER,
+    SARA_PENDING_SUSPENDED,
+    TOMAS_SUSPENDED,
+  ];
+
+  async function sentencesFrom(u: User, name: string, item: string, title: string) {
+    const dialog = await openFromMenu(u, name, item, title);
+    const sentences = sentencesOf(dialog);
+    await u.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    return sentences;
+  }
+
+  it("UI-MBR-049 says suspending revokes an access-closed member's link back, only while they have one", async () => {
+    const u = userEvent.setup();
+    serve(CLOSED_ROSTER);
+    await renderPage("Rocío Vuelta");
+
+    expect(await sentencesFrom(u, "Rocío Vuelta", "Suspender", SUSPEND_TITLE)).toEqual([
+      `¿Suspender a Rocío Vuelta en ${COMMUNITY_NAME}?`,
+      ...SUSPENSION_SENTENCES,
+      LINK_BACK_SENTENCE,
+    ]);
+    expect(await sentencesFrom(u, "Alba Fuera", "Suspender", SUSPEND_TITLE)).toEqual([
+      `¿Suspender a Alba Fuera en ${COMMUNITY_NAME}?`,
+      ...SUSPENSION_SENTENCES,
+    ]);
+  });
+
+  it("UI-MBR-049 keeps a pending member's link sentence, and gives an accepted member neither, beside access-closed rows", async () => {
+    const u = userEvent.setup();
+    serve(CLOSED_ROSTER);
+    await renderPage("Rocío Vuelta");
+
+    expect(await sentencesFrom(u, "Pepa Enlace", "Suspender", SUSPEND_TITLE)).toEqual([
+      `¿Suspender a Pepa Enlace en ${COMMUNITY_NAME}?`,
+      ...SUSPENSION_SENTENCES,
+      LINK_SENTENCE,
+    ]);
+    expect(await sentencesFrom(u, "Nico Sinpuntos", "Suspender", SUSPEND_TITLE)).toEqual([
+      `¿Suspender a Nico Sinpuntos en ${COMMUNITY_NAME}?`,
+      ...SUSPENSION_SENTENCES,
+    ]);
+  });
+
+  it("UI-MBR-049 tells to invite back an access-closed member after reactivating them, with a link or without", async () => {
+    const u = userEvent.setup();
+    serve(CLOSED_ROSTER);
+    await renderPage("Rocío Vuelta");
+
+    expect(await sentencesFrom(u, "Diego Desactivado", "Reactivar", REACTIVATE_TITLE)).toEqual([
+      `¿Reactivar a Diego Desactivado en ${COMMUNITY_NAME}?`,
+      REACTIVATION_SENTENCE,
+      INVITE_BACK_SENTENCE,
+    ]);
+    expect(await sentencesFrom(u, "Dora Desactivada", "Reactivar", REACTIVATE_TITLE)).toEqual([
+      `¿Reactivar a Dora Desactivada en ${COMMUNITY_NAME}?`,
+      REACTIVATION_SENTENCE,
+      INVITE_BACK_SENTENCE,
+    ]);
+  });
+
+  it("UI-MBR-049 keeps a pending member's resend sentence on reactivation, and gives an accepted member neither, beside access-closed rows", async () => {
+    const u = userEvent.setup();
+    serve(CLOSED_ROSTER);
+    await renderPage("Rocío Vuelta");
+
+    expect(await sentencesFrom(u, "Sara Pendiente", "Reactivar", REACTIVATE_TITLE)).toEqual([
+      `¿Reactivar a Sara Pendiente en ${COMMUNITY_NAME}?`,
+      REACTIVATION_SENTENCE,
+      RESEND_SENTENCE,
+    ]);
+    expect(await sentencesFrom(u, "Tomás Suspendido", "Reactivar", REACTIVATE_TITLE)).toEqual([
+      `¿Reactivar a Tomás Suspendido en ${COMMUNITY_NAME}?`,
+      REACTIVATION_SENTENCE,
+    ]);
+  });
+});

@@ -813,17 +813,25 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
     fecha de salida o cámbialos de titular."
   - Only when the membership is pending with an active link: "Se anulará su enlace de invitación.
     Si le reactivas, tendrás que reenviársela."
+  - Only when the membership is without access to the platform (UI-MBR-030) with an active link
+    (`invitationExpiresAt` set): "Se anulará su enlace para volver a entrar. Si le reactivas,
+    tendrás que invitarle a volver."
 
   "Reactivar" MUST say "Volverá a tener acceso a {comunidad} con todos sus datos." and, when the
-  membership is pending, "Después, reenvíale la invitación."
+  membership is pending, "Después, reenvíale la invitación.", or, when it is without access to the
+  platform, with a link or without, "Después, invítale a volver para que pueda entrar en Conluz."
+  Any other accepted membership gets neither invitation sentence.
 - **Rationale:** Suspension withdraws all access to the community and keeps everything, the
   person's supplies above all, so reactivating loses nothing; the admin is told so, and that an
   owner who leaves needs their supplies dealt with. Suspending a pending membership revokes its
-  link and reactivating issues none, so the admin is told to send it again. Which row offers
-  "Suspender" or "Reactivar" is the capabilities' answer (UI-MBR-005), which never offers them on
-  the caller's own row.
-- **Implements:** MEM-027, MEM-043
-- **Source:** #480; ADR-0009 §1 and §3 in lucoenergia/conluz, lucoenergia/conluz#667
+  link and reactivating issues none, so the admin is told to send it again. The same holds for a
+  member without access to the platform, whose link invites them back: it is read by the link
+  alone, as UI-MBR-050 reads it, since the invitation they accepted earlier says nothing now.
+  Which row offers "Suspender" or "Reactivar" is the capabilities' answer (UI-MBR-005), which never
+  offers them on the caller's own row.
+- **Implements:** MEM-027, MEM-043, MEM-044
+- **Source:** #480; ADR-0009 §1 and §3 in lucoenergia/conluz, lucoenergia/conluz#667; changed in
+  #483 (members without access to the platform, ADR-0009 §4)
 
 ### UI-MBR-050 — A member without access is invited back, and their link resent or revoked
 
