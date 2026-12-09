@@ -6,19 +6,19 @@
 | **Status** | Active |
 | **Routes** | `/members` |
 | **Roles** | A caller whose active community carries `canManageMemberships`; registration, the import, invitations, the send to selected members and the investment need their own capabilities (UI-MBR-008, UI-MBR-018, UI-MBR-012, UI-MBR-037, UI-MBR-043) |
-| **Domain rules** | `lucoenergia/conluz`: MEM-004, MEM-005, MEM-007, MEM-008, MEM-009, MEM-010, MEM-011, MEM-012, MEM-013, MEM-025, MEM-026, MEM-027, MEM-028, MEM-029, MEM-030, MEM-033, MEM-034, MEM-037, MEM-038, MEM-039, MEM-040, MEM-042, MEM-043, ACC-003, ACC-008, ACC-010 |
+| **Domain rules** | `lucoenergia/conluz`: MEM-004, MEM-005, MEM-007, MEM-008, MEM-009, MEM-010, MEM-011, MEM-012, MEM-013, MEM-025, MEM-026, MEM-027, MEM-028, MEM-029, MEM-030, MEM-033, MEM-034, MEM-037, MEM-038, MEM-039, MEM-040, MEM-042, MEM-043, MEM-044, ACC-003, ACC-008, ACC-010 |
 | **Design reference** | The members page search and filters, screens A–D, mobile and desktop: https://claude.ai/artifact/RwsRYG1EqfMcnBmbysot93 (#331) |
-| **Last reviewed against code** | #480 |
+| **Last reviewed against code** | #483 |
 
 ## Purpose
 
 Let an admin of a community keep its roster: register members, one by one or from a CSV file, and
-invite them to join, one by one or several selected at once, see which members are still pending and where their invitation stands, correct
+invite them to join, one by one or several selected at once, see which members are still pending and where their invitation stands, see which members can no longer log in and invite them back, correct
 the record the community keeps on each member, and suspend or reactivate a member's access to the
 community, knowing what removing or suspending them does, and keep it from losing its last active admin; find a member, or the members in a
 given status or role, by searching and filtering the roster; and record the investment each member
 contributed. This document covers only the rules #272, #275, #276, #284, #309, #328, #331, #358,
-#411, #423 and #480 introduced or changed; the rest of the members page is not covered yet.
+#411, #423, #480 and #483 introduced or changed; the rest of the members page is not covered yet.
 
 ## Rules
 
@@ -166,14 +166,19 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
   - A row whose membership is disabled MUST show "Suspendido" (UI-MBR-006).
   - A row whose membership is enabled and not accepted (`acceptedAt` null) MUST show its pending
     sub-status (UI-MBR-030).
-  - A row whose membership is enabled and accepted MUST show "Activo".
-  - The "Activos" count MUST count only the accepted, enabled memberships.
+  - A row whose membership is enabled and accepted MUST show "Activo", or "Activo · Sin acceso a la
+    plataforma" when its member closed their access (UI-MBR-030).
+  - The "Activos" count MUST count only the accepted, enabled memberships, those without access to
+    the platform included.
   - Each applies in both layouts.
 - **Rationale:** A pending membership grants no access until it is accepted, so showing it as
   active, or counting it among the active members, would tell the admin that someone has access who
-  does not. Its sub-status names what the admin can do about it.
-- **Implements:** MEM-004, MEM-005
-- **Source:** #275; changed in #331 (a pending row shows its sub-status, not "Pendiente")
+  does not. Its sub-status names what the admin can do about it. A member who closed their access to
+  the platform is still a member, with their record and supplies, so they stay among the active
+  ones; their sub-status says they cannot log in.
+- **Implements:** MEM-004, MEM-005, MEM-044
+- **Source:** #275; changed in #331 (a pending row shows its sub-status, not "Pendiente"); changed
+  in #483 (members without access to the platform, ADR-0009 §4 in lucoenergia/conluz)
 
 ### UI-MBR-011 — A pending row shows where its invitation stands
 
@@ -202,15 +207,20 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
   - "Reenviar" MUST be offered only on a row that is pending, enabled and invited before, whether
     its link is active or not.
   - "Revocar enlace" MUST be offered only on a pending row with an active link, enabled or not.
+  - A row without access to the platform (UI-MBR-030) MUST offer the items of UI-MBR-050 instead.
+    Any other accepted row MUST offer none.
   - Each MUST open a confirmation naming the member and the community before anything is sent.
   - After each one that succeeds, the roster MUST be refreshed. A refusal refreshes it only as
     UI-MBR-014 says.
 - **Rationale:** `canInvite` answers whether this caller may ever invite this member; the state
   answers which write applies now. The first invitation and a resend are different endpoints, and
   the backend refuses each in the other's state. A suspended member cannot be sent anything, but a
-  link already sent to them can still be stopped.
+  link already sent to them can still be stopped. A member without access to the platform takes
+  the same writes, but their state is read differently: they accepted once, so only their link says
+  which write applies.
 - **Implements:** MEM-009, MEM-010, MEM-011, MEM-025
-- **Source:** #275
+- **Source:** #275; changed in #483 (rows without access to the platform, ADR-0009 §4 in
+  lucoenergia/conluz)
 
 ### UI-MBR-013 — The bulk send asks once and goes on while invitations remain
 
@@ -499,17 +509,21 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
 
 - **Status:** Active
 - **Rule:** The members page MUST derive one status per membership, evaluated in this order:
-  (1) Suspendido if `enabled` is false; (2) Activo if `acceptedAt` is set; (3) otherwise Pendiente,
-  with the first matching sub-status: Invitación enviada (`invitationExpiresAt` set), Sin email
+  (1) Suspendido if `enabled` is false; (2) Activo · Sin acceso a la plataforma if `acceptedAt` is
+  set and `accessClosed` is true; (3) Activo if `acceptedAt` is set; (4) otherwise Pendiente, with
+  the first matching sub-status: Invitación enviada (`invitationExpiresAt` set), Sin email
   (`contactEmail` null), Sin invitar (`invitedAt` null), Invitación caducada o revocada (`invitedAt`
-  set, `invitationExpiresAt` null).
+  set, `invitationExpiresAt` null). An absent `accessClosed` MUST count as false.
 - **Rationale:** The contract has no status field. Suspendido goes first because invitations to a
-  disabled membership always fail (`409 MEMBERSHIP_DISABLED`). A usable link outranks a missing
-  email because the member can still accept. Sin email outranks the rest because no send can
-  succeed (`400 MEMBERSHIP_WITHOUT_CONTACT_EMAIL`). Expired and revoked share a label because the
-  contract cannot tell them apart and both lead to the same action.
-- **Implements:** MEM-004, MEM-005, MEM-013
-- **Source:** #331
+  disabled membership always fail (`409 MEMBERSHIP_DISABLED`). A member who closed their access is
+  still a member, so their status is a kind of Activo, but they cannot log in until invited back,
+  which is what the admin needs to see. A usable link outranks a missing email because the member
+  can still accept. Sin email outranks the rest because no send can succeed
+  (`400 MEMBERSHIP_WITHOUT_CONTACT_EMAIL`). Expired and revoked share a label because the contract
+  cannot tell them apart and both lead to the same action.
+- **Implements:** MEM-004, MEM-005, MEM-013, MEM-044
+- **Source:** #331; changed in #483 (the access-closed sub-status, ADR-0009 §4 in
+  lucoenergia/conluz)
 
 ### UI-MBR-031 — The search matches name, DNI/NIE/NIF and email as typed
 
@@ -523,11 +537,16 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
 ### UI-MBR-032 — Search and filters combine and apply at once
 
 - **Status:** Active
-- **Rule:** Search, status filter and role filter MUST combine with AND and MUST apply immediately
-  on every viewport.
-- **Rationale:** Predictable narrowing; one behaviour across mobile and desktop.
-- **Implements:** n/a
-- **Source:** #331
+- **Rule:**
+  - Search, status filter and role filter MUST combine with AND and MUST apply immediately on every
+    viewport.
+  - The status filter MUST offer "Sin acceso a la plataforma" under "Activo", matching only the rows
+    of that sub-status (UI-MBR-030). "Activo" MUST match them too.
+- **Rationale:** Predictable narrowing; one behaviour across mobile and desktop. The sub-status
+  sits under the status it belongs to, as the pending ones do, so the admin can find the members to
+  invite back.
+- **Implements:** MEM-044
+- **Source:** #331; changed in #483 (the access-closed sub-status)
 
 ### UI-MBR-033 — The list is paged only above 25 rows
 
@@ -566,16 +585,17 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
 - **Implements:** n/a
 - **Source:** #331
 
-### UI-MBR-037 — Pending members with a contact email can be selected to invite or resend
+### UI-MBR-037 — Pending members and members without access, with a contact email, can be selected to invite or resend
 
 - **Status:** Active
 - **Rule:**
   - While the active community's `capabilities.canInviteMembers` is true, a row MUST offer a
     selection checkbox, in the table and in the narrow list, when its membership is pending
-    (`acceptedAt` null), enabled, has a contact email and its own `capabilities.canInvite` is true.
-    A capability absent from the payload MUST count as false.
-  - Every other row MUST offer none: accepted, suspended, without `canInvite`, or without a contact
-    email.
+    (`acceptedAt` null) or without access to the platform (UI-MBR-030), enabled, has a contact email
+    and its own `capabilities.canInvite` is true. A capability absent from the payload MUST count as
+    false.
+  - Every other row MUST offer none: accepted with access, suspended, without `canInvite`, or
+    without a contact email.
   - A row that would be selectable but for its contact email MUST say "Sin email de contacto".
   - Each checkbox MUST be named "Seleccionar" and the member's full name.
   - The selection MUST hold user ids, and MUST drop any member who is no longer selectable once the
@@ -583,9 +603,10 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
 - **Rationale:** The selection keeps out the members the backend would refuse for a reason the
   roster already shows, so the admin is not offered a send that cannot succeed. A pending member
   without an email is visible data, so the reason is shown rather than leaving an unexplained gap.
-  The backend still decides each person (UI-MBR-040).
-- **Implements:** MEM-037
-- **Source:** #328
+  The selected send invites back a member without access as it invites a pending one, so they are
+  selected alike. The backend still decides each person (UI-MBR-040).
+- **Implements:** MEM-037, MEM-044
+- **Source:** #328; changed in #483 (members without access to the platform)
 
 ### UI-MBR-038 — "Seleccionar todo" selects up to 50 of the rows the filters let through
 
@@ -612,17 +633,20 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
   - "Enviar invitación (N)" MUST be offered when the active community's
     `capabilities.canInviteMembers` is true and at least one member is selected, N being how many.
   - It MUST open a confirmation that names the selected members in two groups: first invitations
-    (`invitedAt` null) and resends (`invitedAt` set). Each group MUST list its first five names and
-    count the rest.
+    and resends. A pending member MUST be a resend when `invitedAt` is set. A member without access
+    to the platform MUST be a resend when `invitationExpiresAt` is set, and a first invitation
+    otherwise. Each group MUST list its first five names and count the rest.
   - When a resend is among them, it MUST say that the previous link stops working.
   - The dialog MUST NOT send anything until confirmed. The ids MUST be sent in the order shown: the
     first invitations, then the resends.
   - While the send is in flight, the dialog MUST NOT be dismissible and "Cancelar" MUST be disabled
     (#310).
 - **Rationale:** The admin sees beforehand who will receive an email, and for whom a new link
-  replaces the old one; the bulk send this replaces (UI-MBR-013) could show neither.
+  replaces the old one; the bulk send this replaces (UI-MBR-013) could show neither. A member
+  without access was always invited once, before they accepted, so `invitedAt` cannot tell whether
+  a link is replaced: only a link they can still use is, and the backend resends exactly then.
 - **Implements:** MEM-037
-- **Source:** #328
+- **Source:** #328; changed in #483 (members without access are grouped by their link)
 
 ### UI-MBR-040 — The result says, per person, who was not sent the invitation and why
 
@@ -666,14 +690,15 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
 - **Rule:** While the active community's `capabilities.canInviteMembers` is true and the roster is
   not empty, a roster where no row can be selected (UI-MBR-037) MUST offer no checkbox, no
   "Seleccionar todo" and no "Enviar invitación", and MUST say why:
-  - every member has accepted;
-  - otherwise, when a pending member lacks only a contact email, that no pending member has one,
-    pointing to "Editar ficha";
-  - otherwise, that no pending member can be sent the invitation.
+  - every member has accepted, and none is without access to the platform;
+  - otherwise, when a pending member or one without access lacks only a contact email, that none of
+    them has one, pointing to "Editar ficha";
+  - otherwise, that no pending member or member without access can be sent the invitation.
 - **Rationale:** An absent action alone does not tell the admin whether there is nobody to invite
-  or something to fix first.
+  or something to fix first. A member without access has accepted, but can be invited back, so
+  "everyone has accepted" would hide them.
 - **Implements:** MEM-037
-- **Source:** #328
+- **Source:** #328; changed in #483 (members without access to the platform)
 
 ### UI-MBR-043 — The investment is offered from canManageInvestment alone
 
@@ -800,6 +825,49 @@ contributed. This document covers only the rules #272, #275, #276, #284, #309, #
 - **Implements:** MEM-027, MEM-043
 - **Source:** #480; ADR-0009 §1 and §3 in lucoenergia/conluz, lucoenergia/conluz#667
 
+### UI-MBR-050 — A member without access is invited back, and their link resent or revoked
+
+- **Status:** Active
+- **Rule:** On a row without access to the platform (UI-MBR-030), each item below MUST require the
+  membership's `capabilities.canInvite`, a capability absent from the payload counting as false:
+  - "Invitar a volver", only when the row is enabled and has no active link
+    (`invitationExpiresAt` null). It sends the first invitation. Its confirmation, titled "Invitar a
+    volver en {comunidad}", MUST ask "¿Invitar a volver a <nombre>?", say "Se enviará a {email} una
+    invitación para volver a entrar en Conluz. Sigue siendo miembro de {comunidad} y conserva sus
+    datos.", and confirm with "Invitar a volver". Without a contact email, "su email de contacto"
+    stands for the address.
+  - "Reenviar", only when the row is enabled and has an active link. Its confirmation MUST say "Le
+    llegará un enlace nuevo a su email de contacto para volver a entrar en Conluz, y el anterior
+    dejará de funcionar. Sigue siendo miembro de {comunidad} y conserva sus datos."
+  - "Revocar enlace", only when the row has an active link, enabled or not. Its confirmation MUST
+    say "El enlace que le enviaste dejará de funcionar. Sigue siendo miembro de {comunidad}, y
+    podrás invitarle a volver cuando quieras."
+
+  The rest is UI-MBR-012's: the confirmation names the member and the community, the roster is
+  refreshed after a success, and each refusal is worded as UI-MBR-014 says.
+- **Rationale:** The backend invites a member without access back with the same writes as a
+  pending one, and the row's link picks which applies. The person is still a member and keeps their
+  data, and the email asks them back rather than to join, so the confirmations say so instead of
+  describing a first invitation.
+- **Implements:** MEM-009, MEM-010, MEM-011, MEM-044
+- **Source:** #483; ADR-0009 §4 in lucoenergia/conluz, lucoenergia/conluz#674 (maintainer decision
+  on the confirmations' wording)
+
+### UI-MBR-051 — A member without access shows a link sent to them
+
+- **Status:** Active
+- **Rule:** A row without access to the platform (UI-MBR-030) whose link is active
+  (`invitationExpiresAt` set) MUST show "Invitación enviada" under its status, in the table's
+  secondary line and among the narrow list's lines. Without an active link it MUST show nothing
+  more.
+- **Rationale:** The status already says the member cannot log in; what the admin also needs is
+  whether a link is on its way, which decides between "Invitar a volver" and "Reenviar"
+  (UI-MBR-050). The invitation the member accepted earlier says nothing about now, so no other state
+  is shown. UI-MBR-011, which showed a pending row's invitation, is removed, and its ID is not
+  reused.
+- **Implements:** MEM-013, MEM-044
+- **Source:** #483 (maintainer decision: a new rule rather than reviving UI-MBR-011)
+
 ## States
 
 The members list:
@@ -807,7 +875,7 @@ The members list:
 | State | Rendered | Actions available |
 | --- | --- | --- |
 | Loading | The search and filters, and "Cargando…" in place of the count | Search, filters |
-| Results | The count, one page of rows, each with its derived status (UI-MBR-030), and, with `canInviteMembers`, a checkbox on each selectable row (UI-MBR-037) | Search, filters, "Limpiar filtros" while one is active, each row's menu, the row checkboxes and "Seleccionar todo" |
+| Results | The count, one page of rows, each with its derived status (UI-MBR-030) and, without access to the platform, a link sent to them (UI-MBR-051), and, with `canInviteMembers`, a checkbox on each selectable row (UI-MBR-037) | Search, filters, "Limpiar filtros" while one is active, each row's menu, the row checkboxes and "Seleccionar todo" |
 | Selected | The same, with how many are selected, and the limit when it is reached (UI-MBR-038) | The same, and "Enviar invitación (N)" |
 | Nobody to invite | The same, with why nobody can be selected and no checkbox (UI-MBR-042) | Search, filters, each row's menu |
 | Paged | The same, with the range and the page controls (UI-MBR-033) | The same, and the page controls |

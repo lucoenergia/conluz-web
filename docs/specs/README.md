@@ -36,8 +36,8 @@ An unqualified "update the spec" is ambiguous. Ask which one is meant.
 | `UI-PLS` | Plants: the plant list and its rows, its search, the plant deletion dialog, and the plant create and edit form | [`plants.md`](plants.md) |
 | `UI-SUP` | Supplies: the supply list and its rows, deleting a supply from its row menu or its detail page, the CSV import, a create or edit refused for its CUPS or owner, how a supply is named, the supply detail page's latest published month, changing a supply's holder (the ownership transfer), and its status: "Dar de baja", "Reactivar" and correcting their date | [`supplies.md`](supplies.md) |
 | `UI-USR` | Users: the edit screen (removed in #285; tombstones only) | [`users.md`](users.md) |
-| `UI-MBR` | Members: registration, the CSV import, invitations, member status, the member record edit and suspension, the last active admin's role change and removal, and a member's investment on the members page | [`members.md`](members.md) |
-| `UI-PRF` | Profile: the email field | [`profile.md`](profile.md) |
+| `UI-MBR` | Members: registration, the CSV import, invitations, member status, the member record edit and suspension, the last active admin's role change and removal, members without access to the platform and inviting them back, and a member's investment on the members page | [`members.md`](members.md) |
+| `UI-PRF` | Profile: the email field, the member-number chip, a refused save, and deregistering from the platform | [`profile.md`](profile.md) |
 | `UI-ROUTE` | Routing: what an unknown path renders | [`routing.md`](routing.md) |
 | `UI-FMT` | Formatting of figures with units, dates and chart time labels; "today" in the app time zone, local dates against instants, and the shared date picker | [`formatting.md`](formatting.md) |
 | `UI-AGR` | Sharing agreements: the list, the detail page, the coefficient editor and their dialogs | [`sharing-agreements.md`](sharing-agreements.md) |
