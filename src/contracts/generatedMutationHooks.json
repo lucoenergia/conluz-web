@@ -140,6 +140,7 @@
       "module": "src/api/users/users",
       "hooks": [
         "useChangePassword",
+        "useDeregisterCurrentUser",
         "useInvitePlatformAdmin",
         "useResendPlatformAdminInvitation",
         "useRevokePlatformAdmin",

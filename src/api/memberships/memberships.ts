@@ -765,9 +765,9 @@ export const useImportMembers = <TError = ErrorType<RestError>,
       return useMutation(getImportMembersMutationOptions(options), queryClient);
     }
     /**
- * Invites, as `sendInvitation` does, the members of the community who are pending, enabled, have a contact email and have never been invited, up to 50 per request, in ascending user id. Every other member is skipped, not refused: an accepted or disabled membership, one without a contact email, and one already invited, including by a concurrent request. Each member is invited on their own, so a failure keeps the invitations already sent. Call again while `remaining` is above zero. Only an active community admin of the community may send; a platform admin may not.
+ * Invites, as `sendInvitation` does, the members of the community who are pending, enabled, have a contact email and have never been invited, up to 50 per request, in ascending user id. Every other member is skipped, not refused: an accepted membership, access-closed ones included, a disabled membership, one without a contact email, and one already invited, including by a concurrent request. Each member is invited on their own, so a failure keeps the invitations already sent. Call again while `remaining` is above zero. Only an active community admin of the community may send; a platform admin may not.
  *
- * With a body, it acts on exactly the selected members instead, 1 to 50 distinct user ids, in ascending user id: a member never invited is sent their first invitation, as `sendInvitation` does, and a member already invited has it resent, as `resendInvitation` does, within its limit. Any other member is refused with the code and parameters those endpoints answer, and a user who is not a member of the community with `MEMBERSHIP_NOT_FOUND`, whether or not the account exists. Each member is processed on their own, so a refusal never stops the others. `results` holds one entry per selected user, in the order requested; `sent` counts the first invitations among them, and `remaining` keeps its meaning. An empty selection, more than 50 user ids, or a user id named twice is refused with 400 and `MEMBERSHIP_INVITATION_SELECTION_EMPTY`, `MEMBERSHIP_INVITATION_SELECTION_TOO_LARGE` (with the limit in `params.maxUserIds`) or `MEMBERSHIP_INVITATION_SELECTION_DUPLICATED`, and nobody is invited.
+ * With a body, it acts on exactly the selected members instead, 1 to 50 distinct user ids, in ascending user id: a member never invited is sent their first invitation, as `sendInvitation` does, and a member already invited has it resent, as `resendInvitation` does, within its limit. A member whose `accessClosed` is true is invited back the same way. Any other member is refused with the code and parameters those endpoints answer, and a user who is not a member of the community with `MEMBERSHIP_NOT_FOUND`, whether or not the account exists. Each member is processed on their own, so a refusal never stops the others. `results` holds one entry per selected user, in the order requested; `sent` counts the first invitations among them, and `remaining` keeps its meaning. An empty selection, more than 50 user ids, or a user id named twice is refused with 400 and `MEMBERSHIP_INVITATION_SELECTION_EMPTY`, `MEMBERSHIP_INVITATION_SELECTION_TOO_LARGE` (with the limit in `params.maxUserIds`) or `MEMBERSHIP_INVITATION_SELECTION_DUPLICATED`, and nobody is invited.
  *
  * If the server cannot send emails right now (no public web URL configured, or email sending disabled), it responds 503 with the `MEMBERSHIP_INVITATION_UNAVAILABLE` code before anyone is invited.
  * @summary Sends the first invitation to members registered without one, or to the selected members, up to 50 per request.
@@ -917,7 +917,7 @@ export const useRegisterMember = <TError = ErrorType<RestError>,
     /**
  * Deletes the membership of the specified user in the community, with its member record and its invitation tokens. Requires COMMUNITY_ADMIN of the community. Being a PLATFORM_ADMIN is not enough (#446): a platform admin who is not an admin of the community is answered 403. An admin may not delete their own membership: the request is answered 403, and nothing is deleted; another admin of the community may remove them.
  *
- * The membership of the community's last active admin is not deleted: the request is answered 409 with `MEMBERSHIP_LAST_ACTIVE_ADMIN`, and nothing is deleted. An active admin is one whose membership is accepted and enabled and whose account is enabled; a pending or suspended admin does not count. Promote another active member to admin first (`PATCH /api/v1/communities/{communityId}/memberships/{userId}`). `lastActiveAdmin` on the membership says in advance whether this applies.
+ * The membership of the community's last active admin is not deleted: the request is answered 409 with `MEMBERSHIP_LAST_ACTIVE_ADMIN`, and nothing is deleted. An active admin is one whose membership is accepted and enabled and whose account is enabled and has a password; a pending or suspended admin does not count. Promote another active member to admin first (`PATCH /api/v1/communities/{communityId}/memberships/{userId}`). `lastActiveAdmin` on the membership says in advance whether this applies.
  *
  * The membership of a user who owns supplies in the community is not deleted: the request is answered 409 with `MEMBERSHIP_OWNS_SUPPLIES`, and nothing is deleted. To stop their access, disable the membership instead (`POST /api/v1/communities/{communityId}/memberships/{userId}/disable`); to delete it, delete their supplies in the community first (`DELETE /api/v1/supplies/{supplyId}`). Supplies the user owns in other communities do not prevent it.
  *
@@ -992,7 +992,7 @@ export const useDeleteMembership = <TError = ErrorType<RestError>,
  *
  * Giving a membership the `COMMUNITY_ADMIN` role requires a contact email on its member record: without one it responds 400 with the `MEMBERSHIP_WITHOUT_CONTACT_EMAIL` code, and the role is left as it was.
  *
- * Demoting the community's last active admin to `COMMUNITY_MEMBER`, even when it is the caller themselves, responds 409 with the `MEMBERSHIP_LAST_ACTIVE_ADMIN` code, and the role is left as it was. An active admin is one whose membership is accepted and enabled and whose account is enabled; a pending or suspended admin does not count. Promote another active member to admin first. `lastActiveAdmin` on the membership says in advance whether this applies.
+ * Demoting the community's last active admin to `COMMUNITY_MEMBER`, even when it is the caller themselves, responds 409 with the `MEMBERSHIP_LAST_ACTIVE_ADMIN` code, and the role is left as it was. An active admin is one whose membership is accepted and enabled and whose account is enabled and has a password; a pending or suspended admin does not count. Promote another active member to admin first. `lastActiveAdmin` on the membership says in advance whether this applies.
  * @summary Updates the role of a membership.
  */
 export const updateMembershipRole = (
@@ -2353,11 +2353,11 @@ export const useSetMembershipInvestment = <TError = ErrorType<RestError>,
       return useMutation(getSetMembershipInvestmentMutationOptions(options), queryClient);
     }
     /**
- * Emails the member a new invitation link, at the contact email the community's member record has now, and stops the previous link from working, whether it was still valid, had expired or had been revoked. The new link is valid for 7 days, and `invitedAt` becomes the resend's instant. Only an active community admin of the community may resend; a platform admin may not.
+ * Emails the member a new invitation link, at the contact email the community's member record has now, and stops the previous link from working, whether it was still valid, had expired or had been revoked. The new link is valid for 7 days, and `invitedAt` becomes the resend's instant. Only an active community admin of the community may resend; a platform admin may not. A membership whose `accessClosed` is true is invited back, as by `sendInvitation`.
  *
  * A membership is sent at most 4 invitations in any 24 hours, the first included. Over that, it responds 429 with the `MEMBERSHIP_INVITATION_RESEND_LIMIT_REACHED` code and the number of seconds until a resend is accepted again in the `Retry-After` header and in `params.retryAfterSeconds`.
  *
- * A membership never invited responds 409 with the `MEMBERSHIP_NOT_INVITED` code (send its first invitation instead), one that has been accepted responds 409 with the `MEMBERSHIP_ALREADY_EXISTS` code, a disabled one responds 409 with the `MEMBERSHIP_DISABLED` code, and a member record without a contact email responds 400 with the `MEMBERSHIP_WITHOUT_CONTACT_EMAIL` code.
+ * A membership never invited responds 409 with the `MEMBERSHIP_NOT_INVITED` code (send its first invitation instead), one that has been accepted by a member who can log in responds 409 with the `MEMBERSHIP_ALREADY_EXISTS` code, a disabled one responds 409 with the `MEMBERSHIP_DISABLED` code, and a member record without a contact email responds 400 with the `MEMBERSHIP_WITHOUT_CONTACT_EMAIL` code.
  *
  * If the server cannot send emails right now (no public web URL configured, or email sending disabled), it responds 503 with the `MEMBERSHIP_INVITATION_UNAVAILABLE` code before anything is recorded: the previous link and `invitedAt` stay as they were.
  * @summary Sends a member's invitation again, with a new link.
@@ -2426,9 +2426,9 @@ export const useResendInvitation = <TError = ErrorType<RestError>,
       return useMutation(getResendInvitationMutationOptions(options), queryClient);
     }
     /**
- * Stops the member's invitation link from working, for example when it was sent to a wrong address. The membership stays pending and keeps its `invitedAt`, and its invitation can be resent. A membership without a link that can still be used is answered the same. Only an active community admin of the community may revoke; a platform admin may not.
+ * Stops the member's invitation link from working, for example when it was sent to a wrong address. The membership stays as it was, pending or access-closed, and keeps its `invitedAt`, and its invitation can be resent. A membership without a link that can still be used is answered the same. Only an active community admin of the community may revoke; a platform admin may not.
  *
- * A membership that has been accepted responds 409 with the `MEMBERSHIP_ALREADY_EXISTS` code. Revoking sends nothing, so it works whether or not the server can send emails.
+ * A membership that has been accepted by a member who can log in responds 409 with the `MEMBERSHIP_ALREADY_EXISTS` code. Revoking sends nothing, so it works whether or not the server can send emails.
  * @summary Withdraws a member's invitation link.
  */
 export const revokeInvitation = (
@@ -2497,7 +2497,9 @@ export const useRevokeInvitation = <TError = ErrorType<RestError>,
     /**
  * Emails the member an invitation to accept their pending membership, at the contact email of the community's member record, never the account's email. The link is valid for 7 days. Only an active community admin of the community may invite; a platform admin may not.
  *
- * This sends the first invitation only; every later send goes through `resendInvitation`. A membership that has already been invited responds 409 with the `MEMBERSHIP_ALREADY_INVITED` code, one that has been accepted responds 409 with the `MEMBERSHIP_ALREADY_EXISTS` code, a disabled one responds 409 with the `MEMBERSHIP_DISABLED` code, and a member record without a contact email responds 400 with the `MEMBERSHIP_WITHOUT_CONTACT_EMAIL` code.
+ * A membership whose `accessClosed` is true, accepted by a member who has since closed their own access to the platform, is invited back: the email asks the member to create a new password instead of inviting them to join, and accepting it gives them access again.
+ *
+ * This sends the first invitation only; every later send goes through `resendInvitation`. A pending membership that has already been invited, or an access-closed one whose link can still be used, responds 409 with the `MEMBERSHIP_ALREADY_INVITED` code, one that has been accepted by a member who can log in responds 409 with the `MEMBERSHIP_ALREADY_EXISTS` code, a disabled one responds 409 with the `MEMBERSHIP_DISABLED` code, and a member record without a contact email responds 400 with the `MEMBERSHIP_WITHOUT_CONTACT_EMAIL` code.
  *
  * If the server cannot send emails right now (no public web URL configured, or email sending disabled), it responds 503 with the `MEMBERSHIP_INVITATION_UNAVAILABLE` code before anything is recorded: `invitedAt` stays null and the same request can be repeated once sending works.
  * @summary Invites a registered member to accept their membership.
@@ -2793,6 +2795,8 @@ export const useUpdateMemberRecord = <TError = ErrorType<RestError>,
  * membership is accepted, and, when the account had no email, the member record's contact email
  * becomes its email. The person is not logged in; the client must log in with the new password. A
  * membership that is disabled is accepted too, but grants no access until the community enables it.
+ * An access-closed membership, whose member closed their own access to the platform, is accepted the
+ * same way and keeps the instant it was first accepted: the person can log in again.
  *
  * An account that already has a password is answered 409 with the
  * `MEMBERSHIP_INVITATION_LOGIN_REQUIRED` code: the person must log in and accept with
@@ -2801,7 +2805,7 @@ export const useUpdateMemberRecord = <TError = ErrorType<RestError>,
  * the token can be used again.
  *
  * A token that is unknown, malformed, expired, already used, revoked or replaced by a newer one, whose membership
- * has already been accepted, or whose account has been disabled, is answered 400 with the
+ * has already been accepted by an account that has a password, or whose account has been disabled, is answered 400 with the
  * `MEMBERSHIP_INVITATION_TOKEN_INVALID` code, the same in every case.
  *
  * A platform-admin invitation, `PLATFORM` in `inspectInvitation`, also requires `confirmationCode`:
@@ -2905,8 +2909,8 @@ export const useAcceptInvitation = <TError = ErrorType<RestError>,
  * inspected and accepted too.
  *
  * A token that is unknown, malformed, expired, already used, revoked or replaced by a newer one, whose membership
- * has already been accepted, or whose account has been disabled, is answered 400 with the
- * `MEMBERSHIP_INVITATION_TOKEN_INVALID` code, the same in every case.
+ * has already been accepted by an account that has a password, or whose account has been disabled, is
+ * answered 400 with the `MEMBERSHIP_INVITATION_TOKEN_INVALID` code, the same in every case.
  *
  * Every unusable token counts against the client address, together with failed logins, password
  * changes and password resets: after 20 within 15 minutes, further requests are answered 429 with a
@@ -2988,8 +2992,8 @@ export const useInspectInvitation = <TError = ErrorType<RestError>,
  *
  * A token of another account's membership is answered like any unusable token.
  * A token that is unknown, malformed, expired, already used, revoked or replaced by a newer one, whose membership
- * has already been accepted, or whose account has been disabled, is answered 400 with the
- * `MEMBERSHIP_INVITATION_TOKEN_INVALID` code, the same in every case.
+ * has already been accepted by an account that has a password, or whose account has been disabled, is
+ * answered 400 with the `MEMBERSHIP_INVITATION_TOKEN_INVALID` code, the same in every case.
  *
  * A caller who must change their password is answered 403 with the `USER_PASSWORD_CHANGE_REQUIRED`
  * code before the token is looked at; the link stays usable once the password has been changed.

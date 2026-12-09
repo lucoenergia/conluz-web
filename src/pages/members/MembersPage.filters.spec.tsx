@@ -267,6 +267,60 @@ describe("searching and filtering the members (#331)", () => {
   });
 });
 
+describe("members without access to the platform (#483)", () => {
+  /** AC5: an enabled and a disabled access-closed row beside accepted and pending ones. */
+  const MIXED = [
+    row("pablo", "Pablo Pérez"),
+    row("rosa", "Rosa Retirada", { accessClosed: true }),
+    row("diego", "Diego Desactivado", { accessClosed: true, enabled: false }),
+    row("sent", "Inés Invitada", { acceptedAt: null, ...LINK }),
+    row("new", "Nadia Nueva", { acceptedAt: null }),
+  ];
+  const MIXED_NAMES = ["Diego Desactivado", "Inés Invitada", "Nadia Nueva", "Pablo Pérez", "Rosa Retirada"];
+  const rowOf = (name: string) =>
+    within(screen.getByRole("table"))
+      .getAllByRole("row")
+      .find((tr) => tr.textContent?.includes(name)) as HTMLElement;
+
+  it("UI-MBR-030 shows an enabled access-closed row as 'Activo · Sin acceso a la plataforma', and a disabled one as 'Suspendido'", () => {
+    setup(MIXED);
+
+    expect(within(rowOf("Rosa Retirada")).getByText("Activo · Sin acceso a la plataforma")).toBeInTheDocument();
+    expect(within(rowOf("Diego Desactivado")).getByText("Suspendido")).toBeInTheDocument();
+    expect(within(rowOf("Pablo Pérez")).getByText("Activo")).toBeInTheDocument();
+    expect(within(rowOf("Nadia Nueva")).getByText("Sin invitar")).toBeInTheDocument();
+  });
+
+  it("UI-MBR-032 offers 'Sin acceso a la plataforma' under Activo, and it shows only the enabled access-closed row", async () => {
+    const user = userEvent.setup();
+    setup(MIXED);
+
+    await user.click(screen.getByRole("combobox", { name: "Estado" }));
+    const options = (await screen.findAllByRole("option")).map((option) => option.textContent);
+    expect(options.slice(0, 4)).toEqual(["Todos los estados", "Activo", "Sin acceso a la plataforma", "Suspendido"]);
+    await user.click(screen.getByRole("option", { name: "Sin acceso a la plataforma" }));
+
+    expect(rowNamesOf(MIXED_NAMES)).toEqual(["Rosa Retirada"]);
+  });
+
+  it("UI-MBR-032 keeps an enabled access-closed row under 'Activo', and a disabled one under 'Suspendido'", async () => {
+    const user = userEvent.setup();
+    setup(MIXED);
+
+    await pick(user, "Estado", "Activo");
+    expect(rowNamesOf(MIXED_NAMES)).toEqual(["Pablo Pérez", "Rosa Retirada"]);
+
+    await pick(user, "Estado", "Suspendido");
+    expect(rowNamesOf(MIXED_NAMES)).toEqual(["Diego Desactivado"]);
+  });
+
+  it("UI-MBR-010 counts an enabled access-closed row among the active members, and a disabled one not", () => {
+    setup(MIXED);
+
+    expect(fact("Activos").textContent?.replace(/\s+/g, "")).toBe("Activos2");
+  });
+});
+
 describe("the order of the members (#465)", () => {
   it("UI-LST-006 orders members by full name, and the same name by DNI/NIE/NIF", () => {
     setup([
@@ -455,6 +509,22 @@ describe("on a phone (#331)", () => {
 
     expect(card("María García")).toHaveTextContent(/María García\s*Activo\s*Administrador · 12345678Z\s*maria@example\.com$/);
     expect(card("Óscar Sincorreo")).toHaveTextContent(/Óscar Sincorreo\s*Sin email\s*Miembro · 87654321X$/);
+  });
+
+  it("UI-MBR-051 UI-MBR-030 shows an access-closed card's status, and 'Invitación enviada' only while its link can be used", () => {
+    setup([
+      row("rosa", "Rosa Retirada", { accessClosed: true, personalId: "11111111H" }),
+      row("tomas", "Tomás Vuelta", { accessClosed: true, personalId: "22222222J", ...LINK }),
+    ]);
+    const list = screen.getByRole("list", { name: "Miembros de la comunidad" });
+    const card = (name: string) => within(list).getByText(name).closest("li") as HTMLElement;
+
+    expect(card("Rosa Retirada")).toHaveTextContent(
+      /Rosa Retirada\s*Activo · Sin acceso a la plataforma\s*Miembro · 11111111H\s*rosa@example\.com$/,
+    );
+    expect(card("Tomás Vuelta")).toHaveTextContent(
+      /Tomás Vuelta\s*Activo · Sin acceso a la plataforma\s*Miembro · 22222222J\s*tomas@example\.com\s*Invitación enviada$/,
+    );
   });
 
   it("UI-MBR-033 pages on a phone with previous, 'current of total' and next", async () => {

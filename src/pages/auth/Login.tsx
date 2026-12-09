@@ -20,6 +20,7 @@ import { PasswordInput } from "../../components/Forms/PasswordInput";
 import { useSessionActions } from "../../hooks/actions";
 import { useAuthDispatch } from "../../context/auth.context";
 import {
+  DEREGISTERED_MESSAGE,
   PASSWORD_CHANGED_MESSAGE,
   PASSWORD_RESET_MESSAGE,
   PLATFORM_INVITATION_ACCEPTED_LOGIN_MESSAGE,
@@ -31,6 +32,7 @@ import {
   invitationAcceptedLoginMessage,
   peekInvitationAccepted,
   peekPlatformInvitationAccepted,
+  takeDeregistered,
   takePasswordChanged,
   takeSessionExpired,
 } from "../../utils/session";
@@ -49,6 +51,8 @@ export const Login: FC = () => {
   const [sessionExpired] = useState(takeSessionExpired);
   /** Same, for a session ended by a successful password change (#196). */
   const [passwordChanged] = useState(takePasswordChanged);
+  /** Same, for a person who has just deregistered from the platform (#483). */
+  const [deregistered] = useState(takeDeregistered);
   /**
    * Same, for a password reset from an emailed link (#233), but cleared only
    * once this page has committed: see `hasPasswordReset`.
@@ -121,6 +125,7 @@ export const Login: FC = () => {
     : [
         sessionExpired && SESSION_EXPIRED_MESSAGE,
         passwordChanged && PASSWORD_CHANGED_MESSAGE,
+        deregistered && DEREGISTERED_MESSAGE,
         passwordReset && PASSWORD_RESET_MESSAGE,
         invitationCommunity && invitationAcceptedLoginMessage(invitationCommunity),
         platformInvitationAccepted && PLATFORM_INVITATION_ACCEPTED_LOGIN_MESSAGE,
@@ -209,6 +214,18 @@ export const Login: FC = () => {
               }}
             >
               {PASSWORD_CHANGED_MESSAGE}
+            </Notice>
+          )}
+
+          {deregistered && !loginError && (
+            <Notice
+              severity="success"
+              sx={{
+                mb: 3,
+                borderRadius: radii.default,
+              }}
+            >
+              {DEREGISTERED_MESSAGE}
             </Notice>
           )}
 

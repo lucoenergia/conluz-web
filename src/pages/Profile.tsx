@@ -1,7 +1,7 @@
 import { radii, shadows, alphas, fontSizes, colors } from "../theme/tokens";
 import { sxStyles } from "../theme/sx";
 import { useState, useEffect, type FC } from "react";
-import { Box, Button, TextField, Typography, Paper, Avatar, CircularProgress, Chip, Snackbar } from "@mui/material";
+import { Box, Button, TextField, Typography, Paper, Avatar, CircularProgress, Chip, Snackbar, Divider } from "@mui/material";
 import PersonIcon from "@mui/icons-material/Person";
 import BadgeIcon from "@mui/icons-material/Badge";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
@@ -16,6 +16,7 @@ import { Notice } from "../components/Notice";
 import { ActionStatus } from "../components/ActionStatus";
 import { AddressField } from "../components/AddressField";
 import { ReadOnlyField } from "../components/ReadOnlyField";
+import { DeregisterDialog } from "./DeregisterDialog";
 
 const PROFILE_SAVED_MESSAGE = "Perfil actualizado correctamente";
 const PROFILE_SAVE_FAILED_MESSAGE = "Error al actualizar el perfil. Por favor, inténtalo de nuevo.";
@@ -41,6 +42,7 @@ export const ProfilePage: FC = () => {
   });
 
   const [successMessage, setSuccessMessage] = useState(false);
+  const [deregisterOpen, setDeregisterOpen] = useState(false);
 
   useEffect(() => {
     if (currentUser) {
@@ -234,8 +236,24 @@ export const ProfilePage: FC = () => {
               </Box>
             </Box>
           )}
+
+          {/* Last, apart from the profile's own fields: leaving the platform is
+              not an edit of them (UI-PRF-005). */}
+          {!isLoading && !error && (
+            <>
+              <Divider sx={{ my: 3 }} />
+              <Box sx={{ display: "flex", justifyContent: "flex-start" }}>
+                <Button variant="outlined" color="error" onClick={() => setDeregisterOpen(true)}>
+                  Darme de baja de la plataforma
+                </Button>
+              </Box>
+            </>
+          )}
         </Paper>
       </Box>
+
+      {/* Mounted on open, so each opening starts with an empty password. */}
+      {deregisterOpen && <DeregisterDialog onClose={() => setDeregisterOpen(false)} />}
 
       {/* In place before the save, so its confirmation is announced; the toast is read in place. */}
       <ActionStatus message={successMessage ? PROFILE_SAVED_MESSAGE : ""} />

@@ -950,6 +950,7 @@ export const FIXED_MEMBERSHIPS: MembershipResponse[] = [
     enabled: true,
     // The roster's only accepted, enabled admin (lucoenergia/conluz#449).
     lastActiveAdmin: true,
+    accessClosed: false,
     ownsSupplies: false,
     // Their own membership. Admins manage each other, themselves included, so
     // the role change and the removal are offered; it is lastActiveAdmin that
@@ -979,6 +980,7 @@ export const FIXED_MEMBERSHIPS: MembershipResponse[] = [
     invitationExpiresAt: null,
     enabled: true,
     lastActiveAdmin: false,
+    accessClosed: false,
     ownsSupplies: false,
     capabilities: {
       canUpdateRole: true,
@@ -1003,6 +1005,7 @@ export const FIXED_MEMBERSHIPS: MembershipResponse[] = [
     invitationExpiresAt: null,
     enabled: false,
     lastActiveAdmin: false,
+    accessClosed: false,
     ownsSupplies: false,
     capabilities: {
       canUpdateRole: true,
@@ -1046,6 +1049,7 @@ function pendingMembership(
     invitationExpiresAt: null,
     enabled: true,
     lastActiveAdmin: false,
+    accessClosed: false,
     ownsSupplies: false,
     capabilities: {
       canUpdateRole: true,
@@ -1090,6 +1094,26 @@ export const FIXED_ROSTER_INVITATION_SELECTION: MembershipResponse[] = [
   ...FIXED_ROSTER_INVITATION_STATES.slice(0, 4),
   pendingMembership("pending-noemail", "Óscar Sincorreo Vidal", { contactEmail: null }),
   ...FIXED_ROSTER_INVITATION_STATES.slice(4),
+];
+
+/**
+ * Members who closed their own access to the platform (#483), beside an
+ * active member: one with a link they can still use, which adds the
+ * "Invitación enviada" line under the longest status the roster shows.
+ */
+export const FIXED_ROSTER_ACCESS_CLOSED: MembershipResponse[] = [
+  FIXED_MEMBERSHIPS[1],
+  pendingMembership("closed-link", "Rosalía Vuelve Ortega", {
+    acceptedAt: "2026-01-20T09:00:00Z",
+    invitedAt: "2026-10-01T10:00:00Z",
+    invitationExpiresAt: "2026-10-08T10:00:00Z",
+    accessClosed: true,
+  }),
+  pendingMembership("closed", "Tomás Fuera Gil", {
+    acceptedAt: "2026-01-20T09:00:00Z",
+    invitedAt: "2026-01-10T10:00:00Z",
+    accessClosed: true,
+  }),
 ];
 
 /**

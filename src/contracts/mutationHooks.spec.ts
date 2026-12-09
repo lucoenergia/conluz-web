@@ -316,6 +316,7 @@ const ACTION_COVERAGE: Record<string, Decision> = {
   useRevokePlatformAdminInvitation: { scope: "platformAdmin", capability: "canRevokeInvitation", hook: "usePlatformAdminActions" },
   useUpdateProfile: { ungated: "open to any authenticated caller: PUT /users/profile acts on the caller and takes no id", hook: "useProfileActions" },
   useChangePassword: { ungated: "open to any authenticated caller: PUT /users/current/password acts on the caller and takes no id", hook: "useProfileActions" },
+  useDeregisterCurrentUser: { ungated: "open to any authenticated caller: POST /users/current/deregister acts on the caller and takes no id", hook: "useProfileActions" },
 };
 
 /** The two forms of ungated reason that are permanent rather than pending work. */

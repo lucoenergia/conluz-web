@@ -420,7 +420,7 @@ describe("when nobody can be selected", () => {
 
     expect(
       await screen.findByText(
-        "Ningún miembro pendiente tiene email de contacto. Añádelo desde «Editar ficha» para poder invitarlo.",
+        "Ningún miembro pendiente o sin acceso a la plataforma tiene email de contacto. Añádelo desde «Editar ficha» para poder invitarlo.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
@@ -432,8 +432,112 @@ describe("when nobody can be selected", () => {
     await renderPage("Ana García");
 
     expect(
-      await screen.findByText("No hay ningún miembro pendiente al que puedas enviar la invitación."),
+      await screen.findByText(
+        "No hay ningún miembro pendiente o sin acceso a la plataforma al que puedas enviar la invitación.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+});
+
+describe("members without access to the platform (#483)", () => {
+  // Accepted, and invited once before accepting: that invitation is history (MEM-009).
+  const CLOSED = { acceptedAt: "2026-01-15T09:00:00Z", invitedAt: "2025-12-01T10:00:00Z", accessClosed: true };
+  const ROSA = rosterRow("u-rosa", "Rosa Retirada", CLOSED);
+  const VERA = rosterRow("u-vera", "Vera Vuelta", { ...CLOSED, ...INVITED });
+  const CARMEN = rosterRow("u-carmen", "Carmen Sincorreo", { ...CLOSED, contactEmail: null });
+  const DIEGO = rosterRow("u-diego", "Diego Desactivado", { ...CLOSED, enabled: false });
+  const JAIME = rosterRow("u-jaime", "Jaime Ajeno", {
+    ...CLOSED,
+    capabilities: buildMembershipCapabilities({ canDelete: true }),
+  });
+
+  it("UI-MBR-037 offers a checkbox on enabled access-closed rows with a contact email and canInvite, beside the pending ones", async () => {
+    serve([NADIA, PEDRO, ANA, ROSA, VERA, CARMEN, DIEGO, JAIME]);
+    await renderPage("Nadia Nueva");
+
+    expect(await screen.findByRole("checkbox", { name: "Seleccionar Rosa Retirada" })).toBeInTheDocument();
+    expect(checkboxNames().sort()).toEqual(
+      [
+        "Seleccionar todo",
+        "Seleccionar Nadia Nueva",
+        "Seleccionar Pedro Pendiente",
+        "Seleccionar Rosa Retirada",
+        "Seleccionar Vera Vuelta",
+      ].sort(),
+    );
+    const carmenRow = screen.getByText("Carmen Sincorreo").closest("tr") as HTMLElement;
+    expect(within(carmenRow).getByText("Sin email de contacto")).toBeInTheDocument();
+    expect(screen.getAllByText("Sin email de contacto")).toHaveLength(1);
+  });
+
+  it("UI-MBR-039 groups an access-closed row by its link, a pending one by whether it was invited, and sends their ids in that order", async () => {
+    const u = userEvent.setup();
+    const router = serve([NADIA, PEDRO, ROSA, VERA, ANA], {
+      bulk: () =>
+        answer([
+          result("u-nadia", "SENT"),
+          result("u-rosa", "SENT"),
+          result("u-pedro", "RESENT"),
+          result("u-vera", "RESENT"),
+        ]),
+    });
+    await renderPage("Nadia Nueva");
+
+    await u.click(await screen.findByRole("checkbox", { name: "Seleccionar todo" }));
+    await u.click(screen.getByRole("button", { name: "Enviar invitación (4)" }));
+
+    const dialog = await screen.findByRole("dialog", { name: DIALOG_NAME });
+    // Rosa was invited before she accepted, but has no link she can use: she is sent a new one.
+    expect(itemsOf(within(dialog).getByRole("list", { name: "Primera invitación" }))).toEqual([
+      "Nadia Nueva",
+      "Rosa Retirada",
+    ]);
+    expect(itemsOf(within(dialog).getByRole("list", { name: "Reenvío" }))).toEqual([
+      "Pedro Pendiente",
+      "Vera Vuelta",
+    ]);
+
+    await u.click(within(dialog).getByRole("button", { name: "Enviar invitación (4)" }));
+
+    await waitFor(() => expect(requestsTo(router, "POST", BULK_INVITE_URL)).toHaveLength(1));
+    expect(requestsTo(router, "POST", BULK_INVITE_URL)[0].data).toEqual({
+      userIds: ["u-nadia", "u-rosa", "u-pedro", "u-vera"],
+    });
+  });
+
+  it("UI-MBR-042 does not say everyone has accepted while an access-closed member lacks only a contact email", async () => {
+    serve([ANA, CARMEN]);
+    await renderPage("Ana García");
+
+    expect(
+      await screen.findByText(
+        "Ningún miembro pendiente o sin acceso a la plataforma tiene email de contacto. Añádelo desde «Editar ficha» para poder invitarlo.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Todos los miembros han aceptado ya la invitación: no hay nadie a quien invitar."),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("UI-MBR-042 says nobody pending or without access can be sent the invitation when the access-closed rows are suspended or not the caller's", async () => {
+    serve([ANA, DIEGO, JAIME]);
+    await renderPage("Ana García");
+
+    expect(
+      await screen.findByText(
+        "No hay ningún miembro pendiente o sin acceso a la plataforma al que puedas enviar la invitación.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("UI-MBR-042 offers the selection, and no reason, when only an access-closed row can be selected", async () => {
+    serve([ANA, ROSA]);
+    await renderPage("Ana García");
+
+    expect(await screen.findByRole("checkbox", { name: "Seleccionar Rosa Retirada" })).toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 });

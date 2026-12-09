@@ -9,6 +9,7 @@ import {
   FIXED_DATADIS_CONFIG,
   FIXED_INVITATION_BATCH_RESULT,
   FIXED_MEMBERSHIPS,
+  FIXED_ROSTER_ACCESS_CLOSED,
   FIXED_ROSTER_INVITATION_BATCH,
   FIXED_ROSTER_INVITATION_SELECTION,
   FIXED_ROSTER_INVITATION_STATES,
@@ -130,6 +131,30 @@ test.describe("Visual baselines", () => {
     await stabilizePage(page);
 
     await expect(page).toHaveScreenshot("members-page-selection.png", await mainRegion(page));
+  });
+
+  // The longest status chip, "Activo · Sin acceso a la plataforma" (#483),
+  // beside the name in a 390 px card, with the "Invitación enviada" line under
+  // it: whether it wraps or squeezes the name is a pixel risk. Which rows show
+  // it, and the line, are asserted in Vitest (MembersPage.filters.spec.tsx,
+  // MemberInvitations.spec.tsx).
+  test("members page access-closed card", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "From sm up the status sits in its own table column.");
+    await injectAuthToken(page);
+    await seedActiveCommunity(page, FIXED_COMMUNITY_ADMIN_USER.id);
+    await mockAllApiRoutes(page, FIXED_COMMUNITY_ADMIN_USER);
+    await mockCommunityManagementRoutes(page, { memberships: FIXED_ROSTER_ACCESS_CLOSED });
+
+    await page.goto("/members");
+    const card = page
+      .getByRole("list", { name: "Miembros de la comunidad" })
+      .getByRole("listitem")
+      .filter({ hasText: "Rosalía Vuelve Ortega" });
+    await expect(card.getByText("Activo · Sin acceso a la plataforma", { exact: true })).toBeVisible();
+    await expect(card.getByText("Invitación enviada", { exact: true })).toBeVisible();
+    await stabilizePage(page);
+
+    await expect(card).toHaveScreenshot("members-access-closed-card.png", await hideAppBar(page));
   });
 
   test.describe("members invitation send", () => {
