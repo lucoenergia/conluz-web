@@ -264,18 +264,18 @@ describe("PlantObservedSharingPage", () => {
     expect(within(card("Reparto 2025")).getByText("Histórico")).toBeInTheDocument();
   });
 
-  test("UI-AGR-023: every recommendation shows as a finding, in the order returned, with its detail and its link", () => {
+  test("UI-AGR-023, UI-AGR-039: every recommendation shows as a finding, in the order of the agreement page's sections, with its detail and its link", () => {
     renderPage();
     const findings = (name: string) =>
       within(within(card(name)).getByText("Qué revisar").nextElementSibling as HTMLElement).getAllByRole("listitem");
 
     const revised = findings("Reparto 2025");
     expect(revised.map((item) => item.textContent)).toEqual([
-      "Producción no atribuida6,7\u00a0% de la producción no llegó a ningún punto con datos: 3,0\u00a0% por puntos sin datos y 0,0 pp de desviaciones y +3,7 pp sin registrar o no observable.Ver desglose",
       "Fechas distintas de las registradas2 aplicados en otra fecha · 1 salida en otra fechaFijar fechas",
       "2 anomalías1 coeficiente no registrado · 1 vuelve a un coeficiente anteriorVer anomalías",
+      "Producción no atribuida6,7\u00a0% de la producción no llegó a ningún punto con datos: 3,0\u00a0% por puntos sin datos y 0,0 pp de desviaciones y +3,7 pp sin registrar o no observable.Ver desglose",
     ]);
-    expect(within(revised[2]).getByRole("link", { name: "Ver anomalías" })).toHaveAttribute(
+    expect(within(revised[1]).getByRole("link", { name: "Ver anomalías" })).toHaveAttribute(
       "href",
       `/plants/${PLANT_ID}/sharing-agreements/observed/revised#anomalias`,
     );
@@ -308,9 +308,9 @@ describe("PlantObservedSharingPage", () => {
 
     expect(within(revised).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Reparto 2025",
-      "Ver desglose",
       "Fijar fechas",
       "Ver anomalías",
+      "Ver desglose",
     ]);
     expect(within(revised).queryByRole("button")).not.toBeInTheDocument();
   });
@@ -581,15 +581,17 @@ describe("PlantObservedSharingPage", () => {
       return card("Reparto 2025");
     }
 
-    test("UI-AGR-039: −47,48 % is the card's first finding, in the warning tone, linking to the breakdown, with no value of its own", () => {
+    test("UI-AGR-039: −47,48 % is the card's last finding, after the anomalies, in the warning tone, linking to the breakdown, with no value of its own", () => {
       const revised = renderWithUnattributed(-0.4748);
 
       const findings = within(revised).getByText("Qué revisar").nextElementSibling as HTMLElement;
-      const [first] = within(findings).getAllByRole("listitem");
-      expect(first).toHaveTextContent(
+      const items = within(findings).getAllByRole("listitem");
+      const impossible = items[items.length - 1];
+      expect(items[items.length - 2]).toHaveTextContent(/Ver anomalías$/);
+      expect(impossible).toHaveTextContent(
         /^Reparto mayor que la producciónLos puntos reciben un 47,5 % más de lo que produce la planta\.Ver desglose$/,
       );
-      expect(within(first).getByRole("link", { name: "Ver desglose" })).toHaveAttribute(
+      expect(within(impossible).getByRole("link", { name: "Ver desglose" })).toHaveAttribute(
         "href",
         `/plants/${PLANT_ID}/sharing-agreements/observed/revised#produccion-no-atribuida`,
       );
@@ -804,8 +806,8 @@ describe("PlantObservedSharingPage", () => {
       expect(within(revised).getByText("Anomalías · 5")).toBeInTheDocument();
       const findings = within(within(revised).getByText("Qué revisar").nextElementSibling as HTMLElement).getAllByRole("listitem");
       expect(findings.map((item) => item.textContent)).toEqual([
-        expect.stringMatching(/^Producción no atribuida/),
         "5 anomalías1 coeficiente no registrado · 4 coeficientes no aplicadosVer anomalías",
+        expect.stringMatching(/^Producción no atribuida/),
       ]);
     });
 
@@ -1003,12 +1005,12 @@ describe("the unattributed production, the data gaps and the early and late appl
       ],
     });
     const findings = within(card("Reparto 2025")).getByText("Qué revisar").nextElementSibling as HTMLElement;
-    const [first] = within(findings).getAllByRole("listitem");
+    const finding = within(findings).getAllByRole("listitem").at(-1)!;
 
-    expect(first).toHaveTextContent(
+    expect(finding).toHaveTextContent(
       "Producción no atribuida1,6 % de la producción no llegó a ningún punto con datos: 2,3 % por puntos sin datos y −0,7 pp de desviaciones.Ver desglose",
     );
-    expect(within(first).getByRole("link", { name: "Ver desglose" })).toHaveAttribute(
+    expect(within(finding).getByRole("link", { name: "Ver desglose" })).toHaveAttribute(
       "href",
       `/plants/${PLANT_ID}/sharing-agreements/observed/revised#produccion-no-atribuida`,
     );

@@ -117,10 +117,25 @@ function unattributedProductionFinding(
 }
 
 /**
- * An agreement's findings: the unattributed production first, as an
- * impossible one puts every other figure in doubt, then its recommendations in the order the
- * analysis returned them. "None" is no finding, so an agreement with nothing to
- * review has none. Figures come from the backend; nothing proposes a value.
+ * Where each finding leads, as the agreement's page orders its sections
+ * (#486): the supply rows, whose dates "Fijar fechas" sets and whose missing
+ * application "Ir a desactivar" acts on, then the anomalies, then the
+ * unattributed production's breakdown.
+ */
+const SECTION_ORDER: Record<RecommendationFinding["kind"], number> = {
+  SET_DATES: 0,
+  DEACTIVATE: 0,
+  REVIEW_ANOMALIES: 1,
+  UNATTRIBUTED_PRODUCTION: 2,
+};
+
+/**
+ * An agreement's findings, in the order their sections appear on the
+ * agreement's page, so "Qué revisar" reads as the page does (UI-AGR-039); the
+ * analysis's order holds between findings of the same section. An impossible
+ * unattributed production keeps its place and its warning tone. "None" is no
+ * finding, so an agreement with nothing to review has none. Figures come from
+ * the backend; nothing proposes a value.
  */
 export function recommendationFindings(
   plantId: string,
@@ -182,5 +197,8 @@ export function recommendationFindings(
         return [];
     }
   });
-  return [...unattributedProductionFinding(plantId, summary), ...recommended];
+  // A stable sort: the analysis's order holds within a section.
+  return [...recommended, ...unattributedProductionFinding(plantId, summary)].sort(
+    (a, b) => SECTION_ORDER[a.kind] - SECTION_ORDER[b.kind],
+  );
 }

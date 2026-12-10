@@ -429,19 +429,19 @@ describe("SharingAgreementObservationPage", () => {
     expect(within(leavingSection()).getByRole("heading", { name: "Salen del reparto (1)" })).toBeInTheDocument();
   });
 
-  test("UI-AGR-023: the findings show under 'Qué revisar' in the order returned, each with its link", () => {
+  test("UI-AGR-023, UI-AGR-039: the findings show under 'Qué revisar' in the order of the page's sections, each with its link", () => {
     renderPage();
     const section = screen.getByRole("region", { name: "Qué revisar" });
 
     expect(within(section).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      expect.stringMatching(/^Producción no atribuida/),
       "Fechas distintas de las registradas1 aplicado en otra fecha · 1 no distinguible · 1 salida en otra fechaFijar fechas",
       "1 anomalía1 vuelve a un coeficiente anteriorVer anomalías",
+      expect.stringMatching(/^Producción no atribuida/),
     ]);
     expect(within(section).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Ver desglose",
       "Fijar fechas",
       "Ver anomalías",
+      "Ver desglose",
     ]);
     expect(within(section).getByRole("link", { name: "Ver anomalías" })).toHaveAttribute(
       "href",
@@ -677,12 +677,12 @@ describe("SharingAgreementObservationPage", () => {
 
     const section = () => screen.getByRole("region", { name: "Producción no atribuida" });
 
-    test("UI-AGR-039: −47,48 % keeps its value in the section, in the warning tone, with the warning, and the finding first", () => {
+    test("UI-AGR-039: −47,48 % keeps its value in the section, in the warning tone, with the warning, and the finding last", () => {
       renderWithUnattributed(-0.4748);
 
       expect(declaredStyle(within(section()).getByText("−47,5 %")).color).toBe(colors.warning.main);
       expect(within(section()).getByText(WARNING)).toBeInTheDocument();
-      expect(findingTitles()[0]).toBe("Reparto mayor que la producción");
+      expect(findingTitles().at(-1)).toBe("Reparto mayor que la producción");
       expect(screen.getByText("Los puntos reciben un 47,5 % más de lo que produce la planta.")).toBeInTheDocument();
     });
 
@@ -1189,8 +1189,8 @@ describe("SharingAgreementObservationPage", () => {
       const findings = screen.getByRole("region", { name: "Qué revisar" });
 
       expect(within(findings).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-        expect.stringMatching(/^Producción no atribuida/),
         "5 anomalías1 coeficiente no registrado · 4 coeficientes no aplicadosVer anomalías",
+        expect.stringMatching(/^Producción no atribuida/),
       ]);
     });
 
