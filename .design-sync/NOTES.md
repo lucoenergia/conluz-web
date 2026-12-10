@@ -56,6 +56,10 @@
 - A sync refused with HTTP 403 "Claude product access is off" (2026-12-02) is fixed by turning that
   access on at claude.ai/design/settings, then running `/design-sync` again. The project and the
   repo state are unaffected; do not create a new project for it.
+- The driver's `[SPOT_CHECK]` picks change between runs, and a pick whose local grade file is stale
+  prints "grade cleared — contract changed" even though the anchor counts it verified-by-upload.
+  Re-grade those from their fresh sheets (`package-capture.mjs --components …`) before upload, so
+  every card the project holds has a grade on this machine (2026-12-10: six such components).
 - Save the whole `_ds_sync.json` in step 3, `sourceHashes` included: without them the driver reports
   "remote sidecar malformed", treats the run as unanchored, and cannot derive the deletes.
 - ESLint ignores `.design-sync/`, `.ds-sync/`, `ds-bundle/` (eslint.config.js globalIgnores): previews
@@ -125,6 +129,9 @@
 - App fact noticed (2026-11-19): LoadingAppAccordion's title is a bare `<Skeleton/>` in a shrink-to-fit
   AccordionSummary, so it renders only a few px wide (in the app too). Not a preview defect.
 - Dialog cards capture as bottom sheets: the 900px capture width is below `md`. Expected.
+- InfoHint is `cardMode: "single"` (primary story `Open`, 480x240): in the grid, its open popover
+  flips left over the neighbouring cell (`[GRID_OVERFLOW]` escape). A `cardMode`/`primaryStory`
+  change is refused by `preview-rebuild.mjs` (`[CONFIG_STALE]`); re-run the driver instead.
 - ListTable and ResponsiveRecordList are `cardMode: "column"`: in the 3-column grid their member
   column collapsed to one character per line, though the per-story review sheets looked fine. When
   grading a list or table, look at the grid card `ds-bundle/_screenshots/<group>__<Name>.png` too.

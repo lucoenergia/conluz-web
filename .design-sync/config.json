@@ -130,6 +130,11 @@
     "SharingAgreementFormDialog": "../groups/dialogs.md"
   },
   "overrides": {
+    "InfoHint": {
+      "cardMode": "single",
+      "primaryStory": "Open",
+      "viewport": "480x240"
+    },
     "RowActionsMenu": {
       "cardMode": "single",
       "viewport": "480x320"
