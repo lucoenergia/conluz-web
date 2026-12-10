@@ -78,11 +78,6 @@ describe("ObservedSharingHelp", () => {
           "Total: La suma de cada columna. El total de Aporte es la producción no atribuida. Si la cifra total es negativa, algún dato de Datadis es erróneo.",
       ],
       [
-        "Días incompletos",
-        "los días del periodo analizado en que Datadis no tiene datos de un punto para todas las horas, contados desde su primer dato publicado. Se listan para todo el periodo analizado, no solo para el de un acuerdo. Explican la parte sin datos de la producción no atribuida.",
-      ],
-      ["Horas sin datos", "las horas de esos días que no tienen ningún dato publicado en Datadis."],
-      [
         "Sale del reparto",
         "un punto que no está en este acuerdo, o que pasa a 0 % después de tener más de 0 en el acuerdo anterior.",
       ],
@@ -209,7 +204,7 @@ describe("ObservedSharingHelp", () => {
     ]);
   });
 
-  test("UI-AGR-038: explains the unattributed production's breakdown, its columns and sign, the share not registered or not observable, and the data gaps", async () => {
+  test("UI-AGR-038: explains the unattributed production's breakdown, its columns and sign, and the share not registered or not observable", async () => {
     const { dialog } = await openHelp();
     const glossary = Object.fromEntries(entries(within(dialog).getByRole("region", { name: "Términos" })));
     const breakdown = glossary["Producción no atribuida (1 − Σβ)"];
@@ -220,8 +215,6 @@ describe("ObservedSharingHelp", () => {
     expect(breakdown).toContain("Positivo: recibió de menos. Negativo: recibió de más.");
     expect(breakdown).toContain("Si la cifra total es negativa, algún dato de Datadis es erróneo.");
     expect(breakdown).not.toMatch(/\bresto\b\. Cerca de 0/);
-    expect(glossary["Días incompletos"]).toMatch(/^los días del periodo analizado en que Datadis no tiene datos de un punto para todas las horas/);
-    expect(glossary["Horas sin datos"]).toBe("las horas de esos días que no tienen ningún dato publicado en Datadis.");
   });
 
   test("UI-AGR-038: defines 'Anomalía sin acuerdo' as its InfoHint does", async () => {

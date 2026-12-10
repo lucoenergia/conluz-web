@@ -1018,7 +1018,7 @@ describe("the unattributed production, the data gaps and the early and late appl
     expect(within(card("Reparto inicial 2023")).queryByText("Producción no atribuida")).not.toBeInTheDocument();
   });
 
-  test("UI-AGR-052: the plant's page lists no data gaps, which are on each agreement's page", () => {
+  test("the plant's page lists no data gaps (#486)", () => {
     renderWith({
       analysis: buildObservationAnalysis({
         analysedFrom: "2023-04-01",

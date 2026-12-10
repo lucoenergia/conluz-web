@@ -33,7 +33,6 @@ import {
   buildSharingAgreementReference,
   buildSharingAnomaly,
   buildSharingAnomalyCounts,
-  buildSupplyDataGap,
   buildUnallocatedShare,
   buildUnallocatedSupply,
 } from "../../../test/fixtures";
@@ -1833,42 +1832,6 @@ describe("the unattributed production's breakdown (#477)", () => {
       renderPage({ observation: withShare(), hash: "#produccion-no-atribuida" });
 
       await waitFor(() => expect(screen.getByRole("heading", { name: "Producción no atribuida" })).toHaveFocus());
-    });
-  });
-
-  describe("the data gaps", () => {
-    function withGaps(analysis: Parameters<typeof buildObservationAnalysis>[0]) {
-      return withShare(BREAKDOWN, {
-        analysis: buildObservationAnalysis({ analysedFrom: "2023-04-01", analysedTo: "2026-10-31", ...analysis }),
-      });
-    }
-    const gaps = () => within(section()).getByRole("region", { name: "Días incompletos" });
-
-    test("UI-AGR-052: each supply's incomplete days and missing hours, in the backend's order, then the plant's, over the analysed range", () => {
-      renderPage({
-        observation: withGaps({
-          dataGaps: [
-            buildSupplyDataGap({ supply: OESTE, incompleteDays: 30, missingHours: 700 }),
-            buildSupplyDataGap({ supply: SUR, incompleteDays: 1, missingHours: 3 }),
-          ],
-          plantDataGaps: { incompleteDays: 2, missingHours: 5 },
-        }),
-      });
-
-      expect(within(gaps()).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-        "Casa OesteES0031000000000004JN0F30 días incompletos · 700 h sin datos",
-        "Casa SurES0031000000000002JN0F1 día incompleto · 3 h sin datos",
-        "Planta (su propio punto de suministro)2 días incompletos · 5 h sin datos",
-      ]);
-      expect(within(gaps()).getByText("Del 1 abr 2023 al 31 oct 2026 (todo el periodo analizado)")).toBeInTheDocument();
-      expect(gaps().textContent).not.toMatch(/excluid/i);
-    });
-
-    test("UI-AGR-052: with no gap, and the plant missing no hour, it says so", () => {
-      renderPage({ observation: withGaps({ dataGaps: [], plantDataGaps: { incompleteDays: 0, missingHours: 0 } }) });
-
-      expect(within(gaps()).queryByRole("listitem")).not.toBeInTheDocument();
-      expect(within(gaps()).getByText("Ningún punto tiene días incompletos en el periodo analizado.")).toBeInTheDocument();
     });
   });
 

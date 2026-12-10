@@ -186,8 +186,6 @@ interface UnattributedProductionSectionProps {
   share: UnallocatedShareResponse;
   /** The hash of a supply's row on the page, or undefined when the page lists none for it. */
   rowHash: (supplyId: string) => string | undefined;
-  /** What follows the breakdown: the data gaps (UI-AGR-052). */
-  children?: ReactNode;
 }
 
 /**
@@ -200,7 +198,7 @@ interface UnattributedProductionSectionProps {
  * supply leads to its own row of the page. An impossible total keeps its
  * warning (UI-AGR-039).
  */
-export const UnattributedProductionSection: FC<UnattributedProductionSectionProps> = ({ share, rowHash, children }) => {
+export const UnattributedProductionSection: FC<UnattributedProductionSectionProps> = ({ share, rowHash }) => {
   const layout = useListLayout();
   const rows = breakdownRows(share);
   const impossible = isImpossibleUnattributedShare(share.unallocated);
@@ -295,7 +293,6 @@ export const UnattributedProductionSection: FC<UnattributedProductionSectionProp
           />
         }
       />
-      {children}
     </Box>
   );
 };

@@ -197,7 +197,7 @@ const AnalysedState: FC<{ plantId: string; plant: PlantResponse; observation: Pl
         </Box>
       </Box>
 
-      {/* Each agreement's anomalies and data gaps are on its own page; only those attributed to none are listed here (UI-AGR-023). */}
+      {/* Each agreement's anomalies are on its own page; only those attributed to none are listed here (UI-AGR-023). */}
       {observation.unattributedAnomalies.length > 0 && (
         <UnattributedAnomaliesSection plant={plant} observation={observation} />
       )}
