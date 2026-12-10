@@ -633,10 +633,12 @@ is in force today.
   faltó (+) / le sobró (−)": "En los días con datos, la energía que le correspondía por su β
   registrada menos la que recibió, en puntos de la producción de la planta del periodo. Positivo:
   recibió de menos. Negativo: recibió de más."; "Aporte": "Lo que el punto suma a la producción no
-  atribuida: Sin datos + Le faltó. El total de esta columna es la producción no atribuida."; "Sin
-  registrar o no observable": "La parte del acuerdo que no está registrada para ningún punto, o
-  que es de puntos que el análisis no puede observar."; the total: "La suma de cada columna. El
-  total de Aporte es la producción no atribuida.". Below the list table's width, the four column
+  atribuida: Sin datos + Le faltó. El total de esta columna es la producción no atribuida. Cada
+  cifra se redondea por separado, así que una suma puede diferir en 0,1."; "Sin registrar o no
+  observable": "La parte del acuerdo que no está registrada para ningún punto, o que es de puntos
+  que el análisis no puede observar."; the total: "La suma de cada columna. El total de Aporte es
+  la producción no atribuida. Cada cifra se redondea por separado, así que una suma puede diferir
+  en 0,1.". Below the list table's width, the four column
   helps MUST show once, above the stacked rows. On the plant's page, next to the "Anomalías sin
   acuerdo" heading: "Conluz asigna cada anomalía al acuerdo que Datadis muestra aplicado para ese
   punto cuando la anomalía empieza. Si empieza antes de que se observe ningún acuerdo aplicado para
@@ -644,7 +646,8 @@ is in force today.
   acuerdo al que asignarla y no tiene β esperada.", which the dialog MUST give for "Anomalía sin
   acuerdo"; next to the header's count, the text of UI-AGR-023. The dialog's breakdown entries MUST
   read as these helps, and its total MUST add "Si la cifra total es negativa, algún dato de
-  Datadis es erróneo.".
+  Datadis es erróneo.". Its "Resto de puntos" entry MUST read "Los puntos cuyo Sin datos y Le
+  faltó no llegan a ±0,05 pp, sumados en una fila."
 - **Rationale:** The view is read by admins who are not analysts; a status or a figure is only
   useful when its meaning is one tap away from where it is shown. Listing from the client's values
   means a status the backend adds cannot reach the view unexplained. One entry point, named as the
@@ -660,7 +663,11 @@ is in force today.
   opening the dialog, so each figure says it where it is read; the dialog stays the full
   reference, and a help that opened it would be the second way in the dialog rules out. The
   column helps are given once on a phone: four buttons on every stacked row would bury the figures.
-  The text is announced once, so a screen reader does not read it twice.
+  The text is announced once, so a screen reader does not read it twice. Each figure is rounded
+  on its own while the sums are exact, so a row can read 3,0 + 1,1 = 4,2; the helps of the two
+  sums say so rather than let the admin take it for an error. The rest is summed over the two
+  parts the ±0.05 points threshold applies to, so its entry names them rather than "columns",
+  which the breakdown now has three of.
 - **Implements:** n/a
 - **Source:** #419; the legal activation date and the early and late applications: #470,
   lucoenergia/conluz#658; the breakdown: #477; the inline help and "Anomalía sin acuerdo", and
