@@ -1975,3 +1975,163 @@ describe("the unattributed production's breakdown (#477)", () => {
     });
   });
 });
+
+describe("the breakdown that adds up, and its inline help (#486)", () => {
+  // In the backend's order: Casa Oeste without data 61 days at β 23,3333 %,
+  // Casa Sur receiving 0,8 points more than its β, Casa Este with β 0 and 30
+  // days without data, and two supplies under ±0.05 points each. 5,16 % =
+  // 3,08 points without data + 0,58 points lacked + 1,5 points not registered.
+  const ADDING_UP = buildUnallocatedShare({
+    days: 200,
+    ...APPLIED_WINDOW,
+    unregisteredShare: 0.015,
+    supplies: [
+      buildUnallocatedSupply({ supply: OESTE, registeredBeta: 0.233333, shareWithoutData: 0.03, deviation: -0.011, daysWithoutData: 61 }),
+      buildUnallocatedSupply({ supply: SUR, registeredBeta: 0.05, deviation: 0.008 }),
+      buildUnallocatedSupply({ supply: ESTE, registeredBeta: 0, deviation: -0.002, daysWithoutData: 30 }),
+      buildUnallocatedSupply({ supply: NORTE, registeredBeta: 0.0315, shareWithoutData: 0.0004, deviation: -0.0004 }),
+      buildUnallocatedSupply({ supply: TALLER, registeredBeta: 0.02, shareWithoutData: 0.0004, deviation: -0.0004 }),
+    ],
+  });
+
+  function renderWithShare(share = ADDING_UP, recommendations?: Recommendation[]) {
+    const fixture = observationFixture();
+    renderPage({
+      observation: query.success<typeof getSharingAgreementObservation>({
+        ...fixture,
+        summary: { ...fixture.summary, unallocatedShare: share, ...(recommendations && { recommendations }) },
+      }),
+    });
+  }
+
+  const section = () => screen.getByRole("region", { name: "Producción no atribuida" });
+  const cells = (name: RegExp) =>
+    within(within(section()).getByRole("row", { name })).getAllByRole("cell").map((cell) => cell.textContent);
+
+  test("UI-AGR-051: a supply reads its share without data with its days and production share, what it lacked, and its Aporte", () => {
+    renderWithShare();
+
+    expect(cells(/^Casa Oeste/).slice(1)).toEqual([
+      "23,3333\u00a0%",
+      "3,0 pp61 días sin datos · 12,9\u00a0% de la producción",
+      "+1,1 pp",
+      "4,1 pp",
+    ]);
+  });
+
+  test("UI-AGR-051: a supply that received 0,8 points more than its β lacked −0,8 points, and adds −0,8 points", () => {
+    renderWithShare();
+
+    expect(cells(/^Casa Sur/).slice(3)).toEqual(["−0,8 pp", "−0,8 pp"]);
+  });
+
+  test("UI-AGR-051: a supply with β 0 gives its days without data and no production share", () => {
+    renderWithShare();
+
+    expect(cells(/^Casa Este/).slice(1, 3)).toEqual(["0,0000\u00a0%", "0,0 pp30 días sin datos"]);
+    // Where β is above 0, the same line gives the share.
+    expect(cells(/^Casa Oeste/)[2]).toMatch(/61 días sin datos · 12,9\u00a0% de la producción$/);
+  });
+
+  test("UI-AGR-051: the total row sums each column, 'Resto de puntos' and the share not registered included, and its Aporte is the unattributed production", () => {
+    expect(ADDING_UP.unallocated).toBe(0.0516);
+    renderWithShare();
+
+    expect(cells(/^Resto de puntos/).slice(1)).toEqual(["—", "0,1 pp", "+0,1 pp", "0,2 pp"]);
+    expect(cells(/^Sin registrar o no observable/).slice(1)).toEqual(["—", "—", "—", "1,5 pp"]);
+    // 3,0 + 0,0 + 0,0 + 0,1 points without data; +1,1 − 0,8 + 0,2 + 0,1 points lacked; their Aporte and 1,5 points.
+    expect(cells(/^Total/).slice(1)).toEqual(["—", "3,1 pp", "+0,6 pp", "5,2 pp"]);
+  });
+
+  test("UI-AGR-039: the unattributed production's finding states the breakdown's totals", () => {
+    renderWithShare();
+    const [, withoutData, lacked, contribution] = cells(/^Total/).slice(1);
+    const finding = within(screen.getByRole("region", { name: "Qué revisar" })).getAllByRole("listitem").at(-1)!;
+
+    expect(finding).toHaveTextContent(
+      `5,2 % de la producción no llegó a ningún punto con datos: ${withoutData} por puntos sin datos y ${lacked} de lo que faltó o sobró a los puntos con datos y +1,5 pp sin registrar o no observable.`,
+    );
+    expect(contribution).toBe("5,2 pp");
+  });
+
+  test("UI-AGR-039: with nothing unregistered, the sentence ends with what the supplies lacked", () => {
+    renderWithShare(buildUnallocatedShare({ days: 200, ...APPLIED_WINDOW, supplies: ADDING_UP.supplies }));
+    const finding = within(screen.getByRole("region", { name: "Qué revisar" })).getAllByRole("listitem").at(-1)!;
+
+    expect(finding).toHaveTextContent(
+      "3,7 % de la producción no llegó a ningún punto con datos: 3,1 pp por puntos sin datos y +0,6 pp de lo que faltó o sobró a los puntos con datos.Ver desglose",
+    );
+    expect(within(section()).queryByText("Sin registrar o no observable")).not.toBeInTheDocument();
+  });
+
+  test.each([
+    ["β registrada", "El coeficiente del punto en este acuerdo."],
+    [
+      "Sin datos",
+      "La energía que le correspondía por su β registrada en los días en que Datadis no tiene sus datos, en puntos de la producción de la planta del periodo. Debajo: cuántos días son y qué parte de la producción cayó en ellos.",
+    ],
+    [
+      "Le faltó (+) / le sobró (−)",
+      "En los días con datos, la energía que le correspondía por su β registrada menos la que recibió, en puntos de la producción de la planta del periodo. Positivo: recibió de menos. Negativo: recibió de más.",
+    ],
+    [
+      "Aporte",
+      "Lo que el punto suma a la producción no atribuida: Sin datos + Le faltó. El total de esta columna es la producción no atribuida.",
+    ],
+    [
+      "Sin registrar o no observable",
+      "La parte del acuerdo que no está registrada para ningún punto, o que es de puntos que el análisis no puede observar.",
+    ],
+    ["Total", "La suma de cada columna. El total de Aporte es la producción no atribuida."],
+  ])("UI-AGR-038: the help next to '%s' opens on click and is announced", async (field, text) => {
+    const user = userEvent.setup();
+    renderWithShare();
+    const button = within(section()).getByRole("button", { name: `Qué es ${field}` });
+
+    await user.click(button);
+
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(within(section()).getAllByRole("status").map((region) => region.textContent)).toContain(text);
+  });
+
+  test("UI-AGR-038: a column's help opens from the keyboard and closes with Escape", async () => {
+    const user = userEvent.setup();
+    renderWithShare();
+    const button = within(section()).getByRole("button", { name: "Qué es Aporte" });
+
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect(button).toHaveAttribute("aria-expanded", "true");
+
+    await user.keyboard("{Escape}");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveFocus();
+  });
+
+  test("UI-AGR-038: on a phone, each column's help is given once, above the stacked rows", () => {
+    const width = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 390 });
+    try {
+      renderWithShare();
+
+      for (const field of ["β registrada", "Sin datos", "Le faltó (+) / le sobró (−)", "Aporte"]) {
+        expect(within(section()).getAllByRole("button", { name: `Qué es ${field}` }), field).toHaveLength(1);
+      }
+      expect(within(section()).getAllByRole("button", { name: "Qué es Total" })).toHaveLength(1);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
+    }
+  });
+
+  test("UI-AGR-039: 'Qué revisar' follows the page's sections: the dates, the anomalies, then the impossible value", () => {
+    renderWithShare(
+      buildUnallocatedShare({ ...APPLIED_WINDOW, unallocated: -0.4748, supplies: [] }),
+      // The backend returns the anomalies before the dates.
+      [Recommendation.REVIEW_ANOMALIES, Recommendation.SET_DATES],
+    );
+    const findings = within(screen.getByRole("region", { name: "Qué revisar" })).getAllByRole("listitem");
+
+    expect(findings.map((item) => within(item).getByRole("link").textContent)).toEqual(["Fijar fechas", "Ver anomalías", "Ver desglose"]);
+    expect(findings[2]).toHaveTextContent(/^Reparto mayor que la producción/);
+  });
+});

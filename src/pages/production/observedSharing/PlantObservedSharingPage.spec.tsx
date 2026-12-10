@@ -1035,3 +1035,160 @@ describe("the unattributed production, the data gaps and the early and late appl
     expect(screen.queryByText(/días incompletos/)).not.toBeInTheDocument();
   });
 });
+
+describe("agreement summaries and the anomalies attributed to no agreement (#486)", () => {
+  const CLAIM_BUTTON = "Preparar texto de reclamación";
+  // Two anomalies attributed to "Reparto 2025" (Casa Norte, Casa Sur) and two to none.
+  const UNATTRIBUTED = [
+    buildSharingAnomaly({
+      id: "u-oeste",
+      supply: OESTE,
+      type: SharingAnomalyResponseType.UNKNOWN_COEFFICIENT,
+      start: { from: "2022-06-01", to: "2022-06-01" },
+      end: "2022-08-31",
+      observedBeta: 0.011,
+      observedValidDays: 40,
+    }),
+    buildSharingAnomaly({
+      id: "u-este",
+      supply: ESTE,
+      type: SharingAnomalyResponseType.ENERGY_OUTSIDE_AGREEMENT,
+      start: { from: "2022-01-01", to: "2022-01-01" },
+      end: "2022-03-31",
+      observedBeta: 0.02,
+      observedValidDays: 30,
+    }),
+  ];
+  const withUnattributed = (unattributedAnomalies = UNATTRIBUTED) =>
+    query.success<typeof getPlantSharingObservation>(observationFixture({ unattributedAnomalies }));
+  const header = () => screen.getByTestId("detail-header");
+  const section = () => screen.getByRole("region", { name: "Anomalías sin acuerdo" });
+
+  afterEach(async () => {
+    // An overlay left open gives its history entry back on unmount.
+    cleanup();
+    await act(() => overlayHistorySettled());
+  });
+
+  test("UI-AGR-023: the page lists no attributed anomaly and no 'Días incompletos'; each card keeps its counts, findings and links", () => {
+    renderPage({ observation: withUnattributed() });
+
+    // Casa Norte's and Casa Sur's anomalies are attributed to "Reparto 2025": its card counts them, its page lists them.
+    expect(screen.queryByRole("region", { name: /^Casa (Norte|Sur)/, hidden: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("row", { name: /Coeficiente no registrado.*2025|Vuelve a un coeficiente anterior/, hidden: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Días incompletos" })).not.toBeInTheDocument();
+    const revised = card("Reparto 2025");
+    expect(within(revised).getAllByRole("listitem").map((item) => item.textContent)).toEqual(
+      expect.arrayContaining(["1 Coeficiente no registrado", "1 Vuelve a un coeficiente anterior"]),
+    );
+    expect(within(revised).getByText("Anomalías · 2")).toBeInTheDocument();
+    expect(within(revised).getByText("Qué revisar")).toBeInTheDocument();
+    expect(within(revised).getByRole("link", { name: "Ver anomalías" })).toHaveAttribute(
+      "href",
+      `/plants/${PLANT_ID}/sharing-agreements/observed/revised#anomalias`,
+    );
+  });
+
+  test("UI-AGR-023: 'Anomalías sin acuerdo' follows the agreement cards and lists only the anomalies attributed to none", () => {
+    renderPage({ observation: withUnattributed() });
+
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+    expect(headings.indexOf("Anomalías sin acuerdo")).toBe(headings.indexOf("Acuerdos") + 1);
+    expect(within(section()).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      expect.stringContaining("Casa Oeste"),
+      expect.stringContaining("Casa Este"),
+    ]);
+  });
+
+  test("UI-AGR-038: the InfoHint next to 'Anomalías sin acuerdo' says how an anomaly is attributed", async () => {
+    const user = userEvent.setup();
+    renderPage({ observation: withUnattributed() });
+
+    await user.click(within(section()).getByRole("button", { name: "Qué es Anomalías sin acuerdo" }));
+
+    expect(within(section()).getByRole("status")).toHaveTextContent(
+      /^Conluz asigna cada anomalía al acuerdo que Datadis muestra aplicado para ese punto cuando la anomalía empieza\. Si empieza antes de que se observe ningún acuerdo aplicado para el punto \(por ejemplo, con datos anteriores al primer acuerdo, o con datos erróneos\), no hay acuerdo al que asignarla y no tiene β esperada\.$/,
+    );
+  });
+
+  test("UI-AGR-024: each anomaly attributed to none says 'Sin acuerdo aplicado' where an expected β would be", () => {
+    renderPage({ observation: withUnattributed() });
+
+    for (const name of [/Coeficiente no registrado/, /Recibe energía fuera del acuerdo/]) {
+      expect(within(section()).getByRole("row", { name, hidden: true })).toHaveTextContent(/Sin acuerdo aplicado · β observada/);
+    }
+    expect(section().textContent).not.toMatch(/β esperada/);
+  });
+
+  test("UI-AGR-046, UI-AGR-047: the section's claim lists the anomalies attributed to none, in the page's order, and never an attributed one", async () => {
+    const user = userEvent.setup();
+    renderPage({ observation: withUnattributed() });
+
+    expect(screen.getAllByRole("button", { name: CLAIM_BUTTON })).toHaveLength(1);
+    await user.click(within(section()).getByRole("button", { name: CLAIM_BUTTON }));
+    await act(() => overlayHistorySettled());
+    const dialog = screen.getByRole("dialog", { name: "Texto de reclamación" });
+    const text = (within(dialog).getByRole("textbox", { name: "Texto de reclamación" }) as HTMLTextAreaElement).value;
+
+    expect(text).toContain(`1. CUPS ${OESTE.code}.`);
+    expect(text).toContain(`2. CUPS ${ESTE.code}.`);
+    expect(text).not.toMatch(/^3\. /m);
+    expect(text).not.toContain(NORTE.code);
+    expect(text).not.toContain(SUR.code);
+  });
+
+  test("UI-AGR-023, UI-AGR-046: with attributed anomalies only, neither the section nor any claim button appears", () => {
+    renderPage({ observation: withUnattributed([]) });
+
+    expect(card("Reparto 2025")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^Anomalías/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: CLAIM_BUTTON })).not.toBeInTheDocument();
+  });
+
+  test("UI-AGR-023: the header counts only the anomalies attributed to none: 1 among several attributed ones", async () => {
+    const user = userEvent.setup();
+    renderPage({ observation: withUnattributed([UNATTRIBUTED[1]]) });
+
+    expect(within(header()).getByText("Anomalías sin acuerdo").nextElementSibling).toHaveTextContent(/^1$/);
+    expect(within(header()).queryByText(/^Anomalías$/)).not.toBeInTheDocument();
+    await user.click(within(header()).getByRole("button", { name: "Qué es Anomalías sin acuerdo" }));
+    // The header has live regions of its own: the hint's is the one that now holds text.
+    expect(within(header()).getAllByRole("status").map((region) => region.textContent)).toContain(
+      "Las anomalías de cada acuerdo se cuentan en su tarjeta y se listan en la página del acuerdo; aquí solo se cuentan las que no se asignan a ninguno.",
+    );
+  });
+
+  test("UI-AGR-023: with no anomaly attributed to none, the header has no anomaly count", () => {
+    renderPage({ observation: withUnattributed([]) });
+
+    expect(within(header()).getByText("Puntos con datos")).toBeInTheDocument();
+    expect(within(header()).queryByText(/^Anomalías/)).not.toBeInTheDocument();
+  });
+
+  test("UI-AGR-039: a card lists its findings in the order of the agreement page's sections, the impossible value last", () => {
+    renderPage({
+      observation: query.success<typeof getPlantSharingObservation>(
+        observationFixture({
+          sharingAgreements: [
+            {
+              ...REVISED,
+              // The backend returns the anomalies before the dates.
+              recommendations: [Recommendation.REVIEW_ANOMALIES, Recommendation.SET_DATES],
+              unallocatedShare: { ...REVISED.unallocatedShare!, unallocated: -0.4748, unregisteredShare: -0.5048 },
+            },
+          ],
+        }),
+      ),
+    });
+    const findings = within(within(card("Reparto 2025")).getByText("Qué revisar").nextElementSibling as HTMLElement).getAllByRole(
+      "listitem",
+    );
+
+    expect(findings.map((item) => within(item).getByRole("link").textContent)).toEqual([
+      "Fijar fechas",
+      "Ver anomalías",
+      "Ver desglose",
+    ]);
+    expect(findings[2]).toHaveTextContent(/^Reparto mayor que la producción/);
+  });
+});

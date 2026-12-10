@@ -66,6 +66,15 @@ describe("observed sharing formatting", () => {
     );
   });
 
+  test("UI-AGR-024: an anomaly attributed to no agreement says 'Sin acuerdo aplicado' where its expected β would be", () => {
+    expect(formatAnomalyDetail({ type: "ENERGY_OUTSIDE_AGREEMENT", end: null, expectedBeta: null, observedBeta: 0.02, observedValidDays: 30 }, null, false)).toBe(
+      percent("Sin acuerdo aplicado · β observada 2,0000 % · 30 días medibles").replace(" %", "\u00a0%"),
+    );
+    expect(formatAnomalyDetail({ type: "UNKNOWN_COEFFICIENT", end: null, expectedBeta: null, observedBeta: 0.0412, observedValidDays: 1 }, null, false)).toBe(
+      percent("Sin acuerdo aplicado · β observada 4,1200 % · 1 día medible").replace(" %", "\u00a0%"),
+    );
+  });
+
   test("UI-AGR-023: an agreement's application reads its most frequent observed date, or why there is none", () => {
     const application = (overrides: Parameters<typeof buildObservationSummary>[0]) =>
       formatAgreementApplication(buildObservationSummary(overrides));

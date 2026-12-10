@@ -223,4 +223,13 @@ describe("ObservedSharingHelp", () => {
     expect(glossary["Días incompletos"]).toMatch(/^los días del periodo analizado en que Datadis no tiene datos de un punto para todas las horas/);
     expect(glossary["Horas sin datos"]).toBe("las horas de esos días que no tienen ningún dato publicado en Datadis.");
   });
+
+  test("UI-AGR-038: defines 'Anomalía sin acuerdo' as its InfoHint does", async () => {
+    const { dialog } = await openHelp();
+    const glossary = Object.fromEntries(entries(within(dialog).getByRole("region", { name: "Términos" })));
+
+    expect(glossary["Anomalía sin acuerdo"]).toBe(
+      "Conluz asigna cada anomalía al acuerdo que Datadis muestra aplicado para ese punto cuando la anomalía empieza. Si empieza antes de que se observe ningún acuerdo aplicado para el punto (por ejemplo, con datos anteriores al primer acuerdo, o con datos erróneos), no hay acuerdo al que asignarla y no tiene β esperada.",
+    );
+  });
 });

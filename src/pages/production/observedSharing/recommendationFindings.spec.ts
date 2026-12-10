@@ -287,4 +287,22 @@ describe("the unattributed production as a finding (#477)", () => {
     ]);
     expect(findings[1]).toMatchObject({ tone: "warning", detail: "Los puntos reciben un 47,5\u00a0% más de lo que produce la planta." });
   });
+
+  test("UI-AGR-039: an impossible value takes the breakdown's place, after the dates and the anomalies the backend returned first", () => {
+    const findings = recommendationFindings(
+      "plant-a",
+      summary({
+        unallocatedShare: buildUnallocatedShare({ unallocated: -0.4748 }),
+        anomalyCounts: buildSharingAnomalyCounts({ reverted: 2 }),
+        recommendations: [Recommendation.REVIEW_ANOMALIES, Recommendation.SET_DATES],
+      }),
+    );
+
+    expect(findings.map((finding) => finding.kind)).toEqual([
+      Recommendation.SET_DATES,
+      Recommendation.REVIEW_ANOMALIES,
+      "UNATTRIBUTED_PRODUCTION",
+    ]);
+    expect(findings[2]).toMatchObject({ tone: "warning", title: "Reparto mayor que la producción" });
+  });
 });
