@@ -22,10 +22,10 @@ breakdown, and each row's measurable days (#419), and coefficients not applied t
 and supplies swapped with each other (#451), and the claim to the distributor prepared from a
 plant's or one agreement's anomalies (#436), and each agreement's legal activation date with the
 early and late applications measured against it, and their claim (#470), and the unattributed
-production broken down per supply, each supply's data gaps and the evidence of early and late
-applications (#477), and the plant's page reduced to the agreements' summaries and the anomalies
-attributed to none, "Qué revisar" in the page's order, the breakdown as a sum and the inline help
-of its figures (#486). Not exhaustive: other sharing-agreement behaviour is not yet specified here. The rules every records
+production broken down per supply and the evidence of early and late applications (#477), and the
+plant's page reduced to the agreements' summaries and the anomalies attributed to none, "Qué
+revisar" in the page's order, the breakdown as a sum, the inline help of its figures and the data
+gaps no longer listed (#486). Not exhaustive: other sharing-agreement behaviour is not yet specified here. The rules every records
 list shares, the agreement list among them, are in [`record-lists.md`](record-lists.md).
 
 ## Purpose
@@ -349,7 +349,7 @@ is in force today.
   is compared faster than one at the end of a label of its own length, and the statuses that hold
   rows stand out from those that hold none. A supply leaves whether it is absent from the agreement
   or its coefficient drops to 0 %; the card counts both, as the agreement's page lists both
-  (UI-AGR-030). The plant's page repeated each agreement's anomalies and data gaps and grew long;
+  (UI-AGR-030). The plant's page repeated each agreement's anomalies and grew long;
   an anomaly is listed, and claimed, on the one page that owns it. An anomaly attributed to no
   agreement belongs to no agreement's page, so the plant's is its only place, and an admin must
   know why it is there rather than on an agreement's page. A header count of anomalies the page no
@@ -613,8 +613,7 @@ is in force today.
   fewer measurable days than calendar days), the agreement's application period, each supply's
   period, anomalía sin acuerdo, producción no atribuida (1 − Σβ) with its breakdown (UI-AGR-051):
   "Sin datos", "Le faltó (+) / le sobró (−)" with what each sign means, "Aporte", "Resto de puntos",
-  "Sin registrar o no observable" and the total, días incompletos, horas sin datos, sale del reparto and
-  activación legal, and MUST list
+  "Sin registrar o no observable" and the total, sale del reparto and activación legal, and MUST list
   every coefficient status, leaving status and anomaly type of the client, each under the label the
   view shows it with. "Activación legal" MUST say how the date follows from the sent date under the
   Orden TED/1247/2021 (a file sent from the 1st to the 10th of a month applies from the 1st of the
@@ -664,8 +663,8 @@ is in force today.
   The text is announced once, so a screen reader does not read it twice.
 - **Implements:** n/a
 - **Source:** #419; the legal activation date and the early and late applications: #470,
-  lucoenergia/conluz#658; the breakdown and the data gaps: #477; the inline help and "Anomalía sin
-  acuerdo": #486
+  lucoenergia/conluz#658; the breakdown: #477; the inline help and "Anomalía sin acuerdo", and
+  días incompletos and horas sin datos no longer defined: #486
 
 ### UI-AGR-039 — The unattributed production is listed under "Qué revisar" when it matters, in the page's order
 
@@ -980,7 +979,7 @@ is in force today.
 
 ### UI-AGR-052 — The agreement page lists each supply's incomplete days and missing hours
 
-- **Status:** Active
+- **Status:** Removed in #486 (neither observed sharing page lists the data gaps any more)
 - **Rule:** The agreement's observed sharing page MUST show "Días incompletos" in its "Producción no
   atribuida" section, after the breakdown, and so only when it has that section (UI-AGR-051); the
   plant's page MUST NOT show them. It MUST say "<analysed range> (todo el periodo analizado)", the range written as
