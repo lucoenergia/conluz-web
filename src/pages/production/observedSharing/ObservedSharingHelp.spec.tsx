@@ -52,6 +52,10 @@ describe("ObservedSharingHelp", () => {
         "la parte de la producción de la planta que el punto recibió según Datadis, como mediana de sus días medibles.",
       ],
       [
+        "Anomalía sin acuerdo",
+        "Conluz asigna cada anomalía al acuerdo que Datadis muestra aplicado para ese punto cuando la anomalía empieza. Si empieza antes de que se observe ningún acuerdo aplicado para el punto (por ejemplo, con datos anteriores al primer acuerdo, o con datos erróneos), no hay acuerdo al que asignarla y no tiene β esperada.",
+      ],
+      [
         "Día medible",
         "un día con datos completos del punto y de la planta en Datadis, en el que la planta produjo al menos 12 kWh (o 0,5 kWh por kWp si es más). Solo estos días se usan para comparar; no indica que el día sea correcto o incorrecto. Por eso un periodo tiene menos días medibles que días naturales: se descartan los días de poca producción (sobre todo en invierno) y los días sin datos completos.",
       ],
@@ -66,17 +70,13 @@ describe("ObservedSharingHelp", () => {
       [
         "Producción no atribuida (1 − Σβ)",
         "de toda la energía que produjo la planta en los días medibles en que se aplicaba el acuerdo, la parte que Datadis no muestra en ningún punto con datos. Σβ es la suma de lo que recibieron los puntos. Su desglose, en puntos porcentuales (pp) de la producción, la reparte así:" +
-          "Sin datos: la parte registrada de un punto en los días en que no tenía datos, con cuántos fueron. Es normal y no indica un error;" +
-          "Recibido de más (+) / de menos (−): lo que el punto recibió en los días con datos, menos lo que le correspondía por su β registrada. Positivo: recibió más de lo registrado, y la producción no atribuida baja; negativo: recibió menos, y sube;" +
-          "Resto de puntos: la suma de los puntos que no llegan a 0,05 pp en ninguna de las dos columnas;" +
-          "Sin registrar o no observable: la parte que el acuerdo no registra en ningún punto (sus coeficientes no suman 100 %) y la de los puntos cuya energía el análisis no puede observar;" +
-          "Total: la producción no atribuida, igual a «Sin datos» más «Sin registrar o no observable», menos «Recibido de más». Si la cifra total es negativa, algún dato de Datadis es erróneo.",
+          "Sin datos: La energía que le correspondía por su β registrada en los días en que Datadis no tiene sus datos, en puntos de la producción de la planta del periodo. Debajo: cuántos días son y qué parte de la producción cayó en ellos." +
+          "Le faltó (+) / le sobró (−): En los días con datos, la energía que le correspondía por su β registrada menos la que recibió, en puntos de la producción de la planta del periodo. Positivo: recibió de menos. Negativo: recibió de más." +
+          "Aporte: Lo que el punto suma a la producción no atribuida: Sin datos + Le faltó. El total de esta columna es la producción no atribuida. Cada cifra se redondea por separado, así que una suma puede diferir en 0,1." +
+          "Resto de puntos: Los puntos cuyo Sin datos y Le faltó no llegan a ±0,05 pp, sumados en una fila." +
+          "Sin registrar o no observable: La parte del acuerdo que no está registrada para ningún punto, o que es de puntos que el análisis no puede observar." +
+          "Total: La suma de cada columna. El total de Aporte es la producción no atribuida. Cada cifra se redondea por separado, así que una suma puede diferir en 0,1. Si la cifra total es negativa, algún dato de Datadis es erróneo.",
       ],
-      [
-        "Días incompletos",
-        "los días del periodo analizado en que Datadis no tiene datos de un punto para todas las horas, contados desde su primer dato publicado. Se listan para todo el periodo analizado, no solo para el de un acuerdo. Explican la parte sin datos de la producción no atribuida.",
-      ],
-      ["Horas sin datos", "las horas de esos días que no tienen ningún dato publicado en Datadis."],
       [
         "Sale del reparto",
         "un punto que no está en este acuerdo, o que pasa a 0 % después de tener más de 0 en el acuerdo anterior.",
@@ -91,7 +91,7 @@ describe("ObservedSharingHelp", () => {
   test("UI-AGR-038: lists the agreement's period and each supply's period after 'Día medible', before the unattributed production", async () => {
     const { dialog } = await openHelp();
 
-    expect(terms(within(dialog).getByRole("region", { name: "Términos" })).slice(3, 6)).toEqual([
+    expect(terms(within(dialog).getByRole("region", { name: "Términos" })).slice(4, 7)).toEqual([
       "Día medible",
       "Periodo de aplicación del acuerdo",
       "Periodo de cada punto",
@@ -204,17 +204,34 @@ describe("ObservedSharingHelp", () => {
     ]);
   });
 
-  test("UI-AGR-038: explains the unattributed production's breakdown, its columns and sign, the share not registered or not observable, and the data gaps", async () => {
+  test("UI-AGR-038: explains the unattributed production's breakdown, its columns and sign, and the share not registered or not observable", async () => {
     const { dialog } = await openHelp();
     const glossary = Object.fromEntries(entries(within(dialog).getByRole("region", { name: "Términos" })));
     const breakdown = glossary["Producción no atribuida (1 − Σβ)"];
 
-    for (const part of ["Sin datos:", "Recibido de más (+) / de menos (−):", "Resto de puntos:", "Sin registrar o no observable:", "Total:"]) {
+    for (const part of ["Sin datos:", "Le faltó (+) / le sobró (−):", "Aporte:", "Resto de puntos:", "Sin registrar o no observable:", "Total:"]) {
       expect(breakdown, part).toContain(part);
     }
-    expect(breakdown).toContain("Positivo: recibió más de lo registrado, y la producción no atribuida baja; negativo: recibió menos, y sube");
+    expect(breakdown).toContain("Positivo: recibió de menos. Negativo: recibió de más.");
+    expect(breakdown).toContain("Si la cifra total es negativa, algún dato de Datadis es erróneo.");
     expect(breakdown).not.toMatch(/\bresto\b\. Cerca de 0/);
-    expect(glossary["Días incompletos"]).toMatch(/^los días del periodo analizado en que Datadis no tiene datos de un punto para todas las horas/);
-    expect(glossary["Horas sin datos"]).toBe("las horas de esos días que no tienen ningún dato publicado en Datadis.");
+  });
+
+  test("UI-AGR-038: defines neither 'Días incompletos' nor 'Horas sin datos', which the view no longer lists", async () => {
+    const { dialog } = await openHelp();
+    const terms = entries(within(dialog).getByRole("region", { name: "Términos" })).map(([term]) => term);
+
+    expect(terms).not.toContain("Días incompletos");
+    expect(terms).not.toContain("Horas sin datos");
+    expect(within(dialog).queryByText(/días incompletos|horas sin datos/i)).not.toBeInTheDocument();
+  });
+
+  test("UI-AGR-038: defines 'Anomalía sin acuerdo' as its InfoHint does", async () => {
+    const { dialog } = await openHelp();
+    const glossary = Object.fromEntries(entries(within(dialog).getByRole("region", { name: "Términos" })));
+
+    expect(glossary["Anomalía sin acuerdo"]).toBe(
+      "Conluz asigna cada anomalía al acuerdo que Datadis muestra aplicado para ese punto cuando la anomalía empieza. Si empieza antes de que se observe ningún acuerdo aplicado para el punto (por ejemplo, con datos anteriores al primer acuerdo, o con datos erróneos), no hay acuerdo al que asignarla y no tiene β esperada.",
+    );
   });
 });

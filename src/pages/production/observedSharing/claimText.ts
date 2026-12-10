@@ -32,8 +32,8 @@ const CLAIMABLE_TYPES: ReadonlySet<SharingAnomalyResponseType> = new Set([
 const startDay = (anomaly: SharingAnomalyResponse) => anomaly.start.to;
 
 /**
- * What a claim is built from: the analysis and its anomalies, the plant's
- * whole observation or one agreement's.
+ * What a claim is built from: the analysis and its anomalies, one agreement's
+ * or the plant's anomalies attributed to none.
  */
 export type ClaimSource = Pick<PlantSharingObservationResponse, "analysis" | "sharingAgreements" | "unattributedAnomalies">;
 
@@ -42,6 +42,16 @@ export const agreementClaimSource = (observation: SharingAgreementObservationRes
   analysis: observation.analysis,
   sharingAgreements: [observation.summary],
   unattributedAnomalies: [],
+});
+
+/**
+ * The plant's anomalies attributed to no agreement as a claim source: those
+ * alone, since each agreement's are claimed from its own page (#486).
+ */
+export const unattributedClaimSource = (observation: PlantSharingObservationResponse): ClaimSource => ({
+  analysis: observation.analysis,
+  sharingAgreements: [],
+  unattributedAnomalies: observation.unattributedAnomalies,
 });
 
 /** A claimable anomaly with the summary of the agreement it is attributed to, if any. */

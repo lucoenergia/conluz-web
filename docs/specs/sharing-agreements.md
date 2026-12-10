@@ -8,7 +8,7 @@
 | **Roles** | A caller with the plant's `canListSharingAgreements`. Authoring and lifecycle actions: the capabilities each agreement and coefficient carries |
 | **Domain rules** | n/a |
 | **Design reference** | Design system: `ResponsiveRecordList`, `ListTable`, `RecordList`, `ListPagination` (the list; its shared rules are `record-lists.md`) |
-| **Last reviewed against code** | #477 |
+| **Last reviewed against code** | #486 |
 
 Scope: the rules introduced in #277 for sharing-agreement states migrated from visual tests to
 Vitest, the rules #350 introduced for the list's rows and for how a status is shown, and the
@@ -22,8 +22,10 @@ breakdown, and each row's measurable days (#419), and coefficients not applied t
 and supplies swapped with each other (#451), and the claim to the distributor prepared from a
 plant's or one agreement's anomalies (#436), and each agreement's legal activation date with the
 early and late applications measured against it, and their claim (#470), and the unattributed
-production broken down per supply, each supply's data gaps and the evidence of early and late
-applications (#477). Not exhaustive: other sharing-agreement behaviour is not yet specified here. The rules every records
+production broken down per supply and the evidence of early and late applications (#477), and the
+plant's page reduced to the agreements' summaries and the anomalies attributed to none, "Qué
+revisar" in the page's order, the breakdown as a sum, the inline help of its figures and the data
+gaps no longer listed (#486). Not exhaustive: other sharing-agreement behaviour is not yet specified here. The rules every records
 list shares, the agreement list among them, are in [`record-lists.md`](record-lists.md).
 
 ## Purpose
@@ -307,7 +309,7 @@ is in force today.
 - **Implements:** n/a
 - **Source:** #418, lucoenergia/conluz#579
 
-### UI-AGR-023 — Each agreement shows its observed application, its sent date and its recommendations, in backend order
+### UI-AGR-023 — Each agreement shows its observed application, its sent date and its findings; the plant's page shows the agreements' summaries
 
 - **Status:** Active
 - **Rule:** The plant's observed sharing MUST show one card per agreement, in the order the analysis
@@ -316,12 +318,12 @@ is in force today.
   fecha distinta" when some supply leaves, and its anomaly counts by type; it MUST NOT show the
   unattributed production, which is a finding (UI-AGR-039). Each status and anomaly count MUST come before its label, in tabular figures so the counts align, and a zero
   count MUST read in the secondary text colour. Each card
-  and the agreement's page MUST show every recommendation returned, in order, as a finding under
-  "Qué revisar": a title stating what was found, a detail from the backend's counts, and a link
+  and the agreement's page MUST show every recommendation returned as a finding under
+  "Qué revisar", in the order UI-AGR-039 sets: a title stating what was found, a detail from the backend's counts, and a link
   worded apart from the title. "Fechas distintas de las registradas" MUST link to "Fijar fechas",
   which opens the set application dates flow from this agreement's observation (UI-AGR-032), and
   still counts as an agreement to review. A "none" recommendation MUST show nothing. The unattributed
-  production adds a finding of its own, before the recommendations (UI-AGR-039). On
+  production adds a finding of its own (UI-AGR-039). On
   the agreement's page, "Con avisos" MUST keep the coefficient rows applied on another
   date, not distinguishable, or of a supply with an anomaly of the agreement, and the leaving rows
   that left on another date; its count MUST equal the rows it shows. In "Salen del reparto", N MUST
@@ -329,31 +331,48 @@ is in force today.
   their `appliedDifferentDate`; the line MUST leave out "· M con fecha distinta" when M is 0, and
   MUST NOT show when N is 0. Both counts MUST be read from the summary, never inferred from a
   coefficient's value.
+
+  The plant's page MUST NOT list an anomaly attributed to an agreement, nor any data gap
+  (UI-AGR-052): each agreement's are on the agreement's page. When the analysis returns anomalies
+  attributed to no agreement, and only then, the plant's page MUST show them after the agreement
+  cards in a section headed "Anomalías sin acuerdo", with an inline help next to its heading
+  (UI-AGR-038) and, under it, "Estas anomalías empiezan antes de que Datadis muestre aplicado ningún
+  acuerdo de reparto para su punto de suministro, así que no se pueden asignar a ninguno. Por eso
+  aparecen aquí y no en la página de un acuerdo. Las anomalías de cada acuerdo están en la página
+  de ese acuerdo.". Its header MUST count those anomalies alone, as "Anomalías sin acuerdo", with
+  an inline help reading "Las anomalías de cada acuerdo se cuentan en su tarjeta y se listan en la
+  página del acuerdo; aquí solo se cuentan las que no se asignan a ninguno.", and MUST show no
+  anomaly count when there is none.
 - **Rationale:** This is what an admin comes to see. The backend owns the order and the
   recommendations; restating either here would let the two disagree. A finding says what the
   analysis saw, which the admin can check, rather than an instruction. A count read down a column
   is compared faster than one at the end of a label of its own length, and the statuses that hold
   rows stand out from those that hold none. A supply leaves whether it is absent from the agreement
   or its coefficient drops to 0 %; the card counts both, as the agreement's page lists both
-  (UI-AGR-030).
+  (UI-AGR-030). The plant's page repeated each agreement's anomalies and grew long;
+  an anomaly is listed, and claimed, on the one page that owns it. An anomaly attributed to no
+  agreement belongs to no agreement's page, so the plant's is its only place, and an admin must
+  know why it is there rather than on an agreement's page. A header count of anomalies the page no
+  longer lists would send the admin looking for them.
 - **Implements:** n/a
 - **Source:** #418; findings layout: maintainer decision in the #418 review; the "Fijar fechas"
   link, the count before its label, the impossible share's finding and the sent date's wording:
   #419; the supplies that drop to 0 % in "Salen del reparto": lucoenergia/conluz#623; the
-  unattributed production out of the card: #477
+  unattributed production out of the card: #477; the summaries alone, "Anomalías sin acuerdo" and
+  the header's count: #486; the attribution rule: lucoenergia/conluz OBS-004
 
-### UI-AGR-024 — Anomalies are grouped by agreement and supply, with their evidence
+### UI-AGR-024 — Anomalies are grouped by supply, with their evidence
 
 - **Status:** Active
-- **Rule:** Anomalies MUST be grouped by agreement, in the order the analysis returns the
-  agreements, with those attributed to none last under "Sin acuerdo atribuido". Within an
-  agreement they MUST be grouped by supply, in the order each supply first appears, keeping the
-  analysis order within a supply; an anomaly about the whole agreement sits under the supply it
+- **Rule:** An agreement's page MUST list its anomalies, and the plant's page its anomalies
+  attributed to no agreement under "Anomalías sin acuerdo" (UI-AGR-023). On either page they
+  MUST be grouped by supply, in the order each supply first appears, keeping the
+  analysis order within a supply, under no agreement heading; an anomaly about the whole agreement sits under the supply it
   names. Each anomaly MUST show its type, its start (or range), its end (or "en curso") and its
   evidence as "β esperada X % · β observada Y % · N días medibles" ("1 día medible" for one): X
   the backend's `expectedBeta`, 0 included, Y the β it observed, both in % with 4 decimals, and N
   the days it rests on. An anomaly attributed to no agreement has no expected β, and its evidence
-  MUST leave out "β esperada X % · ". The view MUST NOT derive an expected β. When the agreement
+  MUST read "Sin acuerdo aplicado · β observada Y % · N días medibles" instead. The view MUST NOT derive an expected β. When the agreement
   the anomaly is attributed to has a legal activation date L, an `APPLIED_LATE` anomaly's evidence
   MUST read instead "Debía aplicarse desde el L (Orden TED/1247/2021). Hasta el E recibió
   aproximadamente un Y % en lugar del X % comunicado · N días medibles.", E its end, or, without an
@@ -375,7 +394,8 @@ is in force today.
   know; "no registrado" says what was seen. An observed β alone does not say how far off it is;
   the expected one beside it does. It depends on the agreement the backend attributes the anomaly
   to, which only the backend knows, so it comes from the API and is absent when nothing is
-  attributed. A late application read like any other β mismatch: it said neither when the
+  attributed; saying so where it would be tells the admin the gap is not missing data. Each page
+  lists one set of anomalies, so a heading per agreement would only repeat the page's. A late application read like any other β mismatch: it said neither when the
   coefficient was due nor whether the supply still receives a wrong β. The end of an anomaly can
   come from a coefficient not applied or from the next agreement, so it is no application date; the
   legal activation date is the one the distributor answers for. A supply leaving the sharing had
@@ -386,7 +406,7 @@ is in force today.
 - **Implements:** n/a
 - **Source:** #418, lucoenergia/conluz#597; the evidence's wording, "días medibles" and
   "Coeficiente no registrado": #419; the expected β: lucoenergia/conluz#611; the early and late
-  evidence: #477
+  evidence: #477; one set per page and "Sin acuerdo aplicado": #486
 
 ### UI-AGR-025 — Each kind of date reads one way
 
@@ -591,10 +611,9 @@ is in force today.
   shown on a phone too. Nothing else on either page, such as a column header, MUST open it. The
   dialog MUST define β registrada, β esperada, β observada, día medible (with why a period has
   fewer measurable days than calendar days), the agreement's application period, each supply's
-  period, producción no atribuida (1 − Σβ) with its breakdown (UI-AGR-051): "Sin datos", "Recibido
-  de más (+) / de menos (−)" and which way each sign moves the figure, "Resto de puntos", "Sin
-  registrar o no observable" and the total, días incompletos, horas sin datos, sale del reparto and
-  activación legal, and MUST list
+  period, anomalía sin acuerdo, producción no atribuida (1 − Σβ) with its breakdown (UI-AGR-051):
+  "Sin datos", "Le faltó (+) / le sobró (−)" with what each sign means, "Aporte", "Resto de puntos",
+  "Sin registrar o no observable" and the total, sale del reparto and activación legal, and MUST list
   every coefficient status, leaving status and anomaly type of the client, each under the label the
   view shows it with. "Activación legal" MUST say how the date follows from the sent date under the
   Orden TED/1247/2021 (a file sent from the 1st to the 10th of a month applies from the 1st of the
@@ -603,6 +622,32 @@ is in force today.
   (APPLIED_EARLY) and "Aplicado tarde" (APPLIED_LATE) MUST be explained against that date, and the
   early one MUST say that it can mean the recorded sent date is wrong, to be checked before
   claiming.
+
+  Besides the dialog, these figures MUST each have an inline help next to them, an info button
+  named "Qué es <campo>" that opens its text in place on click, tap or keyboard activation, closes
+  with Escape or a click outside, and announces the text once; it MUST NOT open the dialog. On the
+  agreement's page, next to the breakdown's column headers and two of its rows: "β registrada": "El
+  coeficiente del punto en este acuerdo."; "Sin datos": "La energía que le correspondía por su β
+  registrada en los días en que Datadis no tiene sus datos, en puntos de la producción de la
+  planta del periodo. Debajo: cuántos días son y qué parte de la producción cayó en ellos."; "Le
+  faltó (+) / le sobró (−)": "En los días con datos, la energía que le correspondía por su β
+  registrada menos la que recibió, en puntos de la producción de la planta del periodo. Positivo:
+  recibió de menos. Negativo: recibió de más."; "Aporte": "Lo que el punto suma a la producción no
+  atribuida: Sin datos + Le faltó. El total de esta columna es la producción no atribuida. Cada
+  cifra se redondea por separado, así que una suma puede diferir en 0,1."; "Sin registrar o no
+  observable": "La parte del acuerdo que no está registrada para ningún punto, o que es de puntos
+  que el análisis no puede observar."; the total: "La suma de cada columna. El total de Aporte es
+  la producción no atribuida. Cada cifra se redondea por separado, así que una suma puede diferir
+  en 0,1.". Below the list table's width, the four column
+  helps MUST show once, above the stacked rows. On the plant's page, next to the "Anomalías sin
+  acuerdo" heading: "Conluz asigna cada anomalía al acuerdo que Datadis muestra aplicado para ese
+  punto cuando la anomalía empieza. Si empieza antes de que se observe ningún acuerdo aplicado para
+  el punto (por ejemplo, con datos anteriores al primer acuerdo, o con datos erróneos), no hay
+  acuerdo al que asignarla y no tiene β esperada.", which the dialog MUST give for "Anomalía sin
+  acuerdo"; next to the header's count, the text of UI-AGR-023. The dialog's breakdown entries MUST
+  read as these helps, and its total MUST add "Si la cifra total es negativa, algún dato de
+  Datadis es erróneo.". Its "Resto de puntos" entry MUST read "Los puntos cuyo Sin datos y Le
+  faltó no llegan a ±0,05 pp, sumados en una fila."
 - **Rationale:** The view is read by admins who are not analysts; a status or a figure is only
   useful when its meaning is one tap away from where it is shown. Listing from the client's values
   means a status the backend adds cannot reach the view unexplained. One entry point, named as the
@@ -614,49 +659,62 @@ is in force today.
   takes effect from the accepted one, so recording the first sent date makes every later
   application look late. An early application is the case where the sent date recorded is most
   likely wrong, so the help asks the admin to check it before the claim blames the distributor.
-  A deviation's sign says what the supply received, the opposite of its effect on the figure, so
-  the help says both.
+  Admins could not tell what a breakdown figure measured (a β? energy? of which total?) without
+  opening the dialog, so each figure says it where it is read; the dialog stays the full
+  reference, and a help that opened it would be the second way in the dialog rules out. The
+  column helps are given once on a phone: four buttons on every stacked row would bury the figures.
+  The text is announced once, so a screen reader does not read it twice. Each figure is rounded
+  on its own while the sums are exact, so a row can read 3,0 + 1,1 = 4,2; the helps of the two
+  sums say so rather than let the admin take it for an error. The rest is summed over the two
+  parts the ±0.05 points threshold applies to, so its entry names them rather than "columns",
+  which the breakdown now has three of.
 - **Implements:** n/a
 - **Source:** #419; the legal activation date and the early and late applications: #470,
-  lucoenergia/conluz#658; the breakdown and the data gaps: #477
+  lucoenergia/conluz#658; the breakdown: #477; the inline help and "Anomalía sin acuerdo", and
+  días incompletos and horas sin datos no longer defined: #486
 
-### UI-AGR-039 — The unattributed production is listed under "Qué revisar" when it matters
+### UI-AGR-039 — The unattributed production is listed under "Qué revisar" when it matters, in the page's order
 
 - **Status:** Active
 - **Rule:** Neither the agreement page's header nor the plant page's agreement cards MUST show the
   unattributed production. An agreement's "Qué revisar", on its card and on its page, MUST list it
-  as a finding, before the recommendations, when |`unallocated`| or `registeredShareWithoutData`
-  reach 1 percentage point, and always when it is impossible: below −0.1 percentage points. The
-  finding MUST be titled "Producción no atribuida", with the detail "X de la producción no llegó a
-  ningún punto con datos: Y por puntos sin datos y Z de desviaciones.", X being `unallocated` and Y
-  `registeredShareWithoutData`, both in % with one decimal, and Z the sum of the supplies'
-  `deviation` with its sign reversed, in signed percentage points; when `unregisteredShare` is not
-  0, " y U sin registrar o no observable" MUST come before the period, U in signed percentage
-  points. An impossible value MUST instead be titled "Reparto mayor que la producción", with the
-  warning icon and the detail "Los puntos reciben un X % más de lo que produce la planta.", X being
-  the share without its sign, and MUST be the only finding for it. Either MUST link "Ver desglose"
-  to the agreement page's "Producción no atribuida" section (UI-AGR-051), which brings the section
-  into view and moves focus to its heading, from the same page and from the plant's cards. The
-  section MUST show an impossible total in the warning tone, with "Imposible: los puntos reciben
-  más energía de la que produce la planta. Algún dato de Datadis es erróneo; revisa las anomalías
-  con β observada muy alta." under its explanation. A value between −0.1 points and 0 MUST read as
-  any other. The finding MUST NOT count as an agreement to review, and MUST NOT change the "Todo
+  as a finding when |`unallocated`| or `registeredShareWithoutData` reach 1 percentage point, and
+  always when it is impossible: below −0.1 percentage points. "Qué revisar" MUST list its findings
+  in the order their target sections appear on the agreement's page: "Fechas distintas de las
+  registradas" and "Sin aplicación observada" (the supply rows), then the anomalies, then the
+  unattributed production, the impossible one included; findings of the same section MUST keep the
+  analysis's order. The finding MUST be titled "Producción no atribuida", with the detail "X de la
+  producción no llegó a ningún punto con datos: Y por puntos sin datos y Z de lo que faltó o sobró
+  a los puntos con datos.", X being `unallocated` in % with one decimal, and Y and Z the totals of
+  the breakdown's "Sin datos" and "Le faltó (+) / le sobró (−)" columns (UI-AGR-051), Y in
+  percentage points and Z in signed percentage points; when `unregisteredShare` is not 0, " y U
+  sin registrar o no observable" MUST come before the period, U in signed percentage points. An
+  impossible value MUST instead be titled "Reparto mayor que la producción", with the warning icon
+  and the detail "Los puntos reciben un X % más de lo que produce la planta.", X being the share
+  without its sign, and MUST be the only finding for it. Either MUST link "Ver desglose" to the
+  agreement page's "Producción no atribuida" section (UI-AGR-051), which brings the section into
+  view and moves focus to its heading, from the same page and from the plant's cards. The section
+  MUST show an impossible total in the warning tone, with "Imposible: los puntos reciben más
+  energía de la que produce la planta. Algún dato de Datadis es erróneo; revisa las anomalías con β
+  observada muy alta." under its explanation. A value between −0.1 points and 0 MUST read as any
+  other. The finding MUST NOT count as an agreement to review, and MUST NOT change the "Todo
   aplicado" notice. The help MUST say that a negative total means wrong Datadis data.
 - **Rationale:** A global figure in the header said nothing about where it came from, and was there
-  even when it did not matter. Under "Qué revisar" it shows only from 1 point, with a sentence that
-  adds up to the breakdown it links to. Since lucoenergia/conluz#665, `unallocated −
-  registeredShareWithoutData` also holds the share not registered or not observable, so the
-  deviations are summed from the supplies rather than taken from that difference. A deviation is
-  positive when a supply received more, which leaves less unattributed, so the sentence reverses
-  its sign. Supplies cannot receive more than the plant produces, so an impossible value always
-  means wrong Datadis data: one supply whose records were a copy of the plant's for five months
-  gave −47.5 %. Down to −0.1 points it is rounding, within the tolerance the view already uses for
-  β (UI-AGR-026). One figure gets one finding. Counting the agreement as one to review would be a
-  conclusion the backend does not draw. It comes first because it puts every other figure of the
-  agreement in doubt.
+  even when it did not matter. Under "Qué revisar" it shows only from 1 point, with a sentence made
+  of the same totals as the breakdown it links to, so the admin reads one set of figures in both
+  places. Since lucoenergia/conluz#665, `unallocated − registeredShareWithoutData` also holds the
+  share not registered or not observable, so the parts are summed from the supplies rather than
+  taken from that difference. Supplies cannot receive more than the plant produces, so an
+  impossible value always means wrong Datadis data: one supply whose records were a copy of the
+  plant's for five months gave −47.5 %. Down to −0.1 points it is rounding, within the tolerance
+  the view already uses for β (UI-AGR-026). One figure gets one finding. Counting the agreement as
+  one to review would be a conclusion the backend does not draw. The findings follow the page,
+  so the admin reads "Qué revisar" top to bottom and each link leads further down; the impossible
+  value keeps its warning tone, which keeps it visible where it falls. "Sin aplicación observada"
+  has no section of its own: it is about the agreement's application, which the supply rows show.
 - **Implements:** n/a
 - **Source:** #419; the finding, its threshold, its sentence and "Ver desglose": #477,
-  lucoenergia/conluz#664, lucoenergia/conluz#665
+  lucoenergia/conluz#664, lucoenergia/conluz#665; the page's order and the breakdown's totals: #486
 
 ### UI-AGR-040 — The unattributed production is named in words and says what it is
 
@@ -678,15 +736,15 @@ is in force today.
 
 - **Status:** Active
 - **Rule:** The unattributed production's parts MUST be shown per supply, in the breakdown of
-  UI-AGR-051: each supply's share without data, with its days without data, and what it received
-  more (+) or less (−) than registered, in percentage points. The view MUST NOT show
+  UI-AGR-051: each supply's share without data, with its days without data, what it lacked (+) or
+  had in excess (−) against its registered β, and its Aporte, in percentage points. The view MUST NOT show
   `unallocated − registeredShareWithoutData` as a part of its own.
 - **Rationale:** Two global parts hid which supply they came from, so the admin could not tell
   where to look. Since lucoenergia/conluz#665 that difference also holds the share not registered
   or not observable, so shown as a "rest" it mixed deviations with what the agreement does not
   register.
 - **Implements:** n/a
-- **Source:** #419; per supply: #477, lucoenergia/conluz#664
+- **Source:** #419; per supply: #477, lucoenergia/conluz#664; what it lacked and its Aporte: #486
 
 ### UI-AGR-042 — Each row of an agreement shows its measurable days against its own window
 
@@ -737,10 +795,10 @@ is in force today.
 - **Rationale:** A swap is a direct claim and must be explicit: two supplies receiving each
   other's coefficient read as two unrelated anomalies unless the view says they are one exchange.
   Whether a swap is reciprocal is decided by the backend over the measured days; the view only
-  shows what it returns. The other supply's anomalies are the one row both observed sharing pages
-  list, so the link works the same on each.
+  shows what it returns. A swap is within one agreement, so it is listed on the agreement's page
+  (UI-AGR-023), and the other supply's anomalies are the row the link can reach there.
 - **Implements:** n/a
-- **Source:** #451, lucoenergia/conluz#625
+- **Source:** #451, lucoenergia/conluz#625; the agreement's page only: #486
 
 ### UI-AGR-045 — The supply rows of an agreement's observed sharing filter by status
 
@@ -766,32 +824,36 @@ is in force today.
 - **Implements:** n/a
 - **Source:** #449
 
-### UI-AGR-046 — The claim text is offered only when there is something to claim, and asks for nothing
+### UI-AGR-046 — The claim text is offered wherever anomalies are listed, only when there is something to claim, and asks for nothing
 
 - **Status:** Active
-- **Rule:** The plant's observed sharing page MUST show "Preparar texto de reclamación" in
-  "Anomalías", and an agreement's observed sharing page in "Anomalías de este acuerdo", when the
-  analysis is computable and at least one anomaly the page lists is of a type the claim covers
-  (UI-AGR-047). It MUST NOT render the button when the analysis is not computable. It MUST NOT
-  render it when no anomaly is of a type the claim covers. The claim MUST be built from the observed sharing response already on the
+- **Rule:** Wherever a page lists anomalies, it MUST offer their claim: the plant's observed
+  sharing page "Preparar texto de reclamación" in "Anomalías sin acuerdo", for those anomalies
+  alone, and an agreement's observed sharing page in "Anomalías de este acuerdo", for that
+  agreement's. Each MUST show it when the analysis is computable and at least one anomaly the
+  section lists is of a type the claim covers (UI-AGR-047). It MUST NOT render the button when the analysis is not computable. It MUST NOT
+  render it when no anomaly the section lists is of a type the claim covers, nor on the plant's
+  page when no anomaly is attributed to none. The claim MUST be built from the observed sharing response already on the
   page, and opening the dialog or copying MUST NOT make any request.
 - **Rationale:** A button that opens an empty claim is a dead action. The analysis is expensive
   (UI-AGR-022) and already holds everything the claim says, so it stays the page's only request.
   An admin reviewing one agreement can claim its anomalies from where they read them. A plant whose
-  only anomalies are early or late applications has something to claim since #470.
+  only anomalies are early or late applications has something to claim since #470. An anomaly is
+  listed and claimed on the one page that owns it, so a claim never names an anomaly the page it
+  was prepared from does not show.
 - **Implements:** n/a
-- **Source:** #436; the early and late applications: #470
+- **Source:** #436; the early and late applications: #470; the plant's claim of the anomalies
+  attributed to none: #486
 
 ### UI-AGR-047 — The claim covers what the distributor answers for, one item per anomaly part, each supply's in date order
 
 - **Status:** Active
-- **Rule:** On the plant's page, the claim MUST list every anomaly of the plant, attributed and
-  unattributed; on an agreement's page, that agreement's anomalies alone. It MUST list those of type
+- **Rule:** On the plant's page, the claim MUST list the anomalies attributed to no agreement, and
+  no other; on an agreement's page, that agreement's anomalies alone. It MUST list those of type
   NOT_APPLIED, UNKNOWN_COEFFICIENT, REVERTED, ENERGY_OUTSIDE_AGREEMENT, NO_ENERGY_IN_AGREEMENT,
   APPLIED_EARLY or APPLIED_LATE, as one numbered item per anomaly part; each part of a split NOT_APPLIED is an item of its own.
-  The supplies MUST follow the order the page lists them in (UI-AGR-024): agreement groups in the
-  analysis's order, then the anomalies attributed to none, and within each group the supplies in
-  the order each first appears. Each supply's parts within a group MUST be ordered by start date:
+  The supplies MUST follow the order the page lists them in (UI-AGR-024): in the order each first
+  appears. Each supply's parts MUST be ordered by start date:
   the end of a range start, or the day of a start the data begins on. The page's own order MUST NOT
   change.
 - **Rationale:** What the distributor is responsible for is claimed. A late application breaches
@@ -803,7 +865,8 @@ is in force today.
   letter reads a supply's periods in time order. The latest day a start may fall on is the one date
   every start has.
 - **Implements:** n/a
-- **Source:** #436; the early and late applications: #470, lucoenergia/conluz#658
+- **Source:** #436; the early and late applications: #470, lucoenergia/conluz#658; the plant's
+  claim of the anomalies attributed to none: #486
 
 ### UI-AGR-048 — The claim is plain text from a fixed template, with supplies named by their CUPS
 
@@ -880,39 +943,53 @@ is in force today.
 - **Implements:** n/a
 - **Source:** #470, lucoenergia/conluz#658
 
-### UI-AGR-051 — The agreement page breaks the unattributed production down per supply
+### UI-AGR-051 — The agreement page breaks the unattributed production down per supply, as a sum
 
 - **Status:** Active
 - **Rule:** When the analysis gives the unattributed production, the agreement's page MUST end with
   a "Producción no atribuida" section. Its table (stacked rows below the list table's width) MUST
-  list, in the backend's order, the supplies whose `shareWithoutData` or `deviation` reach ±0.05
-  percentage points, each with its name and CUPS, its β registrada, "Sin datos" in percentage
-  points with "N días sin datos" when N is above 0, and "Recibido de más (+) / de menos (−)" in
-  signed percentage points; then, only when some supply is left out, "Resto de puntos" with the
-  sums of the others' two parts. Under the table, "Sin registrar o no observable" MUST show
-  `unregisteredShare` in signed percentage points when it is not 0, and "Total (producción no
-  atribuida)" MUST show `unallocated` in % with one decimal. Percentage points have one decimal, a
-  negative value a minus sign "−", and a value that rounds to 0 none. Each supply with a row on the
-  page MUST link to it: its coefficient row, or else its row under "Salen del reparto". Following
-  the link MUST first reveal the row, returning the status filter to "Todos" when it hides the row
-  and showing every row when the row lies past the first ten, and then bring it into view and move
-  focus to it. A supply with no row on the page MUST be plain text. The view MUST NOT compute any
-  part or the total; "Resto de puntos" is a sum of the backend's values.
+  have the columns "Punto", "β registrada", "Sin datos", "Le faltó (+) / le sobró (−)" and "Aporte
+  = Sin datos + Le faltó". It MUST list, in the backend's order, the supplies whose
+  `shareWithoutData` or `deviation` reach ±0.05 percentage points, each with its name and CUPS, its
+  β registrada, "Sin datos" in percentage points, "Le faltó (+) / le sobró (−)" as its `deviation`
+  with the sign reversed, in signed percentage points, and "Aporte" as the sum of the two. Under
+  "Sin datos", a supply with N days without data, N above 0, MUST read "N días sin datos · X % de
+  la producción" ("1 día sin datos" for one), X its `shareWithoutData` over its `registeredBeta`
+  in % with one decimal, when its β is above 0, and "N días sin datos" alone when its β is 0. Then
+  MUST come, only when some supply is left out, "Resto de puntos" with the sums of the others'
+  three figures; only when `unregisteredShare` is not 0, "Sin registrar o no observable" with that
+  share in "Aporte" alone; and always a total row, "Total (producción no atribuida)", with the sum of
+  each of the three columns, the share not registered or not observable included in Aporte, so
+  that its Aporte is `unallocated` when the backend's parts add up to it. The rows that are no
+  supply's MUST show "—" for β registrada, and the unregistered row for "Sin datos" and "Le
+  faltó". Percentage points have one decimal, a negative value a minus sign "−", and a value that
+  rounds to 0 none. Each supply with a row on the page MUST link to it: its coefficient row, or
+  else its row under "Salen del reparto". Following the link MUST first reveal the row, returning
+  the status filter to "Todos" when it hides the row and showing every row when the row lies past
+  the first ten, and then bring it into view and move focus to it. A supply with no row on the page
+  MUST be plain text. The view MUST NOT compute any part: every figure is the backend's value or a
+  sum of them, and the production share is the backend's two values divided.
 - **Rationale:** The admin must find where the figure comes from without recomputing it. The
   backend breaks it down per supply and orders it by size, so the largest parts come first; parts
-  under ±0.05 points would read as "0,0" and add only noise, so they are summed. The share not
-  registered or not observable, and the total, belong to no supply and to no column, so they are
-  stated under the table. A link to a row that the filter or the first ten rows hide would lead
+  under ±0.05 points would read as "0,0" and add only noise, so they are summed. A supply showing
+  "3,0 pp" without data and "−1,1 pp" received did not read as adding 4,1 points, and the old total
+  was the sum of no column: with what each supply lacked in place of what it received, its Aporte
+  is a visible sum, and the total row adds up to the figure the section is about. The share not
+  registered or not observable belongs to no supply, so it is a row of its own with a value only
+  where it adds. Its days without data say how long a supply was missing, and the share of the
+  production they held says how much those days weighed; a supply with β 0 was registered nothing,
+  so it has no share to give. A link to a row that the filter or the first ten rows hide would lead
   nowhere, so the page reveals it first.
 - **Implements:** n/a
-- **Source:** #477, lucoenergia/conluz#664; "Sin registrar o no observable": lucoenergia/conluz#665
+- **Source:** #477, lucoenergia/conluz#664; "Sin registrar o no observable": lucoenergia/conluz#665;
+  the columns that add up, the production share and the total row: #486
 
-### UI-AGR-052 — Both pages list each supply's incomplete days and missing hours
+### UI-AGR-052 — The agreement page lists each supply's incomplete days and missing hours
 
-- **Status:** Active
-- **Rule:** Both observed sharing pages MUST show "Días incompletos": on the agreement's page in its
-  "Producción no atribuida" section, after the breakdown, and so only when it has that section
-  (UI-AGR-051); on the plant's page as a section of its own, last. It MUST say "<analysed range> (todo el periodo analizado)", the range written as
+- **Status:** Removed in #486 (neither observed sharing page lists the data gaps any more)
+- **Rule:** The agreement's observed sharing page MUST show "Días incompletos" in its "Producción no
+  atribuida" section, after the breakdown, and so only when it has that section (UI-AGR-051); the
+  plant's page MUST NOT show them. It MUST say "<analysed range> (todo el periodo analizado)", the range written as
   UI-AGR-025 writes a range of data, and list each supply of `dataGaps` in the backend's order, with
   its name, its CUPS and "N días incompletos · H h sin datos" ("1 día incompleto" for one), then
   "Planta (su propio punto de suministro)" with its figures when `plantDataGaps` misses at least one
@@ -921,9 +998,10 @@ is in force today.
 - **Rationale:** The share without data is explained by these gaps, and they say which data to ask
   Datadis for. They are counted over the whole analysed range, not over one agreement's window, so
   the range is stated with them. They exclude nothing from the analysis: the backend reports them
-  only.
+  only. They explain an agreement's breakdown, so they sit under it; the plant's page shows the
+  agreements' summaries, and listing them there too made it long.
 - **Implements:** n/a
-- **Source:** #477, lucoenergia/conluz#657
+- **Source:** #477, lucoenergia/conluz#657; the agreement's page only: #486
 
 ## States
 

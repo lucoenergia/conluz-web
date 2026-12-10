@@ -6,6 +6,7 @@ import {
 import { ANOMALY_COUNT_ORDER, UNATTRIBUTED_PRODUCTION_LABEL } from "./observedSharingLabels";
 import {
   formatPercentageOrNone,
+  formatPoints,
   formatProductionShare,
   formatSignedPoints,
   isImpossibleUnattributedShare,
@@ -17,6 +18,7 @@ import {
   UNATTRIBUTED_PRODUCTION_ANCHOR,
 } from "./observedSharingRoutes";
 import { applicationDatesPath } from "../applicationDates/applicationDatesRoutes";
+import { breakdownTotals } from "./unattributedBreakdown";
 
 /** How a finding's icon reads: the dates in the accent, anomalies as a warning, the rest neutral. */
 export type FindingTone = "accent" | "neutral" | "warning";
@@ -66,10 +68,11 @@ export const UNATTRIBUTED_FINDING_THRESHOLD = 0.01;
 /**
  * The unattributed production as a finding (UI-AGR-039), when it or the
  * registered share of the supplies without data reach the threshold, and
- * always when it is impossible. Its sentence is made of the backend's own
- * breakdown, so it adds up to the section it links to: the share without data,
- * the supplies' deviations with the sign of their effect (receiving more
- * leaves less unattributed), and the share not registered or not observable.
+ * always when it is impossible. Its sentence states the unattributed
+ * production as a share, then the breakdown's totals in points, so it adds up
+ * to the section it links to (#486): the supplies' share without data, what
+ * they lacked or had in excess (their deviations with the sign reversed), and
+ * the share not registered or not observable.
  * An impossible share says instead by how much the supplies received more than
  * the plant produced; it stays a single finding.
  */
@@ -98,8 +101,7 @@ function unattributedProductionFinding(
   if (Math.abs(toMillionths(share.unallocated)) < threshold && toMillionths(share.registeredShareWithoutData) < threshold) {
     return [];
   }
-  const deviations = -share.supplies.reduce((sum, supply) => sum + toMillionths(supply.deviation), 0);
-  const unregistered = toMillionths(share.unregisteredShare);
+  const totals = breakdownTotals(share);
   return [
     {
       kind: "UNATTRIBUTED_PRODUCTION",
@@ -107,9 +109,9 @@ function unattributedProductionFinding(
       title: UNATTRIBUTED_PRODUCTION_LABEL,
       detail:
         `${formatProductionShare(share.unallocated)} de la producción no llegó a ningún punto con datos: ` +
-        `${formatProductionShare(share.registeredShareWithoutData)} por puntos sin datos y ` +
-        `${formatSignedPoints(deviations)} de desviaciones` +
-        (unregistered !== 0 ? ` y ${formatSignedPoints(unregistered)} sin registrar o no observable` : "") +
+        `${formatPoints(totals.withoutData)} por puntos sin datos y ` +
+        `${formatSignedPoints(totals.lacked)} de lo que faltó o sobró a los puntos con datos` +
+        (totals.unregistered !== 0 ? ` y ${formatSignedPoints(totals.unregistered)} sin registrar o no observable` : "") +
         ".",
       link,
     },
@@ -117,10 +119,25 @@ function unattributedProductionFinding(
 }
 
 /**
- * An agreement's findings: the unattributed production first, as an
- * impossible one puts every other figure in doubt, then its recommendations in the order the
- * analysis returned them. "None" is no finding, so an agreement with nothing to
- * review has none. Figures come from the backend; nothing proposes a value.
+ * Where each finding leads, as the agreement's page orders its sections
+ * (#486): the supply rows, whose dates "Fijar fechas" sets and whose missing
+ * application "Ir a desactivar" acts on, then the anomalies, then the
+ * unattributed production's breakdown.
+ */
+const SECTION_ORDER: Record<RecommendationFinding["kind"], number> = {
+  SET_DATES: 0,
+  DEACTIVATE: 0,
+  REVIEW_ANOMALIES: 1,
+  UNATTRIBUTED_PRODUCTION: 2,
+};
+
+/**
+ * An agreement's findings, in the order their sections appear on the
+ * agreement's page, so "Qué revisar" reads as the page does (UI-AGR-039); the
+ * analysis's order holds between findings of the same section. An impossible
+ * unattributed production keeps its place and its warning tone. "None" is no
+ * finding, so an agreement with nothing to review has none. Figures come from
+ * the backend; nothing proposes a value.
  */
 export function recommendationFindings(
   plantId: string,
@@ -182,5 +199,8 @@ export function recommendationFindings(
         return [];
     }
   });
-  return [...unattributedProductionFinding(plantId, summary), ...recommended];
+  // A stable sort: the analysis's order holds within a section.
+  return [...recommended, ...unattributedProductionFinding(plantId, summary)].sort(
+    (a, b) => SECTION_ORDER[a.kind] - SECTION_ORDER[b.kind],
+  );
 }

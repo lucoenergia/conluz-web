@@ -3,6 +3,8 @@ import type {
   LeavingObservationResponseStatus,
   SharingAnomalyResponseType,
 } from "../../../api/models";
+import { UNATTRIBUTED_ANOMALY_EXPLANATION } from "./observedSharingLabels";
+import { BREAKDOWN_HELP } from "./unattributedBreakdown";
 
 /** A term of the view and what it means, as the help dialog lists it. */
 export interface HelpTerm {
@@ -25,6 +27,7 @@ export const HELP_TERMS: HelpTerm[] = [
     meaning:
       "la parte de la producción de la planta que el punto recibió según Datadis, como mediana de sus días medibles.",
   },
+  { term: "Anomalía sin acuerdo", meaning: UNATTRIBUTED_ANOMALY_EXPLANATION },
   {
     term: "Día medible",
     meaning:
@@ -45,21 +48,14 @@ export const HELP_TERMS: HelpTerm[] = [
     meaning:
       "de toda la energía que produjo la planta en los días medibles en que se aplicaba el acuerdo, la parte que Datadis no muestra en ningún punto con datos. Σβ es la suma de lo que recibieron los puntos. Su desglose, en puntos porcentuales (pp) de la producción, la reparte así:",
     parts: [
-      "Sin datos: la parte registrada de un punto en los días en que no tenía datos, con cuántos fueron. Es normal y no indica un error;",
-      "Recibido de más (+) / de menos (−): lo que el punto recibió en los días con datos, menos lo que le correspondía por su β registrada. Positivo: recibió más de lo registrado, y la producción no atribuida baja; negativo: recibió menos, y sube;",
-      "Resto de puntos: la suma de los puntos que no llegan a 0,05 pp en ninguna de las dos columnas;",
-      "Sin registrar o no observable: la parte que el acuerdo no registra en ningún punto (sus coeficientes no suman 100 %) y la de los puntos cuya energía el análisis no puede observar;",
-      "Total: la producción no atribuida, igual a «Sin datos» más «Sin registrar o no observable», menos «Recibido de más». Si la cifra total es negativa, algún dato de Datadis es erróneo.",
+      `Sin datos: ${BREAKDOWN_HELP.withoutData}`,
+      `Le faltó (+) / le sobró (−): ${BREAKDOWN_HELP.lacked}`,
+      `Aporte: ${BREAKDOWN_HELP.contribution}`,
+      "Resto de puntos: Los puntos cuyo Sin datos y Le faltó no llegan a ±0,05 pp, sumados en una fila.",
+      `Sin registrar o no observable: ${BREAKDOWN_HELP.unregistered}`,
+      // The breakdown's own help leaves it out; the help must say it (UI-AGR-039).
+      `Total: ${BREAKDOWN_HELP.total} Si la cifra total es negativa, algún dato de Datadis es erróneo.`,
     ],
-  },
-  {
-    term: "Días incompletos",
-    meaning:
-      "los días del periodo analizado en que Datadis no tiene datos de un punto para todas las horas, contados desde su primer dato publicado. Se listan para todo el periodo analizado, no solo para el de un acuerdo. Explican la parte sin datos de la producción no atribuida.",
-  },
-  {
-    term: "Horas sin datos",
-    meaning: "las horas de esos días que no tienen ningún dato publicado en Datadis.",
   },
   {
     term: "Sale del reparto",

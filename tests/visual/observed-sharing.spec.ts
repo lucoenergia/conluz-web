@@ -70,7 +70,8 @@ test.describe("Visual baselines", () => {
     });
     await waitForPageSettled(page);
     await expect(page.getByRole("article")).toHaveCount(2);
-    await expect(page.getByRole("heading", { name: "Anomalías (5)" })).toBeVisible();
+    // Only the anomalies attributed to no agreement are listed here; each agreement's are on its page.
+    await expect(page.getByRole("heading", { name: "Anomalías sin acuerdo" })).toBeVisible();
     await expect(page.getByText("2 Coeficiente no aplicado")).toBeVisible();
     await expect(page.getByRole("heading", { name: "No calculables" })).toBeVisible();
     await expect(page.getByText(/^Tienen coeficiente en esta planta y en otra\./)).toBeVisible();

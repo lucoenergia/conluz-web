@@ -100,7 +100,7 @@ describe("recommendationFindings", () => {
     expect([many.title, many.detail]).toEqual(["5 anomalías", "2 aplicados antes de plazo · 3 aplicados tarde"]);
   });
 
-  test("UI-AGR-023: keeps the backend's order and turns 'none' into no finding", () => {
+  test("UI-AGR-039: orders the findings by the section they lead to, the backend's order kept within one, and turns 'none' into no finding", () => {
     const findings = recommendationFindings(
       "plant-a",
       summary({
@@ -110,11 +110,11 @@ describe("recommendationFindings", () => {
     );
 
     expect(findings.map((finding) => finding.title)).toEqual([
-      "1 anomalía",
       "Sin aplicación observada",
       "Fechas distintas de las registradas",
+      "1 anomalía",
     ]);
-    expect(findings[1].link).toEqual({ label: "Ir a desactivar", to: "/plants/plant-a/sharing-agreements/agreement-a" });
+    expect(findings[0].link).toEqual({ label: "Ir a desactivar", to: "/plants/plant-a/sharing-agreements/agreement-a" });
     expect(recommendationFindings("plant-a", summary({ recommendations: [Recommendation.NONE] }))).toEqual([]);
   });
 
@@ -122,7 +122,7 @@ describe("recommendationFindings", () => {
     const withUnattributed = (unallocated: number, overrides: Parameters<typeof buildObservationSummary>[0] = {}) =>
       summary({ unallocatedShare: { days: 200, unallocated, registeredShareWithoutData: 0, unregisteredShare: 0, supplies: [], ...APPLIED_WINDOW }, ...overrides });
 
-    test("UI-AGR-039: below −0,1 points it is the first finding, stating by how much, with the agreement's anomalies", () => {
+    test("UI-AGR-039: below −0,1 points it is a finding after the agreement's anomalies, stating by how much", () => {
       const findings = recommendationFindings(
         "plant-a",
         withUnattributed(-0.4748, {
@@ -131,8 +131,8 @@ describe("recommendationFindings", () => {
         }),
       );
 
-      expect(findings.map((finding) => finding.kind)).toEqual(["UNATTRIBUTED_PRODUCTION", Recommendation.REVIEW_ANOMALIES]);
-      expect(findings[0]).toEqual({
+      expect(findings.map((finding) => finding.kind)).toEqual([Recommendation.REVIEW_ANOMALIES, "UNATTRIBUTED_PRODUCTION"]);
+      expect(findings[1]).toEqual({
         kind: "UNATTRIBUTED_PRODUCTION",
         tone: "warning",
         title: "Reparto mayor que la producción",
@@ -218,7 +218,7 @@ describe("the unattributed production as a finding (#477)", () => {
         kind: "UNATTRIBUTED_PRODUCTION",
         tone: "neutral",
         title: "Producción no atribuida",
-        detail: "1,6\u00a0% de la producción no llegó a ningún punto con datos: 2,3\u00a0% por puntos sin datos y −0,7 pp de desviaciones.",
+        detail: "1,6\u00a0% de la producción no llegó a ningún punto con datos: 2,3 pp por puntos sin datos y −0,7 pp de lo que faltó o sobró a los puntos con datos.",
         link: { label: "Ver desglose", to: "/plants/plant-a/sharing-agreements/observed/agreement-a#produccion-no-atribuida" },
       },
     ]);
@@ -246,7 +246,7 @@ describe("the unattributed production as a finding (#477)", () => {
 
     // 2,6 % = 0,5 points without data + 0,1 points received less + 2,0 points not registered.
     expect(finding.detail).toBe(
-      "2,6\u00a0% de la producción no llegó a ningún punto con datos: 0,5\u00a0% por puntos sin datos y +0,1 pp de desviaciones y +2,0 pp sin registrar o no observable.",
+      "2,6\u00a0% de la producción no llegó a ningún punto con datos: 0,5 pp por puntos sin datos y +0,1 pp de lo que faltó o sobró a los puntos con datos y +2,0 pp sin registrar o no observable.",
     );
   });
 
@@ -267,7 +267,7 @@ describe("the unattributed production as a finding (#477)", () => {
     expect(findings[0].detail).toMatch(/^0,2\u00a0% de la producción/);
   });
 
-  test("UI-AGR-039: an impossible value is always one finding, the impossible one, first, with no second one for the same figure", () => {
+  test("UI-AGR-039: an impossible value is always one finding, the impossible one, after the dates, with no second one for the same figure", () => {
     const findings = recommendationFindings(
       "plant-a",
       summary({
@@ -282,9 +282,27 @@ describe("the unattributed production as a finding (#477)", () => {
     );
 
     expect(findings.map((finding) => finding.title)).toEqual([
-      "Reparto mayor que la producción",
       "Fechas distintas de las registradas",
+      "Reparto mayor que la producción",
     ]);
-    expect(findings[0]).toMatchObject({ tone: "warning", detail: "Los puntos reciben un 47,5\u00a0% más de lo que produce la planta." });
+    expect(findings[1]).toMatchObject({ tone: "warning", detail: "Los puntos reciben un 47,5\u00a0% más de lo que produce la planta." });
+  });
+
+  test("UI-AGR-039: an impossible value takes the breakdown's place, after the dates and the anomalies the backend returned first", () => {
+    const findings = recommendationFindings(
+      "plant-a",
+      summary({
+        unallocatedShare: buildUnallocatedShare({ unallocated: -0.4748 }),
+        anomalyCounts: buildSharingAnomalyCounts({ reverted: 2 }),
+        recommendations: [Recommendation.REVIEW_ANOMALIES, Recommendation.SET_DATES],
+      }),
+    );
+
+    expect(findings.map((finding) => finding.kind)).toEqual([
+      Recommendation.SET_DATES,
+      Recommendation.REVIEW_ANOMALIES,
+      "UNATTRIBUTED_PRODUCTION",
+    ]);
+    expect(findings[2]).toMatchObject({ tone: "warning", title: "Reparto mayor que la producción" });
   });
 });

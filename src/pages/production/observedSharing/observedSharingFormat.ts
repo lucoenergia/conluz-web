@@ -132,8 +132,9 @@ const approximateBeta = (value: number) =>
 /**
  * The evidence behind an anomaly (UI-AGR-024): "β esperada 3,1500 % ·
  * β observada 4,1200 % · 21 días medibles". The expected β is the backend's,
- * never derived here (UI-AGR-031); an anomaly attributed to no agreement has
- * none, and leaves it out.
+ * never derived here (UI-AGR-031). An anomaly attributed to no agreement has
+ * none, and says "Sin acuerdo aplicado" where it would be (#486): whether it is
+ * attributed comes from the group it is listed in, not from a missing value.
  *
  * An early or late application states instead the day its agreement had to
  * be applied from, its legal activation date, and a late one what the supply
@@ -145,8 +146,10 @@ const approximateBeta = (value: number) =>
 export function formatAnomalyDetail(
   anomaly: Pick<SharingAnomalyResponse, "type" | "end" | "expectedBeta" | "observedBeta" | "observedValidDays">,
   legalActivationDate: string | null,
+  attributed: boolean,
 ): string {
   const days = measurableDaysCount(anomaly.observedValidDays);
+  if (!attributed) return `Sin acuerdo aplicado · β observada ${formatBeta(anomaly.observedBeta)} · ${days}`;
   if (legalActivationDate !== null) {
     const legal = formatDay(legalActivationDate);
     if (anomaly.type === SharingAnomalyResponseType.APPLIED_EARLY) {

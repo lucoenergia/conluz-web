@@ -1,4 +1,4 @@
-import { useMemo, type FC, type ReactNode } from "react";
+import type { FC, ReactNode } from "react";
 import { Box, Link, Skeleton, Typography } from "@mui/material";
 import { Link as RouterLink, useParams } from "react-router";
 import SearchOffIcon from "@mui/icons-material/SearchOff";
@@ -12,20 +12,16 @@ import { RecordList } from "../../../components/RecordList";
 import { ResponsiveRecordList } from "../../../components/ResponsiveRecordList";
 import { SectionHeading } from "../../../components/SectionHeading";
 import { sxStyles } from "../../../theme/sx";
-import { colors } from "../../../theme/tokens";
 import { supplyDisplayLabel } from "../../../utils/supplyDisplayLabel";
 import { OBSERVED_SHARING_ICON } from "../plantDetail/sectionIcons";
-import { groupAnomalies } from "./anomalyGroups";
+import { InfoHint } from "../../../components/InfoHint";
 import { ObservationChip } from "./ObservationChip";
 import { ObservedAgreementCard } from "./ObservedAgreementCard";
-import { ObservedAnomalies } from "./ObservedAnomalies";
-import { ClaimTextDialog } from "./ClaimTextDialog";
-import { DataGaps } from "./DataGaps";
-import { claimableAnomalies } from "./claimText";
 import { ObservedSharingHelp } from "./ObservedSharingHelp";
 import { ObservationNotComputable } from "./ObservationNotComputable";
 import { ObservationProgress } from "./ObservationProgress";
-import { actionableRecommendations } from "./observedSharingLabels";
+import { UnattributedAnomaliesSection } from "./UnattributedAnomaliesSection";
+import { actionableRecommendations, UNATTRIBUTED_ANOMALIES_LABEL } from "./observedSharingLabels";
 import { formatDataRange, formatDataRangeInSentence, joinNames, NO_VALUE } from "./observedSharingFormat";
 import type { PlantResponse, PlantSharingObservationResponse } from "../../../api/models";
 import { usePlantSharingObservationData } from "./usePlantSharingObservationData";
@@ -34,25 +30,44 @@ const READ_ONLY_NOTE = "Solo lectura: compara lo que muestra Datadis con lo regi
 
 const panelSx = { ...sxStyles.softPanel, display: "flex", flexDirection: "column", gap: 2 } as const;
 
-/** What the page's header says about the analysis, once it is known. */
+/** Why the header counts only the anomalies attributed to no agreement (#486). */
+const UNATTRIBUTED_COUNT_EXPLANATION =
+  "Las anomalías de cada acuerdo se cuentan en su tarjeta y se listan en la página del acuerdo; aquí solo se cuentan las que no se asignan a ninguno.";
+
+/**
+ * What the page's header says about the analysis, once it is known. It counts
+ * the anomalies the page lists, those attributed to no agreement, and only when
+ * there is one; each agreement's are counted on its card (UI-AGR-023).
+ */
 function headerFacts(observation: PlantSharingObservationResponse): { keyFacts: DetailKeyFacts; details: DetailFact[] } {
   const { analysis, sharingAgreements, unattributedAnomalies } = observation;
   const withData = analysis.suppliesWithValidDays.length;
   const analysed = withData + analysis.suppliesWithoutValidDays.length;
-  const anomalies = sharingAgreements.reduce((sum, summary) => sum + summary.anomalies.length, unattributedAnomalies.length);
   const toReview = sharingAgreements.filter((summary) => actionableRecommendations(summary.recommendations).length > 0).length;
   const computable = analysis.computable && analysis.analysedFrom !== null && analysis.analysedTo !== null;
+  const period = {
+    label: "Periodo analizado",
+    shortLabel: "Periodo",
+    value: computable ? formatDataRange(analysis.analysedFrom!, analysis.analysedTo!) : NO_VALUE,
+  };
+  const suppliesWithData = {
+    label: "Puntos con datos",
+    shortLabel: "Con datos",
+    value: computable ? `${withData} de ${analysed}` : NO_VALUE,
+  };
+  const unattributed = {
+    label: UNATTRIBUTED_ANOMALIES_LABEL,
+    value: (
+      <Box component="span" sx={{ display: "inline-flex", alignItems: "center" }}>
+        {unattributedAnomalies.length}
+        <InfoHint field={UNATTRIBUTED_ANOMALIES_LABEL} text={UNATTRIBUTED_COUNT_EXPLANATION} />
+      </Box>
+    ),
+  };
 
   return {
-    keyFacts: [
-      {
-        label: "Periodo analizado",
-        shortLabel: "Periodo",
-        value: computable ? formatDataRange(analysis.analysedFrom!, analysis.analysedTo!) : NO_VALUE,
-      },
-      { label: "Puntos con datos", shortLabel: "Con datos", value: computable ? `${withData} de ${analysed}` : NO_VALUE },
-      { label: "Anomalías", value: computable ? String(anomalies) : NO_VALUE },
-    ],
+    keyFacts:
+      computable && unattributedAnomalies.length > 0 ? [period, suppliesWithData, unattributed] : [period, suppliesWithData],
     details: computable ? [{ label: "Acuerdos por revisar", value: `${toReview} de ${sharingAgreements.length}` }] : [],
   };
 }
@@ -150,14 +165,7 @@ const AnalysedState: FC<{ plantId: string; plant: PlantResponse; observation: Pl
   plant,
   observation,
 }) => {
-  const groups = useMemo(
-    () => groupAnomalies(observation.sharingAgreements, observation.unattributedAnomalies),
-    [observation],
-  );
-  const anomalyCount = groups.reduce((sum, group) => sum + group.count, 0);
   const allClear = isAllClear(observation);
-  // Offered only when there is something to claim (UI-AGR-046); this state is a computable analysis.
-  const hasClaim = useMemo(() => claimableAnomalies(observation).length > 0, [observation]);
 
   return (
     <>
@@ -189,35 +197,12 @@ const AnalysedState: FC<{ plantId: string; plant: PlantResponse; observation: Pl
         </Box>
       </Box>
 
-      <Box component="section" aria-labelledby="observed-anomalies" sx={sxStyles.pageContainer}>
-        <Box sx={sxStyles.softPanel}>
-          <SectionHeading
-            headingId="observed-anomalies"
-            title={anomalyCount > 0 ? `Anomalías (${anomalyCount})` : "Anomalías"}
-            description={
-              anomalyCount > 0
-                ? "Agrupadas por acuerdo y punto de suministro. Cada fila es un periodo continuo, del primer al último día."
-                : "Cambios sostenidos que no corresponden al siguiente coeficiente registrado de un punto."
-            }
-          />
-          {hasClaim && (
-            <Box sx={{ mb: 2 }}>
-              <ClaimTextDialog source={observation} plant={plant} />
-            </Box>
-          )}
-          {anomalyCount > 0 ? (
-            <ObservedAnomalies groups={groups} showAgreements defaultExpanded={false} />
-          ) : (
-            <Typography sx={{ color: colors.text.body }}>Sin anomalías</Typography>
-          )}
-        </Box>
-      </Box>
+      {/* Each agreement's anomalies are on its own page; only those attributed to none are listed here (UI-AGR-023). */}
+      {observation.unattributedAnomalies.length > 0 && (
+        <UnattributedAnomaliesSection plant={plant} observation={observation} />
+      )}
 
       <NotComputableSupplies observation={observation} />
-
-      <Box sx={sxStyles.pageContainer}>
-        <DataGaps analysis={observation.analysis} heading="h2" headingId="observed-data-gaps" />
-      </Box>
     </>
   );
 };

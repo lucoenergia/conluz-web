@@ -32,8 +32,8 @@ import {
   buildSharingAgreementObservation,
   buildSharingAgreementReference,
   buildSharingAnomaly,
-  buildSharingAnomalyCounts,
   buildSupplyDataGap,
+  buildSharingAnomalyCounts,
   buildUnallocatedShare,
   buildUnallocatedSupply,
 } from "../../../test/fixtures";
@@ -429,19 +429,19 @@ describe("SharingAgreementObservationPage", () => {
     expect(within(leavingSection()).getByRole("heading", { name: "Salen del reparto (1)" })).toBeInTheDocument();
   });
 
-  test("UI-AGR-023: the findings show under 'Qué revisar' in the order returned, each with its link", () => {
+  test("UI-AGR-023, UI-AGR-039: the findings show under 'Qué revisar' in the order of the page's sections, each with its link", () => {
     renderPage();
     const section = screen.getByRole("region", { name: "Qué revisar" });
 
     expect(within(section).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      expect.stringMatching(/^Producción no atribuida/),
       "Fechas distintas de las registradas1 aplicado en otra fecha · 1 no distinguible · 1 salida en otra fechaFijar fechas",
       "1 anomalía1 vuelve a un coeficiente anteriorVer anomalías",
+      expect.stringMatching(/^Producción no atribuida/),
     ]);
     expect(within(section).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Ver desglose",
       "Fijar fechas",
       "Ver anomalías",
+      "Ver desglose",
     ]);
     expect(within(section).getByRole("link", { name: "Ver anomalías" })).toHaveAttribute(
       "href",
@@ -611,12 +611,14 @@ describe("SharingAgreementObservationPage", () => {
     expect(await screen.findByRole("dialog", { name: "Cómo leer el reparto observado" })).toBeInTheDocument();
   });
 
-  test("UI-AGR-038: the header link is the page's one way into the help: no column header opens it", () => {
+  test("UI-AGR-038: the header link is the page's one way into the help: a column header holds at most its own inline help", () => {
     renderPage();
 
     expect(screen.getAllByRole("button", { name: /reparto observado|significa|ayuda/i })).toHaveLength(1);
     for (const header of screen.getAllByRole("columnheader")) {
-      expect(within(header).queryByRole("button"), header.textContent ?? "").not.toBeInTheDocument();
+      for (const button of within(header).queryAllByRole("button")) {
+        expect(button, header.textContent ?? "").toHaveAccessibleName(/^Qué es /);
+      }
     }
     expect(screen.getAllByRole("columnheader", { name: "Días medibles" })).toHaveLength(2);
   });
@@ -677,19 +679,19 @@ describe("SharingAgreementObservationPage", () => {
 
     const section = () => screen.getByRole("region", { name: "Producción no atribuida" });
 
-    test("UI-AGR-039: −47,48 % keeps its value in the section, in the warning tone, with the warning, and the finding first", () => {
+    test("UI-AGR-039: −47,48 % keeps its value in the section, in the warning tone, with the warning, and the finding last", () => {
       renderWithUnattributed(-0.4748);
 
-      expect(declaredStyle(within(section()).getByText("−47,5 %")).color).toBe(colors.warning.main);
+      expect(declaredStyle(within(section()).getByText("−47,5 pp")).color).toBe(colors.warning.main);
       expect(within(section()).getByText(WARNING)).toBeInTheDocument();
-      expect(findingTitles()[0]).toBe("Reparto mayor que la producción");
+      expect(findingTitles().at(-1)).toBe("Reparto mayor que la producción");
       expect(screen.getByText("Los puntos reciben un 47,5 % más de lo que produce la planta.")).toBeInTheDocument();
     });
 
     test("UI-AGR-039: −0,05 % is rounding: shown as it is, with no warning and no impossible finding", () => {
       renderWithUnattributed(-0.0005);
 
-      expect(declaredStyle(within(section()).getByText("−0,1 %")).color).not.toBe(colors.warning.main);
+      expect(declaredStyle(within(section()).getByText("−0,1 pp")).color).not.toBe(colors.warning.main);
       expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
       expect(findingTitles()).not.toContain("Reparto mayor que la producción");
     });
@@ -697,7 +699,7 @@ describe("SharingAgreementObservationPage", () => {
     test("UI-AGR-039: 5,74 % shows with no warning and no impossible finding", () => {
       renderWithUnattributed(0.0574);
 
-      expect(declaredStyle(within(section()).getByText("5,7 %")).color).not.toBe(colors.warning.main);
+      expect(declaredStyle(within(section()).getByText("5,7 pp")).color).not.toBe(colors.warning.main);
       expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
       expect(findingTitles()).not.toContain("Reparto mayor que la producción");
     });
@@ -1189,8 +1191,8 @@ describe("SharingAgreementObservationPage", () => {
       const findings = screen.getByRole("region", { name: "Qué revisar" });
 
       expect(within(findings).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-        expect.stringMatching(/^Producción no atribuida/),
         "5 anomalías1 coeficiente no registrado · 4 coeficientes no aplicadosVer anomalías",
+        expect.stringMatching(/^Producción no atribuida/),
       ]);
     });
 
@@ -1650,17 +1652,12 @@ describe("the unattributed production's breakdown (#477)", () => {
     renderPage({ observation: withShare() });
 
     expect(breakdownRows()).toEqual([
-      "Casa OesteES0031000000000004JN0F3,0000\u00a0%2,3 pp120 días sin datos0,0 pp",
-      "Casa SurES0031000000000002JN0F3,1500\u00a0%0,0 pp+0,4 pp",
-      "Casa EsteES0031000000000003JN0F5,0000\u00a0%0,0 pp−0,3 pp",
-      "Resto de puntos—0,1 pp−0,1 pp",
-    ]);
-    const summary = within(section()).getByText("Total (producción no atribuida)").closest("dl") as HTMLElement;
-    expect([...summary.querySelectorAll("dt, dd")].map((cell) => cell.textContent)).toEqual([
-      "Sin registrar o no observable",
-      "+2,0 pp",
-      "Total (producción no atribuida)",
-      "4,4\u00a0%",
+      "Casa OesteES0031000000000004JN0F3,0000\u00a0%2,3 pp120 días sin datos · 76,7\u00a0% de la producción0,0 pp2,3 pp",
+      "Casa SurES0031000000000002JN0F3,1500\u00a0%0,0 pp−0,4 pp−0,4 pp",
+      "Casa EsteES0031000000000003JN0F5,0000\u00a0%0,0 pp+0,3 pp0,3 pp",
+      "Resto de puntos—0,1 pp+0,1 pp0,2 pp",
+      "Sin registrar o no observable———2,0 pp",
+      "Total (producción no atribuida)—2,4 pp0,0 pp4,4 pp",
     ]);
   });
 
@@ -1678,18 +1675,20 @@ describe("the unattributed production's breakdown (#477)", () => {
       ),
     });
 
-    expect(breakdownRows().map((row) => row?.match(/^(Casa (Norte|Sur|Este|Oeste)|Resto de puntos)/)?.[0])).toEqual(["Casa Sur", "Casa Norte"]);
+    expect(
+      breakdownRows().map((row) => row?.match(/^(Casa (Norte|Sur|Este|Oeste)|Resto de puntos|Sin registrar o no observable|Total)/)?.[0]),
+    ).toEqual(["Casa Sur", "Casa Norte", "Total"]);
     expect(within(section()).queryByText("Sin registrar o no observable")).not.toBeInTheDocument();
     expect(within(section()).getByText("Total (producción no atribuida)")).toBeInTheDocument();
   });
 
-  test("UI-AGR-041: its parts are shown per supply: the share without data with its days, and what it received with its sign", () => {
+  test("UI-AGR-041: its parts are shown per supply: the share without data with its days, what it lacked with its sign, and its contribution", () => {
     renderPage({ observation: withShare() });
     const headers = within(section())
       .getAllByRole("columnheader")
       .map((header) => header.textContent);
 
-    expect(headers).toEqual(["Punto", "β registrada", "Sin datos", "Recibido de más (+) / de menos (−)"]);
+    expect(headers).toEqual(["Punto", "β registrada", "Sin datos", "Le faltó (+) / le sobró (−)", "Aporte = Sin datos + Le faltó"]);
     expect(within(section()).getByRole("row", { name: /Casa Oeste/ })).toHaveTextContent("2,3 pp120 días sin datos");
     // A real minus sign, never a hyphen.
     expect(section().textContent).not.toMatch(/-\d/);
@@ -1703,13 +1702,11 @@ describe("the unattributed production's breakdown (#477)", () => {
       const list = within(section()).getByRole("list", { name: "Producción no atribuida por punto" });
       const items = within(list).getAllByRole("listitem");
 
-      expect(items.map((item) => item.textContent?.match(/^(Casa (Norte|Sur|Este|Oeste)|Resto de puntos)/)?.[0])).toEqual([
-        "Casa Oeste",
-        "Casa Sur",
-        "Casa Este",
-        "Resto de puntos",
-      ]);
-      expect(items[2]).toHaveTextContent("Recibido de más (+) / de menos (−)−0,3 pp");
+      expect(
+        items.map((item) => item.textContent?.match(/^(Casa (Norte|Sur|Este|Oeste)|Resto de puntos|Sin registrar o no observable|Total)/)?.[0]),
+      ).toEqual(["Casa Oeste", "Casa Sur", "Casa Este", "Resto de puntos", "Sin registrar o no observable", "Total"]);
+      expect(items[2]).toHaveTextContent("Le faltó (+) / le sobró (−)+0,3 pp");
+      expect(items[2]).toHaveTextContent("Aporte = Sin datos + Le faltó0,3 pp");
       expect(within(items[0]).getByRole("link", { name: "Casa Oeste" })).toHaveAttribute("href", expect.stringMatching(/#observed-supply-004$/));
     } finally {
       Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
@@ -1839,40 +1836,24 @@ describe("the unattributed production's breakdown (#477)", () => {
     });
   });
 
-  describe("the data gaps", () => {
-    function withGaps(analysis: Parameters<typeof buildObservationAnalysis>[0]) {
-      return withShare(BREAKDOWN, {
-        analysis: buildObservationAnalysis({ analysedFrom: "2023-04-01", analysedTo: "2026-10-31", ...analysis }),
-      });
-    }
-    const gaps = () => within(section()).getByRole("region", { name: "Días incompletos" });
-
-    test("UI-AGR-052: each supply's incomplete days and missing hours, in the backend's order, then the plant's, over the analysed range", () => {
-      renderPage({
-        observation: withGaps({
+  test("the page lists no data gaps under the breakdown, nor anywhere else (#486)", () => {
+    renderPage({
+      observation: withShare(BREAKDOWN, {
+        analysis: buildObservationAnalysis({
+          analysedFrom: "2023-04-01",
+          analysedTo: "2026-10-31",
           dataGaps: [
             buildSupplyDataGap({ supply: OESTE, incompleteDays: 30, missingHours: 700 }),
             buildSupplyDataGap({ supply: SUR, incompleteDays: 1, missingHours: 3 }),
           ],
           plantDataGaps: { incompleteDays: 2, missingHours: 5 },
         }),
-      });
-
-      expect(within(gaps()).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-        "Casa OesteES0031000000000004JN0F30 días incompletos · 700 h sin datos",
-        "Casa SurES0031000000000002JN0F1 día incompleto · 3 h sin datos",
-        "Planta (su propio punto de suministro)2 días incompletos · 5 h sin datos",
-      ]);
-      expect(within(gaps()).getByText("Del 1 abr 2023 al 31 oct 2026 (todo el periodo analizado)")).toBeInTheDocument();
-      expect(gaps().textContent).not.toMatch(/excluid/i);
+      }),
     });
 
-    test("UI-AGR-052: with no gap, and the plant missing no hour, it says so", () => {
-      renderPage({ observation: withGaps({ dataGaps: [], plantDataGaps: { incompleteDays: 0, missingHours: 0 } }) });
-
-      expect(within(gaps()).queryByRole("listitem")).not.toBeInTheDocument();
-      expect(within(gaps()).getByText("Ningún punto tiene días incompletos en el periodo analizado.")).toBeInTheDocument();
-    });
+    expect(section()).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Días incompletos" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/d[ií]as? incompletos?|h sin datos|Planta \(su propio punto de suministro\)/)).not.toBeInTheDocument();
   });
 
   describe("the evidence of early and late applications", () => {
@@ -1976,5 +1957,165 @@ describe("the unattributed production's breakdown (#477)", () => {
       );
       expect(anomalies.textContent).not.toMatch(/se aplicó el/i);
     });
+  });
+});
+
+describe("the breakdown that adds up, and its inline help (#486)", () => {
+  // In the backend's order: Casa Oeste without data 61 days at β 23,3333 %,
+  // Casa Sur receiving 0,8 points more than its β, Casa Este with β 0 and 30
+  // days without data, and two supplies under ±0.05 points each. 5,16 % =
+  // 3,08 points without data + 0,58 points lacked + 1,5 points not registered.
+  const ADDING_UP = buildUnallocatedShare({
+    days: 200,
+    ...APPLIED_WINDOW,
+    unregisteredShare: 0.015,
+    supplies: [
+      buildUnallocatedSupply({ supply: OESTE, registeredBeta: 0.233333, shareWithoutData: 0.03, deviation: -0.011, daysWithoutData: 61 }),
+      buildUnallocatedSupply({ supply: SUR, registeredBeta: 0.05, deviation: 0.008 }),
+      buildUnallocatedSupply({ supply: ESTE, registeredBeta: 0, deviation: -0.002, daysWithoutData: 30 }),
+      buildUnallocatedSupply({ supply: NORTE, registeredBeta: 0.0315, shareWithoutData: 0.0004, deviation: -0.0004 }),
+      buildUnallocatedSupply({ supply: TALLER, registeredBeta: 0.02, shareWithoutData: 0.0004, deviation: -0.0004 }),
+    ],
+  });
+
+  function renderWithShare(share = ADDING_UP, recommendations?: Recommendation[]) {
+    const fixture = observationFixture();
+    renderPage({
+      observation: query.success<typeof getSharingAgreementObservation>({
+        ...fixture,
+        summary: { ...fixture.summary, unallocatedShare: share, ...(recommendations && { recommendations }) },
+      }),
+    });
+  }
+
+  const section = () => screen.getByRole("region", { name: "Producción no atribuida" });
+  const cells = (name: RegExp) =>
+    within(within(section()).getByRole("row", { name })).getAllByRole("cell").map((cell) => cell.textContent);
+
+  test("UI-AGR-051: a supply reads its share without data with its days and production share, what it lacked, and its Aporte", () => {
+    renderWithShare();
+
+    expect(cells(/^Casa Oeste/).slice(1)).toEqual([
+      "23,3333\u00a0%",
+      "3,0 pp61 días sin datos · 12,9\u00a0% de la producción",
+      "+1,1 pp",
+      "4,1 pp",
+    ]);
+  });
+
+  test("UI-AGR-051: a supply that received 0,8 points more than its β lacked −0,8 points, and adds −0,8 points", () => {
+    renderWithShare();
+
+    expect(cells(/^Casa Sur/).slice(3)).toEqual(["−0,8 pp", "−0,8 pp"]);
+  });
+
+  test("UI-AGR-051: a supply with β 0 gives its days without data and no production share", () => {
+    renderWithShare();
+
+    expect(cells(/^Casa Este/).slice(1, 3)).toEqual(["0,0000\u00a0%", "0,0 pp30 días sin datos"]);
+    // Where β is above 0, the same line gives the share.
+    expect(cells(/^Casa Oeste/)[2]).toMatch(/61 días sin datos · 12,9\u00a0% de la producción$/);
+  });
+
+  test("UI-AGR-051: the total row sums each column, 'Resto de puntos' and the share not registered included, and its Aporte is the unattributed production", () => {
+    expect(ADDING_UP.unallocated).toBe(0.0516);
+    renderWithShare();
+
+    expect(cells(/^Resto de puntos/).slice(1)).toEqual(["—", "0,1 pp", "+0,1 pp", "0,2 pp"]);
+    expect(cells(/^Sin registrar o no observable/).slice(1)).toEqual(["—", "—", "—", "1,5 pp"]);
+    // 3,0 + 0,0 + 0,0 + 0,1 points without data; +1,1 − 0,8 + 0,2 + 0,1 points lacked; their Aporte and 1,5 points.
+    expect(cells(/^Total/).slice(1)).toEqual(["—", "3,1 pp", "+0,6 pp", "5,2 pp"]);
+  });
+
+  test("UI-AGR-039: the unattributed production's finding states the breakdown's totals", () => {
+    renderWithShare();
+    const [, withoutData, lacked, contribution] = cells(/^Total/).slice(1);
+    const finding = within(screen.getByRole("region", { name: "Qué revisar" })).getAllByRole("listitem").at(-1)!;
+
+    expect(finding).toHaveTextContent(
+      `5,2 % de la producción no llegó a ningún punto con datos: ${withoutData} por puntos sin datos y ${lacked} de lo que faltó o sobró a los puntos con datos y +1,5 pp sin registrar o no observable.`,
+    );
+    expect(contribution).toBe("5,2 pp");
+  });
+
+  test("UI-AGR-039: with nothing unregistered, the sentence ends with what the supplies lacked", () => {
+    renderWithShare(buildUnallocatedShare({ days: 200, ...APPLIED_WINDOW, supplies: ADDING_UP.supplies }));
+    const finding = within(screen.getByRole("region", { name: "Qué revisar" })).getAllByRole("listitem").at(-1)!;
+
+    expect(finding).toHaveTextContent(
+      "3,7 % de la producción no llegó a ningún punto con datos: 3,1 pp por puntos sin datos y +0,6 pp de lo que faltó o sobró a los puntos con datos.Ver desglose",
+    );
+    expect(within(section()).queryByText("Sin registrar o no observable")).not.toBeInTheDocument();
+  });
+
+  test.each([
+    ["β registrada", "El coeficiente del punto en este acuerdo."],
+    [
+      "Sin datos",
+      "La energía que le correspondía por su β registrada en los días en que Datadis no tiene sus datos, en puntos de la producción de la planta del periodo. Debajo: cuántos días son y qué parte de la producción cayó en ellos.",
+    ],
+    [
+      "Le faltó (+) / le sobró (−)",
+      "En los días con datos, la energía que le correspondía por su β registrada menos la que recibió, en puntos de la producción de la planta del periodo. Positivo: recibió de menos. Negativo: recibió de más.",
+    ],
+    [
+      "Aporte",
+      "Lo que el punto suma a la producción no atribuida: Sin datos + Le faltó. El total de esta columna es la producción no atribuida. Cada cifra se redondea por separado, así que una suma puede diferir en 0,1.",
+    ],
+    [
+      "Sin registrar o no observable",
+      "La parte del acuerdo que no está registrada para ningún punto, o que es de puntos que el análisis no puede observar.",
+    ],
+    ["Total", "La suma de cada columna. El total de Aporte es la producción no atribuida. Cada cifra se redondea por separado, así que una suma puede diferir en 0,1."],
+  ])("UI-AGR-038: the help next to '%s' opens on click and is announced", async (field, text) => {
+    const user = userEvent.setup();
+    renderWithShare();
+    const button = within(section()).getByRole("button", { name: `Qué es ${field}` });
+
+    await user.click(button);
+
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(within(section()).getAllByRole("status").map((region) => region.textContent)).toContain(text);
+  });
+
+  test("UI-AGR-038: a column's help opens from the keyboard and closes with Escape", async () => {
+    const user = userEvent.setup();
+    renderWithShare();
+    const button = within(section()).getByRole("button", { name: "Qué es Aporte" });
+
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect(button).toHaveAttribute("aria-expanded", "true");
+
+    await user.keyboard("{Escape}");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveFocus();
+  });
+
+  test("UI-AGR-038: on a phone, each column's help is given once, above the stacked rows", () => {
+    const width = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 390 });
+    try {
+      renderWithShare();
+
+      for (const field of ["β registrada", "Sin datos", "Le faltó (+) / le sobró (−)", "Aporte"]) {
+        expect(within(section()).getAllByRole("button", { name: `Qué es ${field}` }), field).toHaveLength(1);
+      }
+      expect(within(section()).getAllByRole("button", { name: "Qué es Total" })).toHaveLength(1);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
+    }
+  });
+
+  test("UI-AGR-039: 'Qué revisar' follows the page's sections: the dates, the anomalies, then the impossible value", () => {
+    renderWithShare(
+      buildUnallocatedShare({ ...APPLIED_WINDOW, unallocated: -0.4748, supplies: [] }),
+      // The backend returns the anomalies before the dates.
+      [Recommendation.REVIEW_ANOMALIES, Recommendation.SET_DATES],
+    );
+    const findings = within(screen.getByRole("region", { name: "Qué revisar" })).getAllByRole("listitem");
+
+    expect(findings.map((item) => within(item).getByRole("link").textContent)).toEqual(["Fijar fechas", "Ver anomalías", "Ver desglose"]);
+    expect(findings[2]).toHaveTextContent(/^Reparto mayor que la producción/);
   });
 });

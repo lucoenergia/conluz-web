@@ -58,11 +58,20 @@ describe("observed sharing formatting", () => {
   });
 
   test("UI-AGR-024: an anomaly's detail is its expected and observed β and the measurable days it rests on", () => {
-    expect(formatAnomalyDetail({ type: "UNKNOWN_COEFFICIENT", end: null, expectedBeta: 0.0315, observedBeta: 0.0412, observedValidDays: 21 }, null)).toBe(
+    expect(formatAnomalyDetail({ type: "UNKNOWN_COEFFICIENT", end: null, expectedBeta: 0.0315, observedBeta: 0.0412, observedValidDays: 21 }, null, true)).toBe(
       percent("β esperada 3,1500 % · β observada 4,1200 % · 21 días medibles").replace(" %", "\u00a0%"),
     );
-    expect(formatAnomalyDetail({ type: "UNKNOWN_COEFFICIENT", end: null, expectedBeta: null, observedBeta: 0.0412, observedValidDays: 1 }, null)).toBe(
+    expect(formatAnomalyDetail({ type: "UNKNOWN_COEFFICIENT", end: null, expectedBeta: null, observedBeta: 0.0412, observedValidDays: 1 }, null, true)).toBe(
       percent("β observada 4,1200 % · 1 día medible"),
+    );
+  });
+
+  test("UI-AGR-024: an anomaly attributed to no agreement says 'Sin acuerdo aplicado' where its expected β would be", () => {
+    expect(formatAnomalyDetail({ type: "ENERGY_OUTSIDE_AGREEMENT", end: null, expectedBeta: null, observedBeta: 0.02, observedValidDays: 30 }, null, false)).toBe(
+      percent("Sin acuerdo aplicado · β observada 2,0000 % · 30 días medibles").replace(" %", "\u00a0%"),
+    );
+    expect(formatAnomalyDetail({ type: "UNKNOWN_COEFFICIENT", end: null, expectedBeta: null, observedBeta: 0.0412, observedValidDays: 1 }, null, false)).toBe(
+      percent("Sin acuerdo aplicado · β observada 4,1200 % · 1 día medible").replace(" %", "\u00a0%"),
     );
   });
 
@@ -110,7 +119,7 @@ describe("the evidence of an early or late application (#477)", () => {
   const late = { type: "APPLIED_LATE", expectedBeta: 0.041667, observedBeta: 0.0308, observedValidDays: 89 } as const;
 
   test("UI-AGR-024: a late one with an end states the legal activation date and what the supply received until then", () => {
-    const detail = formatAnomalyDetail({ ...late, end: "2025-11-30" }, LEGAL);
+    const detail = formatAnomalyDetail({ ...late, end: "2025-11-30" }, LEGAL, true);
 
     expect(detail).toBe(
       percent(
@@ -121,7 +130,7 @@ describe("the evidence of an early or late application (#477)", () => {
   });
 
   test("UI-AGR-024: a late one without an end says the supply still has not received its value", () => {
-    expect(formatAnomalyDetail({ ...late, end: null }, LEGAL)).toBe(
+    expect(formatAnomalyDetail({ ...late, end: null }, LEGAL, true)).toBe(
       percent(
         "Debía aplicarse desde el 01/01/2025 y sigue sin aplicarse: recibe aproximadamente un 3,08 % en lugar del 4,1667 % comunicado · 89 días medibles.",
       ).replace(" %", "\u00a0%"),
@@ -129,7 +138,7 @@ describe("the evidence of an early or late application (#477)", () => {
   });
 
   test("UI-AGR-024: a late leaving (expected β 0) says the supply had to leave the sharing, and what it kept receiving until its end", () => {
-    const detail = formatAnomalyDetail({ ...late, expectedBeta: 0, end: "2025-11-30" }, LEGAL);
+    const detail = formatAnomalyDetail({ ...late, expectedBeta: 0, end: "2025-11-30" }, LEGAL, true);
 
     expect(detail).toBe(
       "Debía salir del reparto desde el 01/01/2025 (Orden TED/1247/2021). Hasta el 30/11/2025 siguió recibiendo aproximadamente un 3,08\u00a0% · 89 días medibles.",
@@ -138,7 +147,7 @@ describe("the evidence of an early or late application (#477)", () => {
   });
 
   test("UI-AGR-024: a late leaving without an end says the supply still receives a share", () => {
-    expect(formatAnomalyDetail({ ...late, expectedBeta: 0, end: null, observedValidDays: 1 }, LEGAL)).toBe(
+    expect(formatAnomalyDetail({ ...late, expectedBeta: 0, end: null, observedValidDays: 1 }, LEGAL, true)).toBe(
       "Debía salir del reparto desde el 01/01/2025 y sigue recibiendo aproximadamente un 3,08\u00a0% · 1 día medible.",
     );
   });
@@ -147,6 +156,7 @@ describe("the evidence of an early or late application (#477)", () => {
     const detail = formatAnomalyDetail(
       { type: "APPLIED_EARLY", end: "2024-12-31", expectedBeta: 0.041667, observedBeta: 0.041667, observedValidDays: 1 },
       LEGAL,
+      true,
     );
 
     expect(detail).toBe(
@@ -158,9 +168,9 @@ describe("the evidence of an early or late application (#477)", () => {
   test("UI-AGR-024: without a legal activation date both keep the generic evidence, and so does any other type with one", () => {
     const generic = percent("β esperada 4,1667 % · β observada 3,0800 % · 89 días medibles").replace(" %", "\u00a0%");
 
-    expect(formatAnomalyDetail({ ...late, end: "2025-11-30" }, null)).toBe(generic);
-    expect(formatAnomalyDetail({ ...late, type: "APPLIED_EARLY", end: null }, null)).toBe(generic);
-    expect(formatAnomalyDetail({ ...late, type: "REVERTED", end: null }, LEGAL)).toBe(generic);
+    expect(formatAnomalyDetail({ ...late, end: "2025-11-30" }, null, true)).toBe(generic);
+    expect(formatAnomalyDetail({ ...late, type: "APPLIED_EARLY", end: null }, null, true)).toBe(generic);
+    expect(formatAnomalyDetail({ ...late, type: "REVERTED", end: null }, LEGAL, true)).toBe(generic);
   });
 });
 

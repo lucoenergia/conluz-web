@@ -62,6 +62,7 @@ export { PasswordPolicyHint } from "../../src/components/Forms/PasswordPolicyHin
 export { CustomRangePicker } from "../../src/components/period/CustomRangePicker";
 export { PeriodSelector } from "../../src/components/period/PeriodSelector";
 export { Logo } from "../../src/components/Header/Logo";
+export { InfoHint } from "../../src/components/InfoHint/InfoHint";
 export { LabeledIcon } from "../../src/components/LabeledIcon/LabeledIcon";
 export { ListTable } from "../../src/components/ListTable/ListTable";
 export { ListTableHeaderText } from "../../src/components/ListTable/ListTableHeaderText";
