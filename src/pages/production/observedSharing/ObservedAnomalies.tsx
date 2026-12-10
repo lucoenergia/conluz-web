@@ -13,7 +13,6 @@ import { formatAnomalyDetail, formatAnomalyEnd, formatObservedDate } from "./obs
 import type { SharingAnomalyResponse, SupplyReferenceResponse } from "../../../api/models";
 
 const anomaliesCount = (count: number) => `${count} ${count === 1 ? "anomalía" : "anomalías"}`;
-const suppliesCount = (count: number) => `${count} ${count === 1 ? "punto" : "puntos"}`;
 
 /**
  * The id of the group of the supply's anomalies listed under the same
@@ -124,7 +123,7 @@ const supplyGroupId = (agreementKey: string, supplyId: string) => `observed-anom
 
 /**
  * A supply's anomalies, collapsible, saying how many there are while
- * collapsed. Its heading sits one level below its agreement's, when there is one.
+ * collapsed. Its heading sits one level below the section's.
  * The summary's id names the region that holds the rows.
  */
 const SupplyAnomaliesItem: FC<{
@@ -136,15 +135,14 @@ const SupplyAnomaliesItem: FC<{
   id: string;
   expanded: boolean;
   onToggle: (id: string, expanded: boolean) => void;
-  heading: "h3" | "h4";
   groupOf: GroupOf;
   openGroup: OpenGroup;
-}> = ({ group, legalActivationDate, attributed, id, expanded, onToggle, heading, groupOf, openGroup }) => (
+}> = ({ group, legalActivationDate, attributed, id, expanded, onToggle, groupOf, openGroup }) => (
   <Accordion
     disableGutters
     expanded={expanded}
     onChange={(_, isExpanded) => onToggle(id, isExpanded)}
-    slots={{ heading }}
+    slots={{ heading: "h3" }}
     elevation={0}
     sx={{ border: `1px solid ${colors.border.light}`, "&::before": { display: "none" } }}
   >
@@ -181,18 +179,16 @@ const SupplyAnomaliesItem: FC<{
 
 interface ObservedAnomaliesProps {
   groups: AgreementAnomalies[];
-  /** On the plant's page each agreement heads its anomalies; an agreement's own page needs no heading. */
-  showAgreements: boolean;
   defaultExpanded: boolean;
 }
 
 /**
- * The anomalies by agreement, then by supply (UI-AGR-024): each with its type,
+ * The anomalies by supply, under no agreement heading (UI-AGR-024): each with its type,
  * its start (or range) and its end (or "en curso"), and the β observed while
  * it lasted. Which supplies are expanded is held here, so that something else
  * on the list can open one; a supply nobody has toggled follows `defaultExpanded`.
  */
-export const ObservedAnomalies: FC<ObservedAnomaliesProps> = ({ groups, showAgreements, defaultExpanded }) => {
+export const ObservedAnomalies: FC<ObservedAnomaliesProps> = ({ groups, defaultExpanded }) => {
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
   const isExpanded = (id: string) => toggled.get(id) ?? defaultExpanded;
   const setExpanded = (id: string, expanded: boolean) => setToggled((current) => new Map(current).set(id, expanded));
@@ -212,16 +208,6 @@ export const ObservedAnomalies: FC<ObservedAnomaliesProps> = ({ groups, showAgre
         const groupOf: GroupOf = (supplyId) => (listed.has(supplyId) ? supplyGroupId(agreementKey, supplyId) : undefined);
         return (
           <Box key={agreementKey} sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            {showAgreements && (
-              <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 1 }}>
-                <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
-                  {group.agreement?.name ?? "Sin acuerdo atribuido"}
-                </Typography>
-                <Typography variant="body2" sx={{ color: colors.text.subtle }}>
-                  {anomaliesCount(group.count)} · {suppliesCount(group.supplies.length)}
-                </Typography>
-              </Box>
-            )}
             {group.supplies.map((supplyGroup) => {
               const id = supplyGroupId(agreementKey, supplyGroup.supply.id);
               return (
@@ -233,7 +219,6 @@ export const ObservedAnomalies: FC<ObservedAnomaliesProps> = ({ groups, showAgre
                   id={id}
                   expanded={isExpanded(id)}
                   onToggle={setExpanded}
-                  heading={showAgreements ? "h4" : "h3"}
                   groupOf={groupOf}
                   openGroup={openGroup}
                 />

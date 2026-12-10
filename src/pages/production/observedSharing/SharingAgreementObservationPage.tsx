@@ -654,7 +654,7 @@ const ObservedState: FC<{
             </Box>
           )}
           {anomalyCount > 0 ? (
-            <ObservedAnomalies groups={anomalyGroups} showAgreements={false} defaultExpanded />
+            <ObservedAnomalies groups={anomalyGroups} defaultExpanded />
           ) : (
             <Typography sx={{ color: colors.text.body }}>Sin anomalías</Typography>
           )}

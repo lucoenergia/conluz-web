@@ -57,7 +57,7 @@ export const UnattributedAnomaliesSection: FC<{ plant: PlantResponse; observatio
             <ClaimTextDialog source={claimSource} plant={plant} />
           </Box>
         )}
-        <ObservedAnomalies groups={groups} showAgreements={false} defaultExpanded={false} />
+        <ObservedAnomalies groups={groups} defaultExpanded={false} />
       </Box>
     </Box>
   );
