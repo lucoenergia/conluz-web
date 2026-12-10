@@ -523,6 +523,7 @@ const ObservedState: FC<{
   const anomalyGroups = useMemo(
     () => [
       {
+        agreement: summary.sharingAgreement,
         legalActivationDate: summary.legalActivationDate,
         supplies: groupBySupply(summary.anomalies),
         count: summary.anomalies.length,

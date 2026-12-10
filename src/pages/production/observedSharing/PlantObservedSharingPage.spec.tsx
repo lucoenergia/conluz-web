@@ -335,60 +335,49 @@ describe("PlantObservedSharingPage", () => {
     expect(screen.getByText("2 de 3")).toBeInTheDocument();
   });
 
-  test("UI-AGR-024: anomalies are grouped by agreement, in the analysis order, with those attributed to none last", () => {
+  test("UI-AGR-024: the anomalies attributed to no agreement are grouped by supply, under no agreement heading", () => {
     renderPage();
-    const section = screen.getByRole("region", { name: "Anomalías (3)" });
+    const section = screen.getByRole("region", { name: "Anomalías sin acuerdo" });
 
     expect(within(section).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
-      "Reparto 2025",
-      "Sin acuerdo atribuido",
-    ]);
-    expect(within(section).getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent)).toEqual([
-      expect.stringContaining("Casa Norte"),
-      expect.stringContaining("Casa Sur"),
       expect.stringContaining("Casa Este"),
     ]);
-    expect(within(section).getByText("2 anomalías · 2 puntos")).toBeInTheDocument();
-    expect(within(section).getByText("1 anomalía · 1 punto")).toBeInTheDocument();
+    expect(within(section).queryByText("Sin acuerdo atribuido")).not.toBeInTheDocument();
+    expect(within(section).queryByText("Reparto 2025")).not.toBeInTheDocument();
   });
 
   test("UI-AGR-024: each supply's anomalies show their type, start, end and the β the backend observed", () => {
     renderPage();
-    const section = screen.getByRole("region", { name: "Anomalías (3)" });
+    const section = screen.getByRole("region", { name: "Anomalías sin acuerdo" });
 
-    expect(within(section).getByRole("button", { name: /Casa Norte.*1 anomalía/ })).toHaveAttribute("aria-expanded", "false");
+    expect(within(section).getByRole("button", { name: /Casa Este.*1 anomalía/ })).toHaveAttribute("aria-expanded", "false");
     // Collapsed on this page, so the rows are reached with hidden: true.
-    expect(within(section).getByRole("row", { name: /Coeficiente no registrado/, hidden: true })).toHaveTextContent(
-      "Coeficiente no registrado01/05/202530/06/2025β observada 3,0500 % · 21 días medibles",
-    );
-    expect(within(section).getByRole("row", { name: /Vuelve a un coeficiente anterior/, hidden: true })).toHaveTextContent(
-      "Vuelve a un coeficiente anterior01/03/2025 o antesen cursoβ observada 4,1200 % · 1 día medible",
+    expect(within(section).getByRole("row", { name: /Recibe energía fuera del acuerdo/, hidden: true })).toHaveTextContent(
+      "Recibe energía fuera del acuerdo01/01/202431/01/2024Sin acuerdo aplicado · β observada 2,0000 % · 30 días medibles",
     );
   });
 
   test("names each supply's anomaly region after its supply (#418)", () => {
-    // Casa Sur under a second agreement too: one supply, two regions, two ids.
-    const second = buildObservationSummary({
-      sharingAgreement: buildSharingAgreementReference({ id: "second", name: "Reparto 2026" }),
-      anomalies: [buildSharingAnomaly({ id: "a-sur-2", supply: SUR, type: SharingAnomalyResponseType.NO_ENERGY_IN_AGREEMENT })],
-      anomalyCounts: buildSharingAnomalyCounts({ noEnergyInAgreement: 1 }),
-    });
     renderPage({
       observation: query.success<typeof getPlantSharingObservation>(
-        observationFixture({ sharingAgreements: [REVISED, second], unattributedAnomalies: [] }),
+        observationFixture({
+          unattributedAnomalies: [
+            buildSharingAnomaly({ id: "u-norte", supply: NORTE, type: SharingAnomalyResponseType.UNKNOWN_COEFFICIENT }),
+            buildSharingAnomaly({ id: "u-sur", supply: SUR, type: SharingAnomalyResponseType.ENERGY_OUTSIDE_AGREEMENT }),
+          ],
+        }),
       ),
     });
-    const section = screen.getByRole("region", { name: "Anomalías (3)" });
+    const section = screen.getByRole("region", { name: "Anomalías sin acuerdo" });
 
     // Collapsed on this page, so the regions are reached with hidden: true.
     const norte = within(section).getByRole("region", { name: /^Casa Norte/, hidden: true });
     expect(within(norte).getByRole("row", { name: /Coeficiente no registrado/, hidden: true })).toBeInTheDocument();
     expect(within(section).getByRole("button", { name: /^Casa Norte/ })).toHaveAttribute("aria-controls", norte.id);
 
-    const sur = within(section).getAllByRole("region", { name: /^Casa Sur/, hidden: true });
-    expect(sur).toHaveLength(2);
-    expect(new Set(sur.map((region) => region.id)).size).toBe(2);
-    expect(within(sur[1]).getByRole("row", { name: /No recibe energía en el acuerdo/, hidden: true })).toBeInTheDocument();
+    const sur = within(section).getByRole("region", { name: /^Casa Sur/, hidden: true });
+    expect(sur.id).not.toBe(norte.id);
+    expect(within(sur).getByRole("row", { name: /Recibe energía fuera del acuerdo/, hidden: true })).toBeInTheDocument();
   });
 
   test("UI-AGR-028: supplies without data are named in the notice, and each not computable row says only 'No calculable'", () => {
@@ -413,11 +402,11 @@ describe("PlantObservedSharingPage", () => {
     expect(text).not.toContain("Conluz no propone coeficientes: revisa el acuerdo o el fichero enviado.");
   });
 
-  test("describes the anomalies with their grouping and period alone", () => {
+  test("UI-AGR-023: 'Anomalías sin acuerdo' says, under its heading, why its anomalies are there and not on an agreement's page", () => {
     renderPage();
 
-    expect(screen.getByText(/^Agrupadas por acuerdo/)).toHaveTextContent(
-      /^Agrupadas por acuerdo y punto de suministro\. Cada fila es un periodo continuo, del primer al último día\.$/,
+    expect(within(screen.getByRole("region", { name: "Anomalías sin acuerdo" })).getByText(/^Estas anomalías empiezan/)).toHaveTextContent(
+      /^Estas anomalías empiezan antes de que Datadis muestre aplicado ningún acuerdo de reparto para su punto de suministro, así que no se pueden asignar a ninguno\. Por eso aparecen aquí y no en la página de un acuerdo\. Las anomalías de cada acuerdo están en la página de ese acuerdo\.$/,
     );
   });
 
@@ -429,7 +418,7 @@ describe("PlantObservedSharingPage", () => {
     });
 
     expect(screen.getByRole("note")).toHaveTextContent("Todo aplicado, sin anomalías.");
-    expect(within(screen.getByRole("region", { name: "Anomalías" })).getByText("Sin anomalías")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^Anomalías/ })).not.toBeInTheDocument();
   });
 
   test("shows its progress while the analysis computes, with no figure", () => {
@@ -701,15 +690,16 @@ describe("PlantObservedSharingPage", () => {
     expect(counts.indexOf("1 Aplicado antes de plazo")).toBe(counts.indexOf("2 Aplicado tarde") - 1);
   });
 
-  test("UI-AGR-024: an anomaly attributed to no agreement has no expected β, and its detail leaves it out", () => {
+  test("UI-AGR-024: an anomaly attributed to no agreement has no expected β, and says 'Sin acuerdo aplicado' in its place", () => {
     renderPage();
-    const section = screen.getByRole("region", { name: "Anomalías (3)" });
+    const section = screen.getByRole("region", { name: "Anomalías sin acuerdo" });
 
     expect(within(section).getByRole("row", { name: /Recibe energía fuera del acuerdo/, hidden: true })).toHaveTextContent(
-      /β observada 2,0000 % · 30 días medibles$/,
+      /Sin acuerdo aplicado · β observada 2,0000 % · 30 días medibles$/,
     );
     expect(document.body.textContent).not.toMatch(/β esperada/);
   });
+
   describe("the 'Salen del reparto' line on a card", () => {
     /** Reparto 2025 with the given leaving rows' and 0 % rows' counts, as the summary returns them. */
     function renderWithLeaving(
@@ -802,7 +792,6 @@ describe("PlantObservedSharingPage", () => {
           observationFixture({ sharingAgreements: [SWAPPED, INITIAL], unattributedAnomalies: [] }),
         ),
       });
-      return screen.getByRole("region", { name: "Anomalías (5)" });
     }
 
     test("UI-AGR-043: the agreement's card counts its not applied coefficients, and 'Qué revisar' names them", () => {
@@ -820,40 +809,6 @@ describe("PlantObservedSharingPage", () => {
       ]);
     });
 
-    test("UI-AGR-043: a not applied coefficient reads 'Coeficiente no aplicado' with the expected and observed β and measurable days returned", () => {
-      const section = renderWithSwaps();
-      // Collapsed on this page, so the rows are reached with hidden: true.
-      const luna = within(section).getByRole("region", { name: /^Casa Luna/, hidden: true });
-
-      const rows = within(luna).getAllByRole("row", { name: /^Coeficiente no aplicado/, hidden: true });
-      expect(rows).toHaveLength(3);
-      expect(rows[0]).toHaveTextContent("β esperada 3,1500 % · β observada 4,1200 % · 21 días medibles");
-      expect(rows[1]).toHaveTextContent("β esperada 3,1500 % · β observada 4,1100 % · 14 días medibles");
-      expect(rows[2]).toHaveTextContent("β esperada 3,1500 % · β observada 5,0000 % · 9 días medibles");
-    });
-
-    test("UI-AGR-044: following a swap expands the other supply's anomalies, shows its detail and focuses it", async () => {
-      Element.prototype.scrollIntoView = vi.fn();
-      const user = userEvent.setup();
-      const section = renderWithSwaps();
-      const sol = within(section).getByRole("button", { name: /^Casa Sol/ });
-      expect(sol).toHaveAttribute("aria-expanded", "false");
-
-      await user.click(within(section).getByRole("button", { name: /^Casa Luna/ }));
-      const luna = within(section).getByRole("region", { name: /^Casa Luna/ });
-      const [swapped] = within(luna).getAllByRole("row", { name: /^Coeficiente no aplicado/ });
-      expect(swapped).toHaveTextContent(`Intercambiado con Casa Sol (${SOL.code})`);
-      await user.click(within(swapped).getByRole("link", { name: "Casa Sol" }));
-
-      expect(sol).toHaveFocus();
-      expect(sol).toHaveAttribute("aria-expanded", "true");
-      const solRow = within(within(section).getByRole("region", { name: /^Casa Sol/ })).getByRole("row", {
-        name: /^Coeficiente no aplicado/,
-      });
-      expect(solRow).toBeVisible();
-      expect(solRow).toHaveTextContent("β esperada 4,1200 % · β observada 3,1500 % · 35 días medibles");
-      expect(solRow).toHaveTextContent(`Intercambiado con Casa Luna (${LUNA.code})`);
-    });
   });
 
   describe("the claim text (#436)", () => {
@@ -890,40 +845,40 @@ describe("PlantObservedSharingPage", () => {
       vi.unstubAllGlobals();
     });
 
-    test("UI-AGR-046: 'Preparar texto de reclamación' is offered in 'Anomalías' when there is a claimable anomaly", () => {
+    test("UI-AGR-046: 'Preparar texto de reclamación' is offered in 'Anomalías sin acuerdo' when one of them is claimable", () => {
       renderPage();
 
-      const section = screen.getByRole("region", { name: /^Anomalías/ });
-      expect(within(section).getByRole("button", { name: CLAIM_BUTTON })).toBeInTheDocument();
+      expect(within(screen.getByRole("region", { name: "Anomalías sin acuerdo" })).getByRole("button", { name: CLAIM_BUTTON })).toBeInTheDocument();
+      expect(screen.getAllByRole("button", { name: CLAIM_BUTTON })).toHaveLength(1);
     });
 
     test("UI-AGR-046: the button is not rendered without anomalies", () => {
       renderPage({ observation: onlyAnomalies([]) });
 
-      expect(screen.getByRole("heading", { name: /^Anomalías$/ })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: /^Anomalías/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: CLAIM_BUTTON })).not.toBeInTheDocument();
     });
 
-    test("UI-AGR-046: the button is rendered when the only anomaly is APPLIED_EARLY", () => {
+    test("UI-AGR-046: an agreement's only anomaly, APPLIED_EARLY, is claimed on the agreement's page, not here", () => {
       renderPage({
         observation: onlyAnomalies([
           buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_EARLY, expectedBeta: 0.03 }),
         ]),
       });
 
-      expect(screen.getByRole("heading", { name: "Anomalías (1)" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: CLAIM_BUTTON })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: /^Anomalías/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: CLAIM_BUTTON })).not.toBeInTheDocument();
     });
 
-    test("UI-AGR-046: the button is rendered when the only anomaly is APPLIED_LATE", () => {
+    test("UI-AGR-046: an agreement's only anomaly, APPLIED_LATE, is claimed on the agreement's page, not here", () => {
       renderPage({
         observation: onlyAnomalies([
           buildSharingAnomaly({ supply: NORTE, type: SharingAnomalyResponseType.APPLIED_LATE, expectedBeta: 0.03 }),
         ]),
       });
 
-      expect(screen.getByRole("heading", { name: "Anomalías (1)" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: CLAIM_BUTTON })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: /^Anomalías/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: CLAIM_BUTTON })).not.toBeInTheDocument();
     });
 
     test("UI-AGR-046: the button is not rendered when the analysis is not computable, whatever the anomalies", () => {
@@ -954,7 +909,7 @@ describe("PlantObservedSharingPage", () => {
       const field = within(dialog).getByRole("textbox", { name: "Texto de reclamación" });
       expect(field).toHaveAttribute("readonly");
       expect((field as HTMLTextAreaElement).value).toMatch(/^Asunto: Revisión del reparto de autoconsumo colectivo/);
-      expect((field as HTMLTextAreaElement).value).toContain(`1. CUPS ${NORTE.code}.`);
+      expect((field as HTMLTextAreaElement).value).toContain(`1. CUPS ${ESTE.code}.`);
       expect(within(dialog).queryByRole("button", { name: /enviar/i })).not.toBeInTheDocument();
     });
 
@@ -1061,92 +1016,20 @@ describe("the unattributed production, the data gaps and the early and late appl
     expect(within(card("Reparto inicial 2023")).queryByText("Producción no atribuida")).not.toBeInTheDocument();
   });
 
-  describe("the data gaps", () => {
-    const section = () => screen.getByRole("region", { name: "Días incompletos" });
-
-    test("UI-AGR-052: a section of their own, last, listing each supply's in the backend's order, then the plant's, over the analysed range", () => {
-      renderWith({
-        analysis: buildObservationAnalysis({
-          analysedFrom: "2023-04-01",
-          analysedTo: "2026-10-31",
-          suppliesWithValidDays: [NORTE, SUR, ESTE],
-          suppliesWithoutValidDays: [OESTE],
-          notComputableSupplies: [TALLER],
-          dataGaps: [
-            buildSupplyDataGap({ supply: OESTE, incompleteDays: 1309, missingHours: 31416 }),
-            buildSupplyDataGap({ supply: NORTE, incompleteDays: 4, missingHours: 9 }),
-          ],
-          plantDataGaps: { incompleteDays: 1, missingHours: 1 },
-        }),
-      });
-
-      expect(within(section()).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-        "Casa OesteES0031000000000004JN0F1309 días incompletos · 31416 h sin datos",
-        "Casa NorteES0031000000000001JN0F4 días incompletos · 9 h sin datos",
-        "Planta (su propio punto de suministro)1 día incompleto · 1 h sin datos",
-      ]);
-      expect(within(section()).getByText("Del 1 abr 2023 al 31 oct 2026 (todo el periodo analizado)")).toBeInTheDocument();
-      const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
-      expect(headings[headings.length - 1]).toBe("Días incompletos");
-      expect(document.body.textContent).not.toMatch(/excluid/i);
-    });
-
-    test("UI-AGR-052: the plant is left out when it misses no hour", () => {
-      renderWith({
-        analysis: buildObservationAnalysis({
-          analysedFrom: "2023-04-01",
-          analysedTo: "2026-10-31",
-          dataGaps: [buildSupplyDataGap({ supply: OESTE, incompleteDays: 2, missingHours: 30 })],
-          plantDataGaps: { incompleteDays: 0, missingHours: 0 },
-        }),
-      });
-
-      expect(within(section()).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-        "Casa OesteES0031000000000004JN0F2 días incompletos · 30 h sin datos",
-      ]);
-    });
-
-    test("UI-AGR-052: with no gap at all, it says so", () => {
-      renderWith({
-        analysis: buildObservationAnalysis({
-          analysedFrom: "2023-04-01",
-          analysedTo: "2026-10-31",
-          dataGaps: [],
-          plantDataGaps: { incompleteDays: 0, missingHours: 0 },
-        }),
-      });
-
-      expect(within(section()).queryByRole("listitem")).not.toBeInTheDocument();
-      expect(within(section()).getByText("Ningún punto tiene días incompletos en el periodo analizado.")).toBeInTheDocument();
-    });
-  });
-
-  test("UI-AGR-024: each late application states the legal activation date of its own agreement; without one, the evidence stays generic", () => {
-    const late = (id: string, supply: typeof NORTE) =>
-      buildSharingAnomaly({
-        id,
-        supply,
-        type: SharingAnomalyResponseType.APPLIED_LATE,
-        start: { from: "2025-01-01", to: "2025-01-01" },
-        end: "2025-11-30",
-        expectedBeta: 0.041667,
-        observedBeta: 0.0308,
-        observedValidDays: 89,
-      });
+  test("UI-AGR-052: the plant's page lists no data gaps, which are on each agreement's page", () => {
     renderWith({
-      sharingAgreements: [
-        { ...REVISED, legalActivationDate: "2025-01-01", anomalies: [late("late-revised", NORTE)] },
-        { ...INITIAL, legalActivationDate: null, anomalies: [late("late-initial", SUR)] },
-      ],
-      unattributedAnomalies: [],
+      analysis: buildObservationAnalysis({
+        analysedFrom: "2023-04-01",
+        analysedTo: "2026-10-31",
+        dataGaps: [
+          buildSupplyDataGap({ supply: OESTE, incompleteDays: 1309, missingHours: 31416 }),
+          buildSupplyDataGap({ supply: NORTE, incompleteDays: 4, missingHours: 9 }),
+        ],
+        plantDataGaps: { incompleteDays: 1, missingHours: 1 },
+      }),
     });
-    const section = screen.getByRole("region", { name: /^Anomalías/ });
-    const row = (name: RegExp) =>
-      within(within(section).getByRole("region", { name, hidden: true })).getByRole("row", { name: /^Aplicado tarde/, hidden: true });
 
-    expect(row(/^Casa Norte/)).toHaveTextContent(
-      "Debía aplicarse desde el 01/01/2025 (Orden TED/1247/2021). Hasta el 30/11/2025 recibió aproximadamente un 3,08 % en lugar del 4,1667 % comunicado · 89 días medibles.",
-    );
-    expect(row(/^Casa Sur/)).toHaveTextContent("β esperada 4,1667 % · β observada 3,0800 % · 89 días medibles");
+    expect(screen.queryByRole("region", { name: "Días incompletos" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/días incompletos/)).not.toBeInTheDocument();
   });
 });

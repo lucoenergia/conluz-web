@@ -52,6 +52,10 @@ describe("ObservedSharingHelp", () => {
         "la parte de la producción de la planta que el punto recibió según Datadis, como mediana de sus días medibles.",
       ],
       [
+        "Anomalía sin acuerdo",
+        "Conluz asigna cada anomalía al acuerdo que Datadis muestra aplicado para ese punto cuando la anomalía empieza. Si empieza antes de que se observe ningún acuerdo aplicado para el punto (por ejemplo, con datos anteriores al primer acuerdo, o con datos erróneos), no hay acuerdo al que asignarla y no tiene β esperada.",
+      ],
+      [
         "Día medible",
         "un día con datos completos del punto y de la planta en Datadis, en el que la planta produjo al menos 12 kWh (o 0,5 kWh por kWp si es más). Solo estos días se usan para comparar; no indica que el día sea correcto o incorrecto. Por eso un periodo tiene menos días medibles que días naturales: se descartan los días de poca producción (sobre todo en invierno) y los días sin datos completos.",
       ],
@@ -91,7 +95,7 @@ describe("ObservedSharingHelp", () => {
   test("UI-AGR-038: lists the agreement's period and each supply's period after 'Día medible', before the unattributed production", async () => {
     const { dialog } = await openHelp();
 
-    expect(terms(within(dialog).getByRole("region", { name: "Términos" })).slice(3, 6)).toEqual([
+    expect(terms(within(dialog).getByRole("region", { name: "Términos" })).slice(4, 7)).toEqual([
       "Día medible",
       "Periodo de aplicación del acuerdo",
       "Periodo de cada punto",

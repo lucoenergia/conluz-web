@@ -23,7 +23,7 @@ interface Gap {
 
 interface DataGapsProps {
   analysis: Pick<SharingObservationAnalysisResponse, "dataGaps" | "plantDataGaps" | "analysedFrom" | "analysedTo">;
-  /** Under its own section on the plant's page, under the unattributed production's on an agreement's. */
+  /** Its heading level: "h3" under the unattributed production's section on an agreement's page, the only page that lists the gaps since #486. */
   heading: "h2" | "h3";
   headingId: string;
 }

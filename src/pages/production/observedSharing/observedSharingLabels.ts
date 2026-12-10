@@ -103,3 +103,13 @@ export const LEAVES_DISTRIBUTION_LABEL = "Sale del reparto";
 
 /** Why a row of "Salen del reparto" leaves (UI-AGR-030). */
 export const LEAVING_REASON = { absent: "No está en este acuerdo", zero: "Pasa a 0 %" } as const;
+
+/** The plant page's section, and header fact, for the anomalies attributed to no agreement (#486). */
+export const UNATTRIBUTED_ANOMALIES_LABEL = "Anomalías sin acuerdo";
+
+/**
+ * How an anomaly comes to be attributed to no agreement (lucoenergia/conluz
+ * OBS-004): next to the section's heading and in the help (UI-AGR-038).
+ */
+export const UNATTRIBUTED_ANOMALY_EXPLANATION =
+  "Conluz asigna cada anomalía al acuerdo que Datadis muestra aplicado para ese punto cuando la anomalía empieza. Si empieza antes de que se observe ningún acuerdo aplicado para el punto (por ejemplo, con datos anteriores al primer acuerdo, o con datos erróneos), no hay acuerdo al que asignarla y no tiene β esperada.";

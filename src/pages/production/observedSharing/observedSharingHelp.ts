@@ -3,6 +3,7 @@ import type {
   LeavingObservationResponseStatus,
   SharingAnomalyResponseType,
 } from "../../../api/models";
+import { UNATTRIBUTED_ANOMALY_EXPLANATION } from "./observedSharingLabels";
 
 /** A term of the view and what it means, as the help dialog lists it. */
 export interface HelpTerm {
@@ -25,6 +26,7 @@ export const HELP_TERMS: HelpTerm[] = [
     meaning:
       "la parte de la producción de la planta que el punto recibió según Datadis, como mediana de sus días medibles.",
   },
+  { term: "Anomalía sin acuerdo", meaning: UNATTRIBUTED_ANOMALY_EXPLANATION },
   {
     term: "Día medible",
     meaning:
