@@ -273,7 +273,7 @@ describe("PlantObservedSharingPage", () => {
     expect(revised.map((item) => item.textContent)).toEqual([
       "Fechas distintas de las registradas2 aplicados en otra fecha · 1 salida en otra fechaFijar fechas",
       "2 anomalías1 coeficiente no registrado · 1 vuelve a un coeficiente anteriorVer anomalías",
-      "Producción no atribuida6,7\u00a0% de la producción no llegó a ningún punto con datos: 3,0\u00a0% por puntos sin datos y 0,0 pp de desviaciones y +3,7 pp sin registrar o no observable.Ver desglose",
+      "Producción no atribuida6,7\u00a0% de la producción no llegó a ningún punto con datos: 3,0 pp por puntos sin datos y 0,0 pp de lo que faltó o sobró a los puntos con datos y +3,7 pp sin registrar o no observable.Ver desglose",
     ]);
     expect(within(revised[1]).getByRole("link", { name: "Ver anomalías" })).toHaveAttribute(
       "href",
@@ -1008,7 +1008,7 @@ describe("the unattributed production, the data gaps and the early and late appl
     const finding = within(findings).getAllByRole("listitem").at(-1)!;
 
     expect(finding).toHaveTextContent(
-      "Producción no atribuida1,6 % de la producción no llegó a ningún punto con datos: 2,3 % por puntos sin datos y −0,7 pp de desviaciones.Ver desglose",
+      "Producción no atribuida1,6 % de la producción no llegó a ningún punto con datos: 2,3 pp por puntos sin datos y −0,7 pp de lo que faltó o sobró a los puntos con datos.Ver desglose",
     );
     expect(within(finding).getByRole("link", { name: "Ver desglose" })).toHaveAttribute(
       "href",

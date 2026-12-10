@@ -218,7 +218,7 @@ describe("the unattributed production as a finding (#477)", () => {
         kind: "UNATTRIBUTED_PRODUCTION",
         tone: "neutral",
         title: "Producción no atribuida",
-        detail: "1,6\u00a0% de la producción no llegó a ningún punto con datos: 2,3\u00a0% por puntos sin datos y −0,7 pp de desviaciones.",
+        detail: "1,6\u00a0% de la producción no llegó a ningún punto con datos: 2,3 pp por puntos sin datos y −0,7 pp de lo que faltó o sobró a los puntos con datos.",
         link: { label: "Ver desglose", to: "/plants/plant-a/sharing-agreements/observed/agreement-a#produccion-no-atribuida" },
       },
     ]);
@@ -246,7 +246,7 @@ describe("the unattributed production as a finding (#477)", () => {
 
     // 2,6 % = 0,5 points without data + 0,1 points received less + 2,0 points not registered.
     expect(finding.detail).toBe(
-      "2,6\u00a0% de la producción no llegó a ningún punto con datos: 0,5\u00a0% por puntos sin datos y +0,1 pp de desviaciones y +2,0 pp sin registrar o no observable.",
+      "2,6\u00a0% de la producción no llegó a ningún punto con datos: 0,5 pp por puntos sin datos y +0,1 pp de lo que faltó o sobró a los puntos con datos y +2,0 pp sin registrar o no observable.",
     );
   });
 

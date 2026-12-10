@@ -4,6 +4,7 @@ import type {
   SharingAnomalyResponseType,
 } from "../../../api/models";
 import { UNATTRIBUTED_ANOMALY_EXPLANATION } from "./observedSharingLabels";
+import { BREAKDOWN_HELP } from "./unattributedBreakdown";
 
 /** A term of the view and what it means, as the help dialog lists it. */
 export interface HelpTerm {
@@ -47,11 +48,13 @@ export const HELP_TERMS: HelpTerm[] = [
     meaning:
       "de toda la energía que produjo la planta en los días medibles en que se aplicaba el acuerdo, la parte que Datadis no muestra en ningún punto con datos. Σβ es la suma de lo que recibieron los puntos. Su desglose, en puntos porcentuales (pp) de la producción, la reparte así:",
     parts: [
-      "Sin datos: la parte registrada de un punto en los días en que no tenía datos, con cuántos fueron. Es normal y no indica un error;",
-      "Recibido de más (+) / de menos (−): lo que el punto recibió en los días con datos, menos lo que le correspondía por su β registrada. Positivo: recibió más de lo registrado, y la producción no atribuida baja; negativo: recibió menos, y sube;",
+      `Sin datos: ${BREAKDOWN_HELP.withoutData}`,
+      `Le faltó (+) / le sobró (−): ${BREAKDOWN_HELP.lacked}`,
+      `Aporte: ${BREAKDOWN_HELP.contribution}`,
       "Resto de puntos: la suma de los puntos que no llegan a 0,05 pp en ninguna de las dos columnas;",
-      "Sin registrar o no observable: la parte que el acuerdo no registra en ningún punto (sus coeficientes no suman 100 %) y la de los puntos cuya energía el análisis no puede observar;",
-      "Total: la producción no atribuida, igual a «Sin datos» más «Sin registrar o no observable», menos «Recibido de más». Si la cifra total es negativa, algún dato de Datadis es erróneo.",
+      `Sin registrar o no observable: ${BREAKDOWN_HELP.unregistered}`,
+      // The breakdown's own help leaves it out; the help must say it (UI-AGR-039).
+      `Total: ${BREAKDOWN_HELP.total} Si la cifra total es negativa, algún dato de Datadis es erróneo.`,
     ],
   },
   {
