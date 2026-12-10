@@ -72,10 +72,10 @@ describe("ObservedSharingHelp", () => {
         "de toda la energía que produjo la planta en los días medibles en que se aplicaba el acuerdo, la parte que Datadis no muestra en ningún punto con datos. Σβ es la suma de lo que recibieron los puntos. Su desglose, en puntos porcentuales (pp) de la producción, la reparte así:" +
           "Sin datos: La energía que le correspondía por su β registrada en los días en que Datadis no tiene sus datos, en puntos de la producción de la planta del periodo. Debajo: cuántos días son y qué parte de la producción cayó en ellos." +
           "Le faltó (+) / le sobró (−): En los días con datos, la energía que le correspondía por su β registrada menos la que recibió, en puntos de la producción de la planta del periodo. Positivo: recibió de menos. Negativo: recibió de más." +
-          "Aporte: Lo que el punto suma a la producción no atribuida: Sin datos + Le faltó. El total de esta columna es la producción no atribuida." +
-          "Resto de puntos: la suma de los puntos que no llegan a 0,05 pp en ninguna de las dos columnas;" +
+          "Aporte: Lo que el punto suma a la producción no atribuida: Sin datos + Le faltó. El total de esta columna es la producción no atribuida. Cada cifra se redondea por separado, así que una suma puede diferir en 0,1." +
+          "Resto de puntos: Los puntos cuyo Sin datos y Le faltó no llegan a ±0,05 pp, sumados en una fila." +
           "Sin registrar o no observable: La parte del acuerdo que no está registrada para ningún punto, o que es de puntos que el análisis no puede observar." +
-          "Total: La suma de cada columna. El total de Aporte es la producción no atribuida. Si la cifra total es negativa, algún dato de Datadis es erróneo.",
+          "Total: La suma de cada columna. El total de Aporte es la producción no atribuida. Cada cifra se redondea por separado, así que una suma puede diferir en 0,1. Si la cifra total es negativa, algún dato de Datadis es erróneo.",
       ],
       [
         "Sale del reparto",

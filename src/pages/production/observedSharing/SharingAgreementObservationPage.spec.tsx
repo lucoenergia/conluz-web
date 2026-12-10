@@ -2060,13 +2060,13 @@ describe("the breakdown that adds up, and its inline help (#486)", () => {
     ],
     [
       "Aporte",
-      "Lo que el punto suma a la producción no atribuida: Sin datos + Le faltó. El total de esta columna es la producción no atribuida.",
+      "Lo que el punto suma a la producción no atribuida: Sin datos + Le faltó. El total de esta columna es la producción no atribuida. Cada cifra se redondea por separado, así que una suma puede diferir en 0,1.",
     ],
     [
       "Sin registrar o no observable",
       "La parte del acuerdo que no está registrada para ningún punto, o que es de puntos que el análisis no puede observar.",
     ],
-    ["Total", "La suma de cada columna. El total de Aporte es la producción no atribuida."],
+    ["Total", "La suma de cada columna. El total de Aporte es la producción no atribuida. Cada cifra se redondea por separado, así que una suma puede diferir en 0,1."],
   ])("UI-AGR-038: the help next to '%s' opens on click and is announced", async (field, text) => {
     const user = userEvent.setup();
     renderWithShare();

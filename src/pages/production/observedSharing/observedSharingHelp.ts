@@ -51,7 +51,7 @@ export const HELP_TERMS: HelpTerm[] = [
       `Sin datos: ${BREAKDOWN_HELP.withoutData}`,
       `Le faltó (+) / le sobró (−): ${BREAKDOWN_HELP.lacked}`,
       `Aporte: ${BREAKDOWN_HELP.contribution}`,
-      "Resto de puntos: la suma de los puntos que no llegan a 0,05 pp en ninguna de las dos columnas;",
+      "Resto de puntos: Los puntos cuyo Sin datos y Le faltó no llegan a ±0,05 pp, sumados en una fila.",
       `Sin registrar o no observable: ${BREAKDOWN_HELP.unregistered}`,
       // The breakdown's own help leaves it out; the help must say it (UI-AGR-039).
       `Total: ${BREAKDOWN_HELP.total} Si la cifra total es negativa, algún dato de Datadis es erróneo.`,
