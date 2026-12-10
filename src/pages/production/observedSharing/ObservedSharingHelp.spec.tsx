@@ -217,6 +217,15 @@ describe("ObservedSharingHelp", () => {
     expect(breakdown).not.toMatch(/\bresto\b\. Cerca de 0/);
   });
 
+  test("UI-AGR-038: defines neither 'Días incompletos' nor 'Horas sin datos', which the view no longer lists", async () => {
+    const { dialog } = await openHelp();
+    const terms = entries(within(dialog).getByRole("region", { name: "Términos" })).map(([term]) => term);
+
+    expect(terms).not.toContain("Días incompletos");
+    expect(terms).not.toContain("Horas sin datos");
+    expect(within(dialog).queryByText(/días incompletos|horas sin datos/i)).not.toBeInTheDocument();
+  });
+
   test("UI-AGR-038: defines 'Anomalía sin acuerdo' as its InfoHint does", async () => {
     const { dialog } = await openHelp();
     const glossary = Object.fromEntries(entries(within(dialog).getByRole("region", { name: "Términos" })));

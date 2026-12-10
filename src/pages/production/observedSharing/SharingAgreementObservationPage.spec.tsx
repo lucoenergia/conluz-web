@@ -32,6 +32,7 @@ import {
   buildSharingAgreementObservation,
   buildSharingAgreementReference,
   buildSharingAnomaly,
+  buildSupplyDataGap,
   buildSharingAnomalyCounts,
   buildUnallocatedShare,
   buildUnallocatedSupply,
@@ -1833,6 +1834,26 @@ describe("the unattributed production's breakdown (#477)", () => {
 
       await waitFor(() => expect(screen.getByRole("heading", { name: "Producción no atribuida" })).toHaveFocus());
     });
+  });
+
+  test("the page lists no data gaps under the breakdown, nor anywhere else (#486)", () => {
+    renderPage({
+      observation: withShare(BREAKDOWN, {
+        analysis: buildObservationAnalysis({
+          analysedFrom: "2023-04-01",
+          analysedTo: "2026-10-31",
+          dataGaps: [
+            buildSupplyDataGap({ supply: OESTE, incompleteDays: 30, missingHours: 700 }),
+            buildSupplyDataGap({ supply: SUR, incompleteDays: 1, missingHours: 3 }),
+          ],
+          plantDataGaps: { incompleteDays: 2, missingHours: 5 },
+        }),
+      }),
+    });
+
+    expect(section()).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Días incompletos" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/d[ií]as? incompletos?|h sin datos|Planta \(su propio punto de suministro\)/)).not.toBeInTheDocument();
   });
 
   describe("the evidence of early and late applications", () => {
