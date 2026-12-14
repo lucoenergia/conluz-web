@@ -26,12 +26,17 @@
 # rather than skipping every bot account, so a new bot hits the check until someone decides to exempt
 # it.
 #
+# On a push to main, a second job validates the whole registry, so a bad entry merged by mistake is caught before a
+# release is tagged (version-update.yml tags one per merge).
+#
 # Do not rename the job: "Upgrade actions declared" is the name a maintainer marks as a required check.
 name: Upgrade actions
 
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -78,3 +83,20 @@ jobs:
           COMPONENT: conluz-web
           VALIDATOR: ${{ runner.temp }}/upgrade-actions/upgrade-actions/validate.sh
         run: bash "${RUNNER_TEMP}/upgrade-actions/check-upgrade-actions.sh"
+
+  registry:
+    name: Upgrade-action registry valid
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Fetch the conluz upgrade-action scripts at the pinned commit
+        run: bash .github/scripts/fetch-upgrade-actions-scripts.sh "${RUNNER_TEMP}/upgrade-actions"
+
+      - name: Validate every entry of the registry
+        run: bash "${RUNNER_TEMP}/upgrade-actions/upgrade-actions/validate.sh" --component conluz-web --all docs/upgrade-actions
