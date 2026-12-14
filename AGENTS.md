@@ -132,6 +132,23 @@ are referenced by ID, never restated. Conventions: `docs/specs/README.md`.
 - Never reuse or renumber an ID.
 - Spec documents are created lazily, covering only the rules the task touches. No backfill.
 
+## Upgrade actions
+
+Every PR description has an `## Upgrade actions` section, checked by CI against the entries the PR adds under
+`docs/upgrade-actions/` (#491). Format, file names and examples: [`docs/upgrade-actions/README.md`](docs/upgrade-actions/README.md).
+
+- Write `None`, or add one entry per action in the same PR and name each file in the section. Adding an entry
+  adds the `breaking` label automatically.
+- An upgrade action is a manual data step; an environment variable that is new, renamed, removed or newly
+  mandatory; or a deployment-order constraint. A new optional environment variable with a default is not one.
+- A change that needs a `conluz` release already published adds a `kind: constraint` entry with
+  `requires: conluz>=<that release>`: `mode: after` when the previous `conluz-web` release still works with that
+  backend (a new endpoint), `mode: together` when it does not (a renamed or removed response field).
+- A change that breaks the current `conluz` releases (rare) adds the required `pre` guard action that the `conluz`
+  registry README describes.
+- Never write operator-specific content: no records of runs, no private tools, paths or repositories, no real
+  values. Entries are append-only.
+
 ## UI conventions
 
 - **Page layout:** every page under `AuthenticatedLayout` uses `sxStyles.pageRoot` as its root and never caps its own width or a page-level panel's (UI-LAY-001, UI-LAY-002, [`docs/specs/layout.md`](docs/specs/layout.md)). `no-restricted-syntax` in `eslint.config.js` enforces both; Profile and Change password are exempt from the width cap only.

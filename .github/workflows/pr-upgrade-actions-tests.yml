@@ -1,0 +1,32 @@
+# Lints the upgrade-action scripts of this repository and tests how they wire lucoenergia/conluz's scripts at the
+# pinned commit (#491), on pull requests that change .github/ or the registry.
+#
+# This is a separate workflow because of its path filter: the check itself (pr-upgrade-actions.yml) must run on
+# every pull request, or a required check would wait forever on the ones that do not touch these paths.
+name: Upgrade actions wiring tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/**'
+      - 'docs/upgrade-actions/**'
+
+permissions:
+  contents: read
+
+jobs:
+  wiring-tests:
+    name: Upgrade actions wiring tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Lint the scripts
+        run: shellcheck -x .github/scripts/*.sh
+
+      - name: Test the wiring
+        run: bash .github/scripts/test-upgrade-actions-wiring.sh
