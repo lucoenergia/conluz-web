@@ -1,0 +1,80 @@
+# Fails a pull request whose description does not declare its upgrade actions, or whose declaration does not
+# agree with the registry entries it adds (#491): every PR has an "## Upgrade actions" section saying "None", or
+# naming the entries it adds under docs/upgrade-actions/. The rules are those of the conluz registry, linked from
+# docs/upgrade-actions/README.md; the "breaking" label is added by pr-upgrade-actions-label.yml.
+#
+# The check and the validator are lucoenergia/conluz's own scripts, fetched at the commit pinned below, so the
+# format rules have a single source. They are never copied into this repository.
+#
+# The job runs again when the description is edited, so fixing it needs no new commit.
+#
+# The file list comes from the "list pull request files" API, which returns at most 3000 files: a larger pull
+# request is checked against its first 3000.
+#
+# Security: the description is written by whoever opens the pull request.
+# - The trigger is `pull_request`, never `pull_request_target`: the job runs with a read-only token and
+#   no secrets, also for pull requests from forks.
+# - The description reaches the script only through the PR_BODY environment variable. Never use
+#   `${{ github.event.pull_request.body }}` inside a `run:` block: it would be pasted into the shell
+#   script before it runs, and a description containing `$(...)` would execute. The same holds for every
+#   other event value, such as the PR number.
+# - The file names are written by the pull request too: the script reads them from a file and only ever
+#   compares them as text.
+#
+# Dependabot pull requests are exempt: their descriptions are generated and never carry the section.
+# A job skipped by `if:` counts as successful for a required check. The exemption names the bot
+# rather than skipping every bot account, so a new bot hits the check until someone decides to exempt
+# it.
+#
+# Do not rename the job: "Upgrade actions declared" is the name a maintainer marks as a required check.
+name: Upgrade actions
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  # The lucoenergia/conluz commit whose upgrade-action scripts this repository runs. It is bumped deliberately,
+  # never pointed at a branch. Keep it equal to the one in pr-upgrade-actions-label.yml, and to the commit that
+  # docs/upgrade-actions/README.md and .github/pull_request_template.md link to; the wiring test checks it.
+  CONLUZ_SCRIPTS_COMMIT: 642d72329f10797a498d9f3da65d74bda4c623cc
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  upgrade-actions:
+    name: Upgrade actions declared
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Fetch the conluz upgrade-action scripts at the pinned commit
+        run: bash .github/scripts/fetch-upgrade-actions-scripts.sh "${RUNNER_TEMP}/upgrade-actions"
+
+      - name: List the files the pull request changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate \
+            --jq '.[] | [.status, .filename, (.previous_filename // "")] | @tsv' > "${RUNNER_TEMP}/pr-files.tsv"
+
+      - name: Check the Upgrade actions section
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_FILES: ${{ runner.temp }}/pr-files.tsv
+          COMPONENT: conluz-web
+          VALIDATOR: ${{ runner.temp }}/upgrade-actions/upgrade-actions/validate.sh
+        run: bash "${RUNNER_TEMP}/upgrade-actions/check-upgrade-actions.sh"
