@@ -21,6 +21,7 @@ readonly fetch_helper="$repo_root/.github/scripts/fetch-upgrade-actions-scripts.
 # The docs that link the conluz rules; each must link them at the pinned commit.
 readonly linked_docs=(
   "$repo_root/docs/upgrade-actions/README.md"
+  "$repo_root/.github/pull_request_template.md"
 )
 
 failures=0

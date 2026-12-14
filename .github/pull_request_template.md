@@ -6,9 +6,10 @@
      so the squash commit on main carries the code too. -->
 
 <!-- Labels: label the PR with exactly one type label (enhancement, bug, refactor, tech-debt,
-     testing or documentation), add `security` for security fixes, and add `breaking` when
-     upgrading to this version needs manual action or a coordinated change in the other
-     repository. Labels decide where the PR appears in the release notes. -->
+     testing or documentation), and add `security` for security fixes. `breaking` marks a PR whose
+     upgrade needs manual action or a coordinated change in the other repository: declare that
+     action as an entry under docs/upgrade-actions/ (see "Upgrade actions" below), and CI adds
+     `breaking` automatically. Labels decide where the PR appears in the release notes. -->
 
 Closes #000
 
@@ -90,6 +91,28 @@ npm run test:visual   # only if the UI changed
      migrations), and how likely it is. Then the work deliberately left out of this PR, each with
      an issue number or a ready-to-file issue text — never "later" or "in the next PR". Also the
      assumptions and trade-offs the reviewer should push back on. -->
+
+## Upgrade actions
+
+<!-- Upgrade actions: mandatory, checked by CI. Write `None` (optionally with a short reason on the
+     same line), or add one entry per action under docs/upgrade-actions/ in this PR and name each
+     file here. Adding an entry adds the `breaking` label automatically.
+     What counts as an upgrade action:
+     - a manual data step;
+     - an environment variable that is new, renamed, removed or newly mandatory;
+     - a deployment-order constraint.
+     A new optional environment variable with a default does not count.
+     A change that needs a conluz release already published adds a `kind: constraint` entry with
+     `requires: conluz>=<that release>`:
+     - `mode: after` when the previous conluz-web release still works with that backend (for
+       example, a new endpoint);
+     - `mode: together` when it does not (for example, a renamed or removed response field).
+     A change that breaks the current conluz releases (rare) adds the required `pre` guard action
+     described in the conluz registry README.
+     Never write operator-specific content: no records of runs, no private tools, paths or
+     repositories, no real values; use placeholders such as `<your env file>`.
+     Full rules: https://github.com/lucoenergia/conluz/blob/642d72329f10797a498d9f3da65d74bda4c623cc/docs/upgrade-actions/README.md
+     and docs/upgrade-actions/README.md. -->
 
 ## How to verify
 
