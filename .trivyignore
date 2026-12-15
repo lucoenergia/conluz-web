@@ -1,8 +1,11 @@
-# Accepted findings for the container image scan (#307).
+# Accepted findings for the container image scan (#307, policy in
+# lucoenergia/conluz#474).
 #
-# The image gate fails on CRITICAL vulnerabilities that have a fix available.
-# A finding listed here is accepted and does not fail the gate. Policy:
-# lucoenergia/conluz#474.
+# Every image scan reads this file: test-n-build.yml on each pull request,
+# build-and-push-image.yml before publishing, and image-scan.yml weekly, after
+# every successful release and on demand. An entry hides a vulnerability from
+# the SARIF report, from the tracking-issue notifications (#493) and from the
+# gate that blocks a pull request or a release.
 #
 # One entry per line, in this format:
 #
@@ -10,9 +13,10 @@
 #
 # - <ID> is the vulnerability ID Trivy reports (e.g. CVE-2024-12345).
 # - exp: is mandatory. From that date on the entry no longer applies and the
-#   finding blocks again, so an acceptance is reviewed instead of forgotten.
-# - The reason after `#` is mandatory: why the finding is accepted, and what
-#   would let us remove the entry.
-#
-# The workflows that scan the image lint this file and fail on an entry that
-# lacks the expiry date or the reason.
+#   finding is reported and blocks again, so an acceptance is reviewed instead
+#   of forgotten.
+# - The reason after `#` is mandatory: why the finding is accepted, with the
+#   issue that tracks it, and what would let us remove the entry.
+# - Entries are decided by the maintainer. The workflows that scan the image
+#   lint this file and fail on an entry that lacks the expiry date or the
+#   reason.
