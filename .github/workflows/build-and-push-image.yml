@@ -10,7 +10,11 @@
 #   3. This workflow checks out the tagged commit, runs the checks, bakes the
 #      version into the bundle, scans the image with Trivy and publishes it to
 #      GHCR only if the scan passes (#307). The scan results go to code
-#      scanning under the `container-image` category.
+#      scanning under the `container-image` category, on this run's tag ref.
+#      A release the gate blocks is notified through the image-scan tracking
+#      issue (#493), because a run dispatched with GITHUB_TOKEN emails nobody.
+#   4. A successful run triggers `image-scan.yml`, which rescans `latest` and
+#      refreshes the results on `main`.
 #
 # Resulting tags published per release (for tag `1.0.12`):
 #   ghcr.io/lucoenergia/conluz-web:1.0.12
@@ -74,10 +78,13 @@ jobs:
     runs-on: ubuntu-latest
     # `packages: write` is what allows the built-in GITHUB_TOKEN to push to GHCR.
     # `security-events: write` lets it upload the scan results to code scanning.
+    # `issues: write` lets it notify a release blocked by the gate on the
+    # tracking issue.
     permissions:
       contents: read
       packages: write
       security-events: write
+      issues: write
 
     steps:
       # Checks out the repo at the tag's commit (github.ref is refs/tags/X.Y.Z
@@ -167,17 +174,40 @@ jobs:
           output: trivy-results.sarif
           trivyignores: .trivyignore
 
+      # Uploads the report even when a later step fails. The upload goes to
+      # this run's tag ref (`refs/tags/<version>`) under `container-image`, as
+      # the per-release record, so it does not change the results on `main`.
+      # Those are refreshed by image-scan.yml, which runs after every
+      # successful release.
       - name: Upload scan results to code scanning
-        if: always()
+        if: always() && hashFiles('trivy-results.sarif') != ''
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-results.sarif
           category: container-image
 
+      # Findings: the report's findings as Trivy JSON, which the notification
+      # below reads if the gate fails. Same flags as the report scan, from the
+      # cached database, on the same local image.
+      - name: Scan image for the findings
+        id: json-scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: conluz-web-scan:${{ github.sha }}
+          version: v0.76.0
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+          format: json
+          output: trivy-results.json
+          trivyignores: .trivyignore
+
       # Gate (lucoenergia/conluz#474): fails on a CRITICAL vulnerability, in OS
       # packages or application libraries, that has a fix available and is not
       # accepted in .trivyignore. A failure here stops the push below.
       - name: Scan image for vulnerabilities
+        id: gate
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: conluz-web-scan:${{ github.sha }}
@@ -188,6 +218,22 @@ jobs:
           exit-code: "1"
           format: table
           trivyignores: .trivyignore
+
+      # When the gate blocks the release, comments on the tracking issue (or
+      # opens it) with the gate findings (#493), every time. The job still
+      # fails, and the push below does not run.
+      - name: Notify blocked release
+        if: failure() && steps.gate.outcome == 'failure'
+        env:
+          MODE: release-blocked
+          FINDINGS_JSON: trivy-results.json
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NOTIFY_USER: ${{ vars.IMAGE_SCAN_NOTIFY_USERNAME }}
+          TITLE: Container image vulnerabilities (conluz-web)
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/image-scan-notify.sh
 
       # Publishes the scanned local image under each metadata tag (not the
       # local-only scan tag), and fails if what a tag holds in the registry is
