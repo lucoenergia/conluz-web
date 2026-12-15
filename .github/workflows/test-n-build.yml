@@ -108,9 +108,9 @@ jobs:
       # Every entry must carry an expiry date and a reason (see .trivyignore).
       - name: Lint .trivyignore
         run: |
-          bad=$(grep -nEv '^[[:space:]]*(#|$)' .trivyignore | grep -vE 'exp:[0-9]{4}-[0-9]{2}-[0-9]{2}[[:space:]]+.*#[[:space:]]*[^[:space:]]' || true)
+          bad=$(grep -nvE '^[[:space:]]*(#|$)' .trivyignore | grep -vE 'exp:[0-9]{4}-[0-9]{2}-[0-9]{2}([[:space:]].*)?#[[:space:]]*[^[:space:]]' || true)
           if [ -n "$bad" ]; then
-            echo "::error file=.trivyignore::Every entry needs exp:YYYY-MM-DD and a # reason"
+            echo "::error file=.trivyignore::every entry needs exp:YYYY-MM-DD and a # reason"
             echo "$bad"
             exit 1
           fi
