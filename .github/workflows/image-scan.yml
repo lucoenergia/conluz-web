@@ -1,9 +1,22 @@
-# Scans the published image ghcr.io/lucoenergia/conluz-web:latest every week
-# with Trivy (#307, policy in lucoenergia/conluz#474).
+# Scans the published image ghcr.io/lucoenergia/conluz-web:latest with Trivy
+# (#307, policy in lucoenergia/conluz#474; #493).
 #
-# Why: the release and PR gates only see an image when it is built. Production
-# is updated on demand, so `latest` can stay deployed for a long time while new
-# vulnerabilities are published against the packages it already contains.
+# Triggers:
+# - Weekly schedule: picks up vulnerabilities disclosed after a release. The
+#   release and PR gates only see an image when it is built, and production is
+#   updated on demand, so `latest` can stay deployed for a long time while new
+#   vulnerabilities are published against the packages it already contains.
+# - After every successful run of build-and-push-image.yml (`workflow_run`):
+#   refreshes the results on `main` for the image `latest` now points to. A
+#   failed, cancelled or skipped release skips the job, so `main` keeps its
+#   results. `workflow_run` always runs this file as it is on the default
+#   branch, so a change to it takes effect only once it is merged.
+# - Manual runs (`workflow_dispatch`).
+#
+# The scheduled and post-release runs run on `main`, so their SARIF upload
+# replaces the `container-image` results on `main`, which the Security tab
+# shows. The release scan in build-and-push-image.yml uploads under its tag ref
+# (`refs/tags/<version>`) as the per-release record, so it never changes them.
 #
 # What it does: uploads a SARIF report of fixable CRITICAL and HIGH findings to
 # code scanning (Security tab, category `container-image`), notifies the user in
@@ -20,11 +33,13 @@
 # `IMAGE_SCAN_NOTIFY_USERNAME` fails the run.
 #
 # GitHub also emails the owner of the schedule (the last person to edit the
-# cron) about failed scheduled runs.
+# cron) about failed scheduled runs. A post-release run belongs to
+# github-actions[bot], so its failures email nobody: the tracking issue is the
+# only notification there.
 #
 # GitHub disables scheduled workflows in public repositories after 60 days
-# without repository activity. If that happens this scan stops silently until
-# it is re-enabled from the Actions tab.
+# without repository activity. If that happens, re-enable the weekly schedule
+# from the Actions tab; the post-release trigger is not affected.
 
 name: Scan published image
 
@@ -32,12 +47,18 @@ on:
   schedule:
     # Mondays at 05:00 UTC.
     - cron: "0 5 * * 1"
+  # Matches the workflow's `name:`, not its file name.
+  workflow_run:
+    workflows: ["Build and push Docker image"]
+    types: [completed]
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
   image-scan:
+    # After a release, scan only when the release succeeded and pushed `latest`.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     # The image is public, so pulling it needs no `packages: read`.
     # `security-events: write` lets the job upload the results to code scanning.
@@ -101,8 +122,8 @@ jobs:
           trivyignores: .trivyignore
 
       # Uploads the report even when a later step fails. It goes to this run's
-      # ref under `container-image`, so each scheduled run replaces the previous
-      # results on `main`. The release scan in build-and-push-image.yml uploads
+      # ref under `container-image`, so each scheduled or post-release run
+      # replaces the previous results on `main`. The release scan in build-and-push-image.yml uploads
       # under its tag ref and leaves these results untouched.
       - name: Upload scan results to code scanning
         if: always() && hashFiles('trivy-results.sarif') != ''
