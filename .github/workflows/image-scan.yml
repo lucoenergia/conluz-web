@@ -76,7 +76,7 @@ jobs:
     steps:
       # Checks out .trivyignore and the notification script.
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       # Every entry must carry an expiry date and a reason (see .trivyignore).
       - name: Lint .trivyignore
