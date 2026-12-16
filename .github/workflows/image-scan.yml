@@ -1,19 +1,45 @@
-# Scans the published image ghcr.io/lucoenergia/conluz-web:latest every week
-# with Trivy (#307, policy in lucoenergia/conluz#474).
+# Scans the published image ghcr.io/lucoenergia/conluz-web:latest with Trivy
+# (#307, policy in lucoenergia/conluz#474; #493).
 #
-# Why: the release and PR gates only see an image when it is built. Production
-# is updated on demand, so `latest` can stay deployed for a long time while new
-# vulnerabilities are published against the packages it already contains.
+# Triggers:
+# - Weekly schedule: picks up vulnerabilities disclosed after a release. The
+#   release and PR gates only see an image when it is built, and production is
+#   updated on demand, so `latest` can stay deployed for a long time while new
+#   vulnerabilities are published against the packages it already contains.
+# - After every successful run of build-and-push-image.yml (`workflow_run`):
+#   refreshes the results on `main` for the image `latest` now points to. A
+#   failed, cancelled or skipped release skips the job, so `main` keeps its
+#   results. `workflow_run` always runs this file as it is on the default
+#   branch, so a change to it takes effect only once it is merged.
+# - Manual runs (`workflow_dispatch`).
 #
-# The results go to code scanning under the `container-image` category, like
-# the release scan. The run fails when the gate matches: a CRITICAL
-# vulnerability that has a fix available and is not accepted in .trivyignore.
-# That failed run is the notification: GitHub sends it to the user who last
-# changed the cron schedule.
+# The scheduled and post-release runs run on `main`, so their SARIF upload
+# replaces the `container-image` results on `main`, which the Security tab
+# shows. The release scan in build-and-push-image.yml uploads under its tag ref
+# (`refs/tags/<version>`) as the per-release record, so it never changes them.
+#
+# What it does: uploads a SARIF report of fixable CRITICAL and HIGH findings to
+# code scanning (Security tab, category `container-image`), notifies the user in
+# the repository variable `IMAGE_SCAN_NOTIFY_USERNAME` through the tracking
+# issue `Container image vulnerabilities (conluz-web)` (#493), then fails if a
+# fixable CRITICAL finding is not accepted in `.trivyignore`.
+#
+# The tracking issue is the notification, kept by
+# `.github/scripts/image-scan-notify.sh`, a copy of lucoenergia/conluz's:
+# findings open it, assigned to that user; while it is open, a comment
+# @mentions them only when the set of findings changes since the last
+# notification; a scan with no findings comments and closes it. Code-scanning
+# alerts send no email, and HIGH findings never fail a run. An unset
+# `IMAGE_SCAN_NOTIFY_USERNAME` fails the run.
+#
+# GitHub also emails the owner of the schedule (the last person to edit the
+# cron) about failed scheduled runs. A post-release run belongs to
+# github-actions[bot], so its failures email nobody: the tracking issue is the
+# only notification there.
 #
 # GitHub disables scheduled workflows in public repositories after 60 days
-# without repository activity. If that happens this scan stops silently until
-# it is re-enabled from the Actions tab.
+# without repository activity. If that happens, re-enable the weekly schedule
+# from the Actions tab; the post-release trigger is not affected.
 
 name: Scan published image
 
@@ -21,30 +47,43 @@ on:
   schedule:
     # Mondays at 05:00 UTC.
     - cron: "0 5 * * 1"
+  # Matches the workflow's `name:`, not its file name.
+  workflow_run:
+    workflows: ["Build and push Docker image"]
+    types: [completed]
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
   image-scan:
+    # After a release, scan only when the release succeeded and pushed `latest`.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     # The image is public, so pulling it needs no `packages: read`.
     # `security-events: write` lets the job upload the results to code scanning.
+    # `issues: write` lets it keep the tracking issue.
     permissions:
       contents: read
       security-events: write
+      issues: write
+    # Runs queue instead of racing, so they cannot open two tracking issues or
+    # compare against a marker another run is about to replace.
+    concurrency:
+      group: image-scan-notify
+      cancel-in-progress: false
 
     steps:
-      # Checks out .trivyignore.
+      # Checks out .trivyignore and the notification script.
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       # Every entry must carry an expiry date and a reason (see .trivyignore).
       - name: Lint .trivyignore
         run: |
-          bad=$(grep -nEv '^[[:space:]]*(#|$)' .trivyignore | grep -vE 'exp:[0-9]{4}-[0-9]{2}-[0-9]{2}[[:space:]]+.*#[[:space:]]*[^[:space:]]' || true)
+          bad=$(grep -nvE '^[[:space:]]*(#|$)' .trivyignore | grep -vE 'exp:[0-9]{4}-[0-9]{2}-[0-9]{2}([[:space:]].*)?#[[:space:]]*[^[:space:]]' || true)
           if [ -n "$bad" ]; then
-            echo "::error file=.trivyignore::Every entry needs exp:YYYY-MM-DD and a # reason"
+            echo "::error file=.trivyignore::every entry needs exp:YYYY-MM-DD and a # reason"
             echo "$bad"
             exit 1
           fi
@@ -66,12 +105,46 @@ jobs:
           output: trivy-results.sarif
           trivyignores: .trivyignore
 
+      # Findings: the report's findings as Trivy JSON, which the notification
+      # reads. Same flags as the report scan, from the cached database.
+      - name: Scan image for the findings
+        id: json-scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ghcr.io/lucoenergia/conluz-web:latest
+          version: v0.76.0
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+          format: json
+          output: trivy-results.json
+          trivyignores: .trivyignore
+
+      # Uploads the report even when a later step fails. It goes to this run's
+      # ref under `container-image`, so each scheduled or post-release run
+      # replaces the previous results on `main`. The release scan in build-and-push-image.yml uploads
+      # under its tag ref and leaves these results untouched.
       - name: Upload scan results to code scanning
-        if: always()
+        if: always() && hashFiles('trivy-results.sarif') != ''
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-results.sarif
           category: container-image
+
+      # Opens, comments on or closes the tracking issue (#493). It runs even
+      # when the upload failed, but only on a findings report it can trust.
+      - name: Notify findings
+        if: always() && steps.json-scan.outcome == 'success'
+        env:
+          MODE: scan
+          FINDINGS_JSON: trivy-results.json
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NOTIFY_USER: ${{ vars.IMAGE_SCAN_NOTIFY_USERNAME }}
+          TITLE: Container image vulnerabilities (conluz-web)
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/image-scan-notify.sh
 
       # Gate (lucoenergia/conluz#474): fails on a CRITICAL vulnerability, in OS
       # packages or application libraries, that has a fix available and is not
