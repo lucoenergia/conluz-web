@@ -26,6 +26,11 @@ RUN npm run build
 
 FROM nginx:stable-alpine-slim AS production
 
+# Upgrades the base image's Alpine packages, so security fixes land without waiting for an upstream rebuild (#498).
+# CACHE_BUST changes on every CI run, so BuildKit rebuilds this layer instead of reusing a cached, outdated one.
+ARG CACHE_BUST
+RUN apk upgrade --no-cache
+
 ARG APP_VERSION=dev
 LABEL org.opencontainers.image.version=$APP_VERSION
 
