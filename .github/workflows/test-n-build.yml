@@ -103,6 +103,11 @@ jobs:
           # Loads the image into the runner's Docker so the scan below can read it.
           load: true
           tags: conluz-web:scan
+          # Always fetches the current base image, as the release build does (#498).
+          pull: true
+          # Re-runs the apk upgrade layer, so the gate scans the same image the release publishes (#498).
+          build-args: |
+            CACHE_BUST=${{ github.run_id }}
           cache-from: type=gha
 
       # Every entry must carry an expiry date and a reason (see .trivyignore).
