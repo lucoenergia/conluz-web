@@ -135,8 +135,12 @@ jobs:
           platforms: linux/amd64
           push: false
           load: true
+          # Always fetches the current base image instead of a cached one (#498).
+          pull: true
+          # CACHE_BUST re-runs the apk upgrade layer on every release (#498).
           build-args: |
             APP_VERSION=${{ steps.meta.outputs.version }}
+            CACHE_BUST=${{ github.run_id }}
           tags: |
             ${{ steps.meta.outputs.tags }}
             conluz-web-scan:${{ github.sha }}
